@@ -18,9 +18,9 @@ export interface ReportTab {
 // One tab per source — Co-Founder, Codex, each monitor — showing its newest
 // report. A dot marks a source that has gone quiet past its reporting window.
 export function ReportsPanel({ tabs }: { tabs: ReportTab[] }) {
-  const [active, setActive] = useState(tabs[0]?.source ?? "");
+  const [active, setActive] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const tab = tabs.find((t) => t.source === active) ?? tabs[0];
+  const tab = tabs.find((t) => t.source === active) ?? tabs.find((t) => !t.stale) ?? tabs[0];
 
   if (!tab) {
     return <p className="text-sm text-muted-foreground">No reports yet.</p>;
@@ -53,7 +53,10 @@ export function ReportsPanel({ tabs }: { tabs: ReportTab[] }) {
           </button>
         ))}
       </div>
-      <h3 className="text-base font-semibold leading-snug">{tab.headline}</h3>
+      <h3 className="text-base font-semibold leading-snug">
+        {tab.stale && <span className="text-warn">Historical report · </span>}
+        {tab.headline}
+      </h3>
       <p className="mb-2 text-xs text-muted-foreground">
         {tab.label} · {tab.age} ago
         {tab.stale && (
@@ -70,6 +73,7 @@ export function ReportsPanel({ tabs }: { tabs: ReportTab[] }) {
         <button
           type="button"
           className="text-primary hover:underline"
+          aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
           {expanded ? "Collapse" : "Show all"}
