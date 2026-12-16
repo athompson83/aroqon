@@ -36,3 +36,9 @@ it("handles returns, zero clicks and rejects duplicates", () => {
   expect(() => parseCsv(csv.replace("2026-12", "2026-13"))).toThrow();
   expect(() => parseCsv(csv.replace("resusbooks", "invalid"))).toThrow();
 });
+
+import { drafts, pilotVideos } from "../src/lib/affiliates";
+it("associates all draft copy with an issued ID and preserves the five distinct pilot videos", () => {
+  expect(drafts.every(([id]) => Object.hasOwn(channels, id))).toBe(true);
+  expect(new Set(pilotVideos.map(([, v]) => v)).size).toBe(5);
+});

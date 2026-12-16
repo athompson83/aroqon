@@ -2,6 +2,8 @@
 import { useState } from "react";
 import {
   channels,
+  pilotVideos,
+  drafts,
   placements,
   disclosure,
   link,
@@ -136,7 +138,7 @@ export function AffiliateBoard({ revision, start }: { revision: number; start: W
         </div>
       </header>
       <div className="flex flex-wrap gap-2 border-b pb-3">
-        {["Performance", "Catalog", "Channels", "Link check"].map((n) => (
+        {["Performance", "Catalog", "Channels", "Link check", "Resource drafts"].map((n) => (
           <button
             key={n}
             aria-pressed={tab === n}
@@ -173,6 +175,13 @@ export function AffiliateBoard({ revision, start }: { revision: number; start: W
               {now.length} of {channel ? 1 : tags.length} IDs reported · Amazon totals entered in HQ
             </span>
           </div>
+          {selected === "2026-12" && (!channel || channel === "theresuscitat-20") && (
+            <p className={label}>
+              The Dec 1–15 starting report attributed 678 clicks to the original ID. Ten additional
+              clicks categorized as Other are excluded. Replace the initial entry with the final
+              monthly total when available.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {[
               ["Commission", money(t.cents / 100)],
@@ -344,12 +353,44 @@ export function AffiliateBoard({ revision, start }: { revision: number; start: W
           </div>
         </>
       )}
+      {tab === "Resource drafts" && (
+        <section className={card}>
+          <h2 className="text-lg font-semibold">Resource drafts</h2>
+          <p>
+            Private copy for review. Copying text does not publish it or insert a paid link. Verify
+            equipment, register the publishing URL and add disclosures before any paid
+            recommendation.
+          </p>
+          {channel && !drafts.some(([t]) => channel === t) && (
+            <button className={btn} onClick={() => setChannel("")}>
+              No drafts for this channel · Show all
+            </button>
+          )}
+          <div className="grid gap-4 md:grid-cols-2">
+            {drafts
+              .filter(([t]) => !channel || channel === t)
+              .map(([t, title, body, note]) => (
+                <article key={t} className="flex flex-col items-start gap-3 rounded-xl border p-4">
+                  <span className={label}>
+                    {channels[t]} · {t}
+                  </span>
+                  <h3 className="text-base font-semibold">{title}</h3>
+                  <p className="leading-relaxed">{body}</p>
+                  <p className={label}>{note}</p>
+                  <button className={btn + " mt-auto"} onClick={() => copy(title + "\n\n" + body)}>
+                    Copy draft
+                  </button>
+                </article>
+              ))}
+          </div>
+        </section>
+      )}
       {tab === "Channels" && (
         <section className={card}>
           <h2 className="text-lg font-semibold">Tracking IDs</h2>
           <p>
-            Register each publishing URL with Amazon before using a reserved ID. Existing video
-            descriptions retain their original tag.
+            Register each publishing URL with Amazon before using a reserved ID. Five ECG lessons
+            use the pilot ID. Earlier descriptions outside this test retain the legacy ID.
           </p>
           {tags
             .filter((k) => !channel || channel === k)
@@ -365,6 +406,20 @@ export function AffiliateBoard({ revision, start }: { revision: number; start: W
                       <a className="underline" href={placements[k]} target="_blank" rel="noopener">
                         View public placement ↗
                       </a>
+                    ) : k === "resusecgvideo-20" ? (
+                      <span className="flex flex-wrap gap-3">
+                        {pilotVideos.map(([name, video]) => (
+                          <a
+                            key={video}
+                            className="underline"
+                            href={"https://youtu.be/" + video}
+                            target="_blank"
+                            rel="noopener"
+                          >
+                            {name} ↗
+                          </a>
+                        ))}
+                      </span>
                     ) : k === "theresuscitat-20" ? (
                       "Legacy traffic"
                     ) : (

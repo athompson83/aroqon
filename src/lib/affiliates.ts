@@ -178,3 +178,73 @@ export const initial: Workspace = {
   })),
   reports: [],
 };
+
+export const pilotVideos = [
+  ["Paced rhythms", "Whguq_KCphA"],
+  ["AV blocks", "nCZI_NY501Q"],
+  ["Junctional rhythms", "wpEo-74eHbI"],
+  ["Sinus rhythms", "vK0XgMIYAqs"],
+  ["Atrial rhythms", "FtGiphQBuaI"],
+];
+export const drafts: [string, string, string, string][] = [
+  [
+    "resusinsta-20",
+    "A strip, a pencil and 30 seconds",
+    "Pause before the answer. Mark two beats on the edge of a sheet of paper and slide the marks along the strip. Does the spacing stay the same? Try another example in the free ECG practice section at theresuscitationist.com.",
+    "Pair with a worked strip. Use the free page in the story.",
+  ],
+  [
+    "resusletter-20",
+    "What did you guess correctly?",
+    "Choose three questions you got right but guessed on. Write one sentence explaining what ruled out your second choice. Tomorrow, try a different question on each topic before looking at your notes.",
+    "Send readers to free practice. Keep purchase options on the public page.",
+  ],
+  [
+    "captivatehq-20",
+    "Can you hear the upgrade?",
+    "Record 20 seconds in your normal workspace. Move closer, turn off a noisy fan and repeat the same paragraph. Match playback levels and listen with your eyes closed. If the second take solves the problem, keep your current microphone.",
+    "Record the real comparison before recommending equipment.",
+  ],
+  [
+    "groundexact-20",
+    "Before ordering fence materials",
+    "Mark corners and gates on a sketch. Measure each straight run separately and write down the gate widths. Check the result against the panel size you can actually buy. Borrow a tape or measuring wheel for a single project.",
+    "Show after the complete calculator result. Keep bulk materials local.",
+  ],
+  [
+    "bjjflow-20",
+    "Your first class",
+    "Ask the gym whether the class is gi or no-gi, whether it has a loaner program and which colors it permits. Pack a water bottle, clean training clothes and a separate bag for used gear. Wait until after class to decide what fits.",
+    "Use a public web article. Keep the mobile app clear.",
+  ],
+  [
+    "the239guide-20",
+    "Packing light for a mangrove paddle",
+    "Check the outfitter’s included gear before packing. Put your keys and phone in a dry bag and test the seal with a paper towel at home. Borrow a pair of binoculars before investing in your own. Leave room for water and sun protection.",
+    "Tie to a specific local outing and confirm rental inclusions.",
+  ],
+  [
+    "aisignalhq-20",
+    "Is the AI pilot worth your time?",
+    "Time five routine tasks. Repeat with a tool and include setup, checking and corrections. Compare the total minutes and errors. If the review takes longer than the work it replaces, keep the original process.",
+    "Use a free worksheet first. If relevant, disclose authorship of The Small-Team AI Workbench.",
+  ],
+  [
+    "riseswfl-20",
+    "Before buying another filter",
+    "Photograph the existing label, note the size printed on the frame and check the equipment manual. Compare the next replacement with your notes before opening the package. Keep the photo with your maintenance record.",
+    "Separate homeowner article only. Never interrupt a service request.",
+  ],
+  [
+    "authorhubhq-20",
+    "A low-cost print proof",
+    "Print the busiest page, the first chapter opening and a page with a table at actual size. Check the inner margins with a ruler, then read the smallest text in ordinary room light. Mark every issue before ordering a bound proof.",
+    "Offer this on the public site, outside manuscripts and exports.",
+  ],
+  [
+    "resusgear-20",
+    "What your first lab actually needs",
+    "Check the program equipment list and ask what is supplied. Borrow a stethoscope to compare fit and comfort. Start with basic shears if required. Instructors can demonstrate with the same student kit and a printed case. Skip upgrades until you can name a problem they solve.",
+    "Never imply an employer requires a specific brand.",
+  ],
+];
