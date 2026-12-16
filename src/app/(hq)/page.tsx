@@ -22,6 +22,7 @@ import {
   openSignals,
   projectStatus,
   sourceLabel,
+  SOURCES,
 } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
@@ -59,10 +60,21 @@ export default async function Overview() {
   const series = seriesFrom(data.metrics);
   const open = openSignals(data.signals);
   const critical = open.filter((s) => s.severity === "critical").length;
-  const resolvedThisWeek = data.signals.filter((s) => s.status === "resolved").length;
+  const resolvedThisWeek = data.signals.filter(
+    (s) =>
+      s.status === "resolved" &&
+      s.resolution !== "Not reported for 48 hours" &&
+      s.resolved_at &&
+      Date.parse(s.resolved_at) >= nowMs - 7 * 86400000,
+  ).length;
   const projectName = Object.fromEntries(data.projects.map((p) => [p.slug, p.name]));
 
   const sources = latestBySource(data.briefs, nowMs);
+  const missing = Object.keys(SOURCES).filter((key) => !sources.some((row) => row.source === key));
+  const overdue = [
+    ...sources.filter((row) => row.stale).map((row) => row.label),
+    ...missing.map(sourceLabel),
+  ];
   const sourceLabels = Object.fromEntries(
     [...new Set([...data.signals.map((s) => s.source), ...sources.map((s) => s.source)])].map(
       (s) => [s, sourceLabel(s)],
@@ -95,6 +107,11 @@ export default async function Overview() {
           </>
         }
       >
+        {overdue.length > 0 && (
+          <p className="mb-3 text-sm text-warn" role="status">
+            Incomplete coverage. Overdue or missing reports from {overdue.join(", ")}.
+          </p>
+        )}
         <Attention
           signals={open}
           projectNames={projectName}
@@ -108,7 +125,7 @@ export default async function Overview() {
           label="Open issues"
           value={String(open.length)}
           hint={critical ? `${critical} critical` : undefined}
-          tone={critical ? "bad" : open.length ? "warn" : "good"}
+          tone={critical ? "bad" : open.length || overdue.length ? "warn" : "good"}
         />
         <Stat
           label="Your open to-dos"

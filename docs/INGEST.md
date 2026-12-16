@@ -49,7 +49,7 @@ ingest:
 
 | Rule                                      | Effect                                                    |
 | ----------------------------------------- | --------------------------------------------------------- |
-| Signal not reported for 48 hours          | Resolved                                                  |
+| Signal not reported for 48 hours          | Stays open pending confirmation                           |
 | Signal resolved                           | Its linked tasks are marked done, with a note             |
 | Co-Founder or agent task idle for 21 days | Dropped, with a note                                      |
 | Owner task idle for 14 days               | Moved to the **Stale** column; never closed automatically |
