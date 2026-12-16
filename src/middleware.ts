@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifyToken } from "./lib/session";
 
-// Everything is private except the sign-in page and the link it emails.
+// Public POSTs to the write-only counter are validated inside its handler.
 export async function middleware(req: NextRequest) {
+  if (req.nextUrl.pathname === "/api/affiliate-events" && req.method === "POST")
+    return NextResponse.next();
   const secret = process.env.HQ_SESSION_SECRET;
   const owner = process.env.HQ_OWNER_EMAIL?.toLowerCase();
   const claims = secret

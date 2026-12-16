@@ -1,4 +1,5 @@
 "use client";
+import { sites, type Activity } from "@/lib/affiliate-events";
 import { useState } from "react";
 import {
   channels,
@@ -36,7 +37,15 @@ function download(text: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 500);
 }
-export function AffiliateBoard({ revision, start }: { revision: number; start: Workspace }) {
+export function AffiliateBoard({
+  revision,
+  start,
+  activity,
+}: {
+  revision: number;
+  start: Workspace;
+  activity: Activity | null;
+}) {
   const [editing, setEditing] = useState("");
   const [rev, setRev] = useState(revision),
     [data, setData] = useState(start),
@@ -50,10 +59,25 @@ export function AffiliateBoard({ revision, start }: { revision: number; start: W
     [links, check] = useState(""),
     [csv, typeCsv] = useState("");
   const { products, reports } = data;
-  const months = [...new Set(reports.map((r) => r.month))].sort().reverse();
+  const months = [
+    ...new Set([
+      ...reports.map((r) => r.month),
+      ...(activity ?? []).map((r) => r.month),
+      ...Object.keys(data.royalties ?? {}),
+    ]),
+  ]
+    .sort()
+    .reverse();
   const selected = month || months[0] || new Date().toISOString().slice(0, 7);
   const rows = reports.filter((r) => !channel || channel === r.tag);
   const now = rows.filter((r) => r.month === selected);
+  const measured = Object.values(sites)
+    .flat()
+    .filter((tag) => !channel || channel === tag);
+  const active = (activity ?? []).filter((a) => a.month === selected && measured.includes(a.tag));
+  const siteClicks = active.reduce((sum, a) => sum + a.clicks, 0);
+  const hasMeasurement = activity !== null && selected >= "2026-12";
+  const royalties = data.royalties?.[selected];
   const t = totals(now),
     id = channel || tags[0];
   async function save(payload: Workspace) {
@@ -175,6 +199,112 @@ export function AffiliateBoard({ revision, start }: { revision: number; start: W
               {now.length} of {channel ? 1 : tags.length} IDs reported · Amazon totals entered in HQ
             </span>
           </div>
+
+          <section className={card}>
+            <div className="flex flex-wrap justify-between gap-2">
+              <h2 className="text-lg font-semibold">From study page to Amazon</h2>
+              {hasMeasurement && !!measured.length && (
+                <span className={label}>
+                  {siteClicks.toLocaleString()} user clicks · Monthly checkpoint of 100 clicks and 3
+                  ordered items
+                </span>
+              )}
+            </div>
+            {!measured.length ? (
+              <p>Direct off-site links have Amazon reporting only.</p>
+            ) : !hasMeasurement ? (
+              <p>
+                {activity === null
+                  ? "Site counts unavailable. Reload to retry."
+                  : "Website measurement began December 16, 2026."}
+              </p>
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-right text-sm tabular-nums">
+                    <thead>
+                      <tr className={label}>
+                        <th className="text-left">Placement</th>
+                        {[
+                          "Product views",
+                          "User clicks",
+                          "Amazon clicks",
+                          "Ordered",
+                          "Shipped",
+                          "Commission",
+                        ].map((h) => (
+                          <th className="whitespace-nowrap px-2 py-3" key={h}>
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {measured.map((tag) => {
+                        const a = active.filter((r) => r.tag === tag),
+                          r = now.find((r) => r.tag === tag);
+                        return (
+                          <tr className="border-t" key={tag}>
+                            <th className="text-left py-3 font-medium">
+                              {channels[tag]}
+                              <div className={label}>{tag}</div>
+                            </th>
+                            <td className="px-2">{a.reduce((n, x) => n + x.views, 0)}</td>
+                            <td className="px-2 font-bold">
+                              {a.reduce((n, x) => n + x.clicks, 0)}
+                            </td>
+                            {[
+                              r?.clicks,
+                              r?.ordered,
+                              r?.shipped,
+                              r ? money(r.cents / 100) : null,
+                            ].map((v, i) => (
+                              <td key={i} className="px-2">
+                                {v ?? "—"}
+                              </td>
+                            ))}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {!!active.length && (
+                  <details>
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Product activity · {active.length} placements
+                    </summary>
+                    {[...active]
+                      .sort((a, b) => b.clicks - a.clicks || b.views - a.views)
+                      .map((a) => (
+                        <div
+                          className="flex flex-wrap justify-between gap-2 border-t py-2 text-sm"
+                          key={a.tag + a.asin}
+                        >
+                          <span>
+                            {products.find((p) => p.asin === a.asin)?.title ?? a.asin} · {a.tag}
+                          </span>
+                          <b>
+                            {a.views} views · {a.clicks} clicks
+                          </b>
+                        </div>
+                      ))}
+                  </details>
+                )}
+                <p className={label}>
+                  Site counts began Dec 16, 2026, Pacific time. A view requires half the link on
+                  screen for a second or a click. User clicks are visible browser activations with
+                  rapid repeats filtered. Counts can miss private visits or include automation. They
+                  do not identify unique people. YouTube counts start on the study page.
+                </p>
+              </>
+            )}
+            <p className={label}>
+              Amazon totals come from your monthly entries. A dash means no report. Orders may
+              include other items. Compare by tracking ID and month only. Individual purchases
+              cannot be linked to visitors.
+            </p>
+          </section>
           {selected === "2026-12" && (!channel || channel === "theresuscitat-20") && (
             <p className={label}>
               The Dec 1–15 starting report attributed 678 clicks to the original ID. Ten additional
@@ -185,7 +315,7 @@ export function AffiliateBoard({ revision, start }: { revision: number; start: W
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {[
               ["Commission", money(t.cents / 100)],
-              ["Clicks", t.clicks],
+              ["Amazon clicks", t.clicks],
               ["Ordered / shipped", t.ordered + " / " + t.shipped],
               [
                 "Items per click",
@@ -202,6 +332,39 @@ export function AffiliateBoard({ revision, start }: { revision: number; start: W
           <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
             <section className={card}>
               <h2 className="text-lg font-semibold">Channel performance</h2>
+              {!channel && (
+                <form
+                  key={selected}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const val = String(new FormData(e.currentTarget).get("kdp") ?? "");
+                    const next = { ...data.royalties };
+                    if (val === "") delete next[selected];
+                    else next[selected] = Math.round(Number(val) * 100);
+                    void save({ ...data, royalties: next });
+                  }}
+                  className="space-y-2 rounded-lg border p-3"
+                >
+                  <label className="flex flex-wrap items-center justify-between gap-2">
+                    KDP royalties · {selected} (USD)
+                    <input
+                      type="number"
+                      name="kdp"
+                      step=".01"
+                      placeholder="Unreported"
+                      className={field + " w-36"}
+                      defaultValue={royalties === undefined ? "" : (royalties / 100).toFixed(2)}
+                    />
+                  </label>
+                  <p className={label}>
+                    All books, entered separately from affiliate commissions. No attribution to
+                    individual links.
+                  </p>
+                  <button className={btn} disabled={busy}>
+                    Save royalties
+                  </button>
+                </form>
+              )}
               {!now.length && (
                 <p>
                   No totals for this selection. Enter monthly totals by tracking ID or paste rows
@@ -370,7 +533,10 @@ export function AffiliateBoard({ revision, start }: { revision: number; start: W
             {drafts
               .filter(([t]) => !channel || channel === t)
               .map(([t, title, body, note]) => (
-                <article key={t} className="flex flex-col items-start gap-3 rounded-xl border p-4">
+                <article
+                  key={title}
+                  className="flex flex-col items-start gap-3 rounded-xl border p-4"
+                >
                   <span className={label}>
                     {channels[t]} · {t}
                   </span>

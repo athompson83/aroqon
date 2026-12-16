@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 export const channels: Record<string, string> = {
+  "ecgtools-20": "Mastering Cardiology · Paper practice",
+  "nremtkit-20": "Master the NREMT · Student kit",
+  "resusstudyyt-20": "YouTube · Study tools",
   "resushome-20": "Resuscitationist · Home",
   "resusbooks-20": "Resuscitationist · Books",
   "resusgear-20": "Resuscitationist · Field Kit",
@@ -19,6 +22,9 @@ export const channels: Record<string, string> = {
   "authorhubhq-20": "AuthorHub",
 };
 export const placements: Record<string, string> = {
+  "ecgtools-20": "https://www.masteringcardiology.com/books/",
+  "nremtkit-20": "https://masterthenremt.com/#student-resources",
+  "resusstudyyt-20": "https://www.theresuscitationist.com/study-tools/?from=youtube",
   "resushome-20": "https://www.theresuscitationist.com/",
   "resusbooks-20": "https://www.theresuscitationist.com/books/",
   "resusgear-20": "https://www.theresuscitationist.com/",
@@ -47,7 +53,13 @@ export const report = z.object({
 export type Report = z.infer<typeof report>;
 export type Product = z.infer<typeof product>;
 export const workspace = z
-  .object({ products: z.array(product).max(350), reports: z.array(report).max(3000) })
+  .object({
+    royalties: z
+      .record(z.string().regex(/^20\d\d-(0[1-9]|1[012])$/), z.number().int().min(-1e10).max(1e10))
+      .optional(),
+    products: z.array(product).max(350),
+    reports: z.array(report).max(3000),
+  })
   .refine(
     (a) =>
       new Set(a.products.map((p) => p.asin)).size === a.products.length &&
@@ -162,6 +174,42 @@ const items: [string, string, string, string[]][] = [
   ["B0HVW7MHQ7", "Paramedic · 2,000 questions · Kindle", "Paramedic practice", [book]],
   ["1735825212", "Mastering EKG Rhythm Interpretation", "Original edition", [book]],
   ["B0C2DPTSPH", "Mastering EKG Rhythm Interpretation · Kindle", "Original edition", [book]],
+  [
+    "B011NT5HIQ",
+    "EMI ECG calipers",
+    "Interval practice",
+    ["ecgtools-20", "resusgear-20", "resusstudyyt-20"],
+  ],
+  [
+    "1423251490",
+    "QuickStudy ECG guide",
+    "Rhythm reference",
+    ["ecgtools-20", "resusgear-20", "resusstudyyt-20"],
+  ],
+  [
+    "1423251385",
+    "QuickStudy anatomy flash cards",
+    "Anatomy review",
+    ["nremtkit-20", "resusgear-20", "resusstudyyt-20"],
+  ],
+  [
+    "B0CW36HY19",
+    "Stethoscope name tag",
+    "Assessment lab",
+    ["nremtkit-20", "resusgear-20", "resusstudyyt-20"],
+  ],
+  [
+    "B0CWSB1N8F",
+    "Rite in the Rain pocket notebooks · 3 pack",
+    "Study notes",
+    ["nremtkit-20", "resusgear-20", "resusstudyyt-20"],
+  ],
+  [
+    "B07N1G7179",
+    "LED penlights · 2 pack",
+    "Skills lab",
+    ["nremtkit-20", "resusgear-20", "resusstudyyt-20"],
+  ],
   ["B00QESFO80", "Littmann Classic III", "Assessment lab", [gear]],
   ["B07W6RZW9H", "MEUUT shears", "Student kit", [gear]],
   ["B00WBR89JY", "Raptor Rescue", "Field kit", [gear]],
@@ -187,6 +235,36 @@ export const pilotVideos = [
   ["Atrial rhythms", "FtGiphQBuaI"],
 ];
 export const drafts: [string, string, string, string][] = [
+  [
+    "resusstudyyt-20",
+    "Before paramedic school, what can wait?",
+    "Lay out the required list beside three piles. Label them issued, borrow and buy. Show a paper study log and a borrowed scope. End with the one item your actual program required that surprised you.",
+    "Check the current list and conceal personal details.",
+  ],
+  [
+    "resusstudyyt-20",
+    "Can you tell two stethoscopes apart?",
+    "Have a partner label two scopes A and B. Use the same simulator, eartip fit and room for both, then reveal the models. Compare comfort and handling. Say when a loaner does the job.",
+    "Record the actual trial. Leave out claims of diagnostic superiority.",
+  ],
+  [
+    "resusstudyyt-20",
+    "Can a student kit come in under $100?",
+    "Start with what the lab provides. Build a minimum kit from the remaining requirements and total a dated receipt on screen. Name the first item you would remove if the total goes over.",
+    "Show the actual total and date. Keep retail prices out of affiliate copy.",
+  ],
+  [
+    "resusstudyyt-20",
+    "What do premium shears buy you?",
+    "Compare basic and folding shears on the same scrap fabric at a workbench. Show the grip, how each fits in a pocket and how much storage space it takes. Let viewers see the result before giving your verdict.",
+    "Use safe bench footage and equipment you have actually tested.",
+  ],
+  [
+    "resusstudyyt-20",
+    "What earns a place in my shift bag?",
+    "Use your actual bag away from work. Separate issued gear from personal extras. For each extra, explain the last time it earned its space and which item you would leave home.",
+    "Show no patient notes, restricted items, identifiers or agency endorsements.",
+  ],
   [
     "resusinsta-20",
     "A strip, a pencil and 30 seconds",

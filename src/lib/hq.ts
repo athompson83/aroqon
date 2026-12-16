@@ -59,3 +59,16 @@ export async function affiliateData(change?: { revision: number; payload: Worksp
     ),
   );
 }
+
+import { z } from "zod";
+import { rollup } from "./affiliate-events";
+export async function recordAffiliateEvent(item: { tag: string; asin: string; kind: string }) {
+  return z
+    .boolean()
+    .parse(
+      await rpc("hq_record_affiliate", { p_tag: item.tag, p_asin: item.asin, p_kind: item.kind }),
+    );
+}
+export async function affiliateActivity() {
+  return rollup.parse(await rpc("hq_affiliate_activity", {}));
+}

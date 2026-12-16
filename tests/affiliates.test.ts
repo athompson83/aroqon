@@ -10,7 +10,7 @@ import {
   audit,
 } from "../src/lib/affiliates";
 it("issues only registered links and validates all catalog mappings", () => {
-  expect(Object.keys(channels)).toHaveLength(16);
+  expect(Object.keys(channels)).toHaveLength(19);
   for (const p of workspace.parse(initial).products)
     for (const id of p.tags)
       expect(audit(link(p.asin, id), id, initial.products)).toMatch(/^Matches/);
@@ -41,4 +41,39 @@ import { drafts, pilotVideos } from "../src/lib/affiliates";
 it("associates all draft copy with an issued ID and preserves the five distinct pilot videos", () => {
   expect(drafts.every(([id]) => Object.hasOwn(channels, id))).toBe(true);
   expect(new Set(pilotVideos.map(([, v]) => v)).size).toBe(5);
+});
+
+import { validate } from "../src/lib/affiliate-events";
+it("accepts only allowed origins, matching channels and strict event fields", () => {
+  const h = new Headers({
+    origin: "https://www.masteringcardiology.com",
+    "content-type": "text/plain;charset=UTF-8",
+    "sec-fetch-mode": "cors",
+    "user-agent": "Mozilla/5.0",
+  });
+  const e = { tag: "ecgtools-20", asin: "B011NT5HIQ", kind: "click" };
+  const json = JSON.stringify(e);
+  expect(validate(h, json)).toEqual(e);
+  for (const change of [
+    { tag: "nremtkit-20" },
+    { kind: "sale" },
+    { email: "private" },
+    { asin: "abc" },
+  ])
+    expect(validate(h, JSON.stringify({ ...e, ...change }))).toBeNull();
+  for (const [k, v] of [
+    ["origin", "https://masteringcardiology.com.invalid"],
+    ["origin", "http://masteringcardiology.com"],
+    ["user-agent", "Googlebot"],
+    ["dnt", "1"],
+    ["sec-gpc", "1"],
+    ["sec-fetch-mode", "navigate"],
+  ]) {
+    const head = new Headers(h);
+    head.set(k, v);
+    expect(validate(head, json)).toBeNull();
+  }
+  expect(workspace.parse({ ...initial, royalties: { "2026-12": 235 } }).royalties).toEqual({
+    "2026-12": 235,
+  });
 });
