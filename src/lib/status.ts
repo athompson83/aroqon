@@ -28,6 +28,12 @@ export function sourceLabel(source: string): string {
 
 const HOUR = 3_600_000;
 
+// Do not carry an old build result forward as a current outage (or success).
+export function currentReading(at: string, nowMs: number, hours = 72) {
+  const elapsed = nowMs - Date.parse(at);
+  return elapsed >= 0 && elapsed <= hours * HOUR;
+}
+
 export interface SourceReport {
   source: string;
   label: string;
@@ -49,7 +55,7 @@ export function latestBySource(briefs: Brief[], nowMs: number): SourceReport[] {
   const order = Object.keys(SOURCES);
   return [...groups.entries()]
     .map(([source, rows]) => {
-      rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      rows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
       const latest = rows[0];
       const ageHours = (nowMs - Date.parse(latest.created_at)) / HOUR;
       const window = SOURCES[source]?.staleAfterHours ?? 48;
@@ -58,7 +64,7 @@ export function latestBySource(briefs: Brief[], nowMs: number): SourceReport[] {
         label: sourceLabel(source),
         latest,
         count: rows.length,
-        stale: ageHours > window,
+        stale: !currentReading(latest.created_at, nowMs, window),
         ageHours,
       };
     })
@@ -88,7 +94,7 @@ const HEALTH_RANK: Record<Health, number> = { red: 0, yellow: 1, green: 2, unkno
 export interface ProjectStatus {
   health: Health;
   reasons: string[];
-  // True when the only evidence is an assessment older than three days.
+  // Whether to label the project narrative as historical.
   outdated: boolean;
 }
 
@@ -107,8 +113,7 @@ export function projectStatus(
   nowMs: number,
 ): ProjectStatus {
   const reasons: string[] = [];
-  const assessedAgoH = (nowMs - Date.parse(project.updated_at)) / HOUR;
-  const assessmentFresh = assessedAgoH <= 72;
+  const assessmentFresh = currentReading(project.updated_at, nowMs);
   let health: Health = assessmentFresh ? project.health : "unknown";
 
   const mine = openSignals(signals).filter((s) => s.project_slug === project.slug);
@@ -124,7 +129,7 @@ export function projectStatus(
   }
 
   for (const s of series) {
-    if (s.project !== project.slug) continue;
+    if (s.project !== project.slug || !currentReading(s.asOf, nowMs)) continue;
     if (s.metric === "prod_deploy_ok" && s.latest === 0) {
       health = worst(health, "red");
       reasons.push("Latest production deploy is not READY");
@@ -135,14 +140,14 @@ export function projectStatus(
     }
     if (s.metric === "vercel.production_commit_drift_behind" && s.latest > 0) {
       health = worst(health, "yellow");
-      reasons.push(`Production is ${s.latest} commits behind main`);
+      reasons.push(`Production is ${s.latest} commit${s.latest === 1 ? "" : "s"} behind main`);
     }
   }
 
   if (!mine.length && health === "unknown" && !assessmentFresh) {
     reasons.push("No assessment in the last 3 days");
   }
-  return { health, reasons, outdated: !assessmentFresh && reasons.length === 0 };
+  return { health, reasons, outdated: !assessmentFresh };
 }
 
 export const STALE_TASK_DAYS = 14;

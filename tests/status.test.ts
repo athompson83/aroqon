@@ -193,3 +193,34 @@ describe("ageLabel", () => {
     expect(ageLabel(hoursAgo(72), NOW)).toBe("3d");
   });
 });
+
+describe("portfolio freshness", () => {
+  it("expires old deployment failures and drift without losing open warnings", () => {
+    const metrics = [
+      "prod_deploy_ok",
+      "vercel.consecutive_production_errors",
+      "vercel.production_commit_drift_behind",
+    ].map((metric, i) => series({ metric, latest: i, asOf: hoursAgo(73) }));
+    expect(projectStatus(project({}), [], metrics, NOW).health).toBe("green");
+    expect(
+      projectStatus(
+        project({ updated_at: hoursAgo(73) }),
+        [signal({ last_seen: hoursAgo(96) })],
+        metrics,
+        NOW,
+      ),
+    ).toMatchObject({ health: "yellow", outdated: true, reasons: ["1 warning open"] });
+  });
+  it("keeps the 72-hour boundary and rejects future or invalid results", () => {
+    for (const asOf of [hoursAgo(-1), "bad date", hoursAgo(73)])
+      expect(projectStatus(project({}), [], [series({ asOf, latest: 0 })], NOW).health).toBe(
+        "green",
+      );
+    expect(
+      projectStatus(project({}), [], [series({ asOf: hoursAgo(72), latest: 0 })], NOW).health,
+    ).toBe("red");
+  });
+  it("never treats future reports as fresh", () => {
+    expect(latestBySource([brief({ created_at: hoursAgo(-8) })], NOW)[0].stale).toBe(true);
+  });
+});

@@ -17,6 +17,7 @@ import { mailStats, organize } from "@/lib/mail-organize";
 import { fetchMail } from "@/lib/resend";
 import {
   ageLabel,
+  currentReading,
   isStaleTask,
   latestBySource,
   openSignals,
@@ -147,13 +148,13 @@ export default async function Overview() {
               ? `${agents.drifting} drifting · ${agents.blocked} blocked · ${agents.idle} idle`
               : undefined
           }
-          tone={agents.drifting + agents.blocked ? "warn" : "good"}
+          tone={agents.drifting + agents.blocked + agents.idle + agents.unknown ? "warn" : "good"}
         />
         <Stat
           label="Mail needing you"
-          value={String(m.needsAttention)}
-          hint={m.urgent ? `${m.urgent} urgent` : undefined}
-          tone={m.urgent ? "bad" : undefined}
+          value={mail.error ? "—" : String(m.needsAttention)}
+          hint={mail.error ? "Mail sync incomplete" : m.urgent ? `${m.urgent} urgent` : undefined}
+          tone={mail.error ? "warn" : m.urgent ? "bad" : undefined}
         />
       </div>
 
@@ -182,7 +183,7 @@ export default async function Overview() {
 
         <Panel
           title="Portfolio"
-          action="Health follows open issues and monitor metrics"
+          action="Readings older than 72 hours are marked stale"
           className="xl:col-span-5"
         >
           <div className="overflow-x-auto">
@@ -211,7 +212,17 @@ export default async function Overview() {
                           {status.reasons.join(" · ")}
                         </div>
                       )}
-                      {p.focus && <div className="mt-0.5 pl-[18px] text-xs">{p.focus}</div>}
+                      {p.focus &&
+                        (status.outdated ? (
+                          <details className="mt-1 pl-[18px] text-xs text-muted-foreground">
+                            <summary className="cursor-pointer">
+                              Last assessment · {ageLabel(p.updated_at, nowMs)} ago
+                            </summary>
+                            <p className="mt-1">{p.focus}</p>
+                          </details>
+                        ) : (
+                          <div className="mt-0.5 pl-[18px] text-xs">{p.focus}</div>
+                        ))}
                       {progress.get(p.slug) && (
                         <div className="mt-0.5 pl-[18px] text-xs text-muted-foreground">
                           To-dos: {progress.get(p.slug)!.done}/{progress.get(p.slug)!.total} done
@@ -224,22 +235,33 @@ export default async function Overview() {
                     </td>
                     {MATRIX.map((c) => {
                       const s = cell(p.slug, c.metric);
+                      const stale = s && !currentReading(s.asOf, nowMs);
                       return (
                         <td
                           key={c.metric}
                           className={cn(
                             "px-2 py-2 text-right tabular-nums",
-                            s && c.bad(s.latest) ? "font-medium text-bad" : "text-muted-foreground",
+                            s && !stale && c.bad(s.latest)
+                              ? "font-medium text-bad"
+                              : "text-muted-foreground",
                           )}
                           title={
-                            s ? `${s.source} · ${ageLabel(s.asOf, nowMs)} ago` : "Not reported"
+                            s
+                              ? `${s.source} · ${s.latest} · ${ageLabel(s.asOf, nowMs)} ago`
+                              : "Not reported"
                           }
                         >
-                          {s
-                            ? c.format
-                              ? c.format(s.latest)
-                              : s.latest.toLocaleString("en-US")
-                            : "—"}
+                          {stale ? (
+                            <span className="text-xs">Stale</span>
+                          ) : s ? (
+                            c.format ? (
+                              c.format(s.latest)
+                            ) : (
+                              s.latest.toLocaleString("en-US")
+                            )
+                          ) : (
+                            "—"
+                          )}
                         </td>
                       );
                     })}
@@ -420,6 +442,9 @@ function MetricRow({
         {s.metric.replace(/^vercel\./, "").replace(/_/g, " ")}
         <span className="ml-2 text-xs text-muted-foreground">
           {s.project ? (projectName[s.project] ?? s.project) : "Portfolio"}
+          {!currentReading(s.asOf, nowMs) && (
+            <span className="text-warn"> · Stale ({ageLabel(s.asOf, nowMs)} ago)</span>
+          )}
         </span>
       </span>
       <Sparkline points={s.points} />
