@@ -152,3 +152,25 @@ export async function requestSignInAction(input: unknown): Promise<Result<null>>
 export async function signOutAction(): Promise<void> {
   (await cookies()).delete(SESSION_COOKIE);
 }
+
+import { affiliateData } from "./hq";
+import { snapshot } from "./affiliates";
+export async function saveAffiliates(input: unknown): Promise<Result<number>> {
+  try {
+    if (!(await isOwner())) return NOT_SIGNED_IN;
+    const value = snapshot.safeParse(input);
+    if (!value.success || !value.data.payload)
+      return {
+        ok: false,
+        error: "Check the catalog and monthly values for missing fields or duplicates.",
+      };
+    const saved = await affiliateData({
+      revision: value.data.revision,
+      payload: value.data.payload,
+    });
+    revalidatePath("/affiliates");
+    return { ok: true, data: saved.revision };
+  } catch {
+    return { ok: false, error: "Save failed. Reload to check for newer changes before retrying." };
+  }
+}

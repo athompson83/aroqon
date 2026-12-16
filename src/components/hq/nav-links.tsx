@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/", label: "Overview" },
   { href: "/reports", label: "Reports" },
+  { href: "/affiliates", label: "Affiliates" },
   { href: "/todo", label: "To-do" },
   { href: "/mail", label: "Mail" },
 ];
@@ -15,7 +16,7 @@ const NAV = [
 export function NavLinks() {
   const pathname = usePathname();
   return (
-    <nav className="flex gap-1 text-sm">
+    <nav className="flex gap-1 overflow-x-auto whitespace-nowrap text-sm max-md:order-last max-md:w-full">
       {NAV.map((n) => {
         const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
         return (

@@ -49,3 +49,13 @@ export async function setSignalStatus(id: string, status: "open" | "resolved" | 
 export async function ingest(payload: unknown): Promise<unknown> {
   return rpc("hq_ingest", { p_payload: payload });
 }
+
+import { snapshot, type Workspace } from "./affiliates";
+export async function affiliateData(change?: { revision: number; payload: Workspace }) {
+  return snapshot.parse(
+    await rpc(
+      "hq_affiliates",
+      change ? { p_revision: change.revision, p_payload: change.payload } : {},
+    ),
+  );
+}

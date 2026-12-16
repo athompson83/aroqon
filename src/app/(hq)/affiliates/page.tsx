@@ -1,0 +1,17 @@
+import { redirect } from "next/navigation";
+import { isOwner } from "@/lib/auth";
+import { affiliateData } from "@/lib/hq";
+import { initial } from "@/lib/affiliates";
+import { AffiliateBoard } from "@/components/hq/affiliate-board";
+export const dynamic = "force-dynamic";
+export default async function Page() {
+  if (!(await isOwner())) redirect("/login");
+  const result = await affiliateData().catch(() => null);
+  if (!result)
+    return (
+      <div className="p-8">
+        Affiliate data is unavailable. Reload to retry. No changes have been made.
+      </div>
+    );
+  return <AffiliateBoard revision={result.revision} start={result.payload ?? initial} />;
+}
