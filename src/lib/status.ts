@@ -13,6 +13,7 @@ export const SOURCES: Record<string, { label: string; staleAfterHours: number }>
   "db-monitor": { label: "Database monitor", staleAfterHours: 30 },
   "actions-monitor": { label: "GitHub Actions monitor", staleAfterHours: 30 },
   "vercel-monitor": { label: "Vercel monitor", staleAfterHours: 30 },
+  youtube: { label: "YouTube", staleAfterHours: 192 },
 };
 
 export function sourceLabel(source: string): string {

@@ -174,3 +174,31 @@ export async function saveAffiliates(input: unknown): Promise<Result<number>> {
     return { ok: false, error: "Save failed. Reload to check for newer changes before retrying." };
   }
 }
+
+import { loadDashboard, ingest } from "./hq";
+import { reviewSchema, windows, asReport } from "./youtube";
+export async function recordYouTube(input: unknown): Promise<Result<string>> {
+  try {
+    if (!(await isOwner())) return NOT_SIGNED_IN;
+    const v = reviewSchema.safeParse(input);
+    if (!v.success) return { ok: false, error: "Check the end date, numbers and review notes." };
+    const r = v.data;
+    const past = windows((await loadDashboard()).metrics);
+    if (past.some((w) => w.end === r.end))
+      return { ok: false, error: "This period already exists. Refresh to see it." };
+    const payload = asReport(r);
+    const receipt = z
+      .object({ metrics: z.number().int(), reports: z.number().int() })
+      .safeParse(await ingest(payload));
+    if (
+      !receipt.success ||
+      receipt.data.reports !== 1 ||
+      receipt.data.metrics !== payload.metrics.length
+    )
+      return { ok: false, error: "Incomplete confirmation. Refresh before retrying." };
+    revalidatePath("/", "layout");
+    return { ok: true, data: r.end };
+  } catch {
+    return { ok: false, error: "Save could not be confirmed. Refresh before retrying." };
+  }
+}

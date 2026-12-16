@@ -106,3 +106,16 @@ Our domains map to projects in `PROJECT_DOMAINS`.
 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `HQ_DB_KEY`, `HQ_SESSION_SECRET`,
 `HQ_OWNER_EMAIL`, `HQ_SIGNIN_FROM`, `HQ_BASE_URL`, `RESEND_API_KEY`.
 `src/lib/env.ts` validates them the first time the app needs them.
+
+## YouTube channel reviews
+
+The owner-only YouTube page uses the standard HQ report and metric ingestion service with source `youtube`. Submit one 28-day snapshot per review, dated to the last complete Studio day. Compare overlapping windows, never sum them. The reports screen keeps the review narrative.
+
+| Metric                                                                                | Unit         | Scope                                                                           |
+| ------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------- |
+| youtube.views_28d, youtube.hours_28d, youtube.net_28d                                 | count        | Studio views, hours, net subscribers                                            |
+| youtube.revenue_28d, youtube.watch_28d, youtube.education_28d, youtube.shorts_28d     | usd          | Estimated total, watch page, Player for Education, Shorts feed                  |
+| youtube.ctr_28d, youtube.stayed_28d, youtube.regular_28d                              | pct          | Video CTR, Shorts stayed, regular audience. Stored as ratios                    |
+| youtube.visits_28d, youtube.registrations_28d, youtube.sales_28d, youtube.siteusd_28d | count or usd | Only supported, attributable YouTube conversions. Leave absent when unavailable |
+
+Amazon commissions use the existing monthly affiliate records. Never add them to the Studio estimate. Use a per-video YouTube campaign tag and a matched order record for web sales.
