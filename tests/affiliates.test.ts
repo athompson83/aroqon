@@ -77,3 +77,25 @@ it("accepts only allowed origins, matching channels and strict event fields", ()
     "2026-12": 235,
   });
 });
+
+import { amazonPreview } from "../src/lib/affiliates";
+it("maps Amazon US tracking totals by header and never infers hidden sales", () => {
+  const h =
+    "Tracking ID\tClicks\nIndirect Items Ordered\tDirect Items Ordered\tItems Ordered\tProduct Conversion Rate\tOrdered Revenue\tDirect Conversion Rate\tCommission Rate\tItems Shipped\tItems Returned\tItems Shipped Revenue\tItems Shipped Earnings\tItems Returned Revenue\tItems Returned Earnings\tTotal Earnings\tBonus";
+  const row =
+    "nremtkit-20 1,205 1 2 3 0.25% $100.00 0.16% 3.00% 2 0 $75.00 $2.25 $0.00 $0.00 $2.25 $0.00";
+  const hidden = "resusecgvideo-20 28 " + "- ".repeat(14) + "$0.00";
+  const data = amazonPreview(
+    [h, hidden, row, row.replace("nremtkit-20", "Other")].join("\n"),
+    "2026-12",
+  );
+  expect(data.skipped).toHaveLength(2);
+  expect(data.rows).toEqual([
+    { month: "2026-12", tag: "nremtkit-20", clicks: 1205, ordered: 3, shipped: 2, cents: 225 },
+  ]);
+  expect(amazonPreview(h + " " + hidden, "2026-12").rows).toEqual([]);
+  expect(() =>
+    amazonPreview(h.replace("Total Earnings", "Revenue") + " " + row, "2026-12"),
+  ).toThrow();
+  expect(() => amazonPreview(h + " " + row + " " + row, "2026-12")).toThrow();
+});

@@ -326,3 +326,58 @@ export const drafts: [string, string, string, string][] = [
     "Never imply an employer requires a specific brand.",
   ],
 ];
+
+const trackingColumns = [
+  "Tracking ID",
+  "Clicks",
+  "Indirect Items Ordered",
+  "Direct Items Ordered",
+  "Items Ordered",
+  "Product Conversion Rate",
+  "Ordered Revenue",
+  "Direct Conversion Rate",
+  "Commission Rate",
+  "Items Shipped",
+  "Items Returned",
+  "Items Shipped Revenue",
+  "Items Shipped Earnings",
+  "Items Returned Revenue",
+  "Items Returned Earnings",
+  "Total Earnings",
+  "Bonus",
+];
+export function amazonPreview(value: string, month: string) {
+  if (!value.trim() || value.length > 200000)
+    throw Error("Paste one Amazon US Tracking ID table with its headers.");
+  // Newlines inside cells vary between browsers. Require the full column order before reading any numbers.
+  const source = value.trim().replace(/\s+/g, " ");
+  const header = trackingColumns.join(" ");
+  if (!source.startsWith(header + " "))
+    throw Error("Use the 17-column US Tracking ID table including its header and Bonus column.");
+  const cells = source.slice(header.length).trim().split(" ");
+  const lines = [csvHeader],
+    skipped: string[] = [];
+  if (cells.length % trackingColumns.length)
+    throw Error("Copy complete rows only. Leave out page numbers and footnotes.");
+  const norm = (v: string) => (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(v) ? v.replaceAll(",", "") : v);
+  for (let i = 0; i < cells.length; i += trackingColumns.length) {
+    const row = cells.slice(i, i + trackingColumns.length),
+      id = row[0];
+    if (id === "Other") {
+      skipped.push("Other · Amazon did not assign a tracking ID");
+      continue;
+    }
+    if (!Object.hasOwn(channels, id)) throw Error("Unknown tracking ID in row " + (i / 17 + 1));
+    const values = [row[1], row[4], row[9], row[15]];
+    if (values.some((v) => /^[-–—]$/.test(v))) {
+      skipped.push(id + " · Amazon withheld one or more totals");
+      continue;
+    }
+    const usd = values[3];
+    if (!/^-?\$-?[\d,]+\.\d\d$/.test(usd))
+      throw Error("Check the Total Earnings column. Only US dollars are supported.");
+    lines.push([month, id, ...values.slice(0, 3).map(norm), norm(usd.replace("$", ""))].join(","));
+  }
+  const csv = lines.join("\n");
+  return { csv: lines.length > 1 ? csv : "", rows: lines.length > 1 ? parseCsv(csv) : [], skipped };
+}

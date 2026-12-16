@@ -13,6 +13,7 @@ import {
   key,
   parseCsv,
   csvHeader,
+  amazonPreview,
   workspace,
   type Workspace,
   type Product,
@@ -57,7 +58,9 @@ export function AffiliateBoard({
     [draft, setDraft] = useState<Product | null>(null),
     [needle, search] = useState(""),
     [links, check] = useState(""),
+    [table, setTable] = useState(""),
     [csv, typeCsv] = useState("");
+
   const { products, reports } = data;
   const months = [
     ...new Set([
@@ -69,6 +72,13 @@ export function AffiliateBoard({
     .sort()
     .reverse();
   const selected = month || months[0] || new Date().toISOString().slice(0, 7);
+  const preview = (() => {
+    try {
+      return table.trim() ? amazonPreview(table, selected) : null;
+    } catch (e) {
+      return e instanceof Error ? e : new Error("Check the table");
+    }
+  })();
   const rows = reports.filter((r) => !channel || channel === r.tag);
   const now = rows.filter((r) => r.month === selected);
   const measured = Object.values(sites)
@@ -97,6 +107,7 @@ export function AffiliateBoard({
       setRev(result.data);
       setDraft(null);
       typeCsv("");
+      setTable("");
       say("Saved to HQ.");
     } catch {
       say("Could not confirm the save. Reload before trying again.");
@@ -467,6 +478,54 @@ export function AffiliateBoard({
                   Save {selected}
                 </button>
               </form>
+              <details className="space-y-3">
+                <summary className="cursor-pointer font-medium">
+                  Paste an Amazon Tracking ID table
+                </summary>
+                <p className={label}>
+                  Set Amazon to the full month shown here ({selected}), select US Commissions and
+                  group by Tracking ID. Copy the table from Tracking ID through Bonus, including
+                  headers. Check each page. Use Total Earnings in USD. Hidden totals and Other stay
+                  out of the import.
+                </p>
+                <textarea
+                  className={field + " w-full font-mono"}
+                  aria-label="Amazon tracking table"
+                  rows={4}
+                  maxLength={200000}
+                  value={table}
+                  onChange={(e) => setTable(e.target.value)}
+                />
+                {preview instanceof Error ? (
+                  <p role="alert">{preview.message}</p>
+                ) : (
+                  preview && (
+                    <>
+                      <p className="font-medium">
+                        Review {selected} · {preview.rows.length} complete IDs
+                      </p>
+                      {preview.skipped.map((msg, i) => (
+                        <p key={i} className={label}>
+                          Skipped {msg}
+                        </p>
+                      ))}
+                      {preview.rows.map((r) => (
+                        <p key={r.tag}>
+                          {r.tag} · {r.clicks} clicks · {r.ordered} ordered · {r.shipped} shipped ·{" "}
+                          {money(r.cents / 100)}
+                        </p>
+                      ))}
+                      <button
+                        disabled={busy || !preview.rows.length}
+                        className={primary}
+                        onClick={() => merge(preview.rows)}
+                      >
+                        Save complete rows for {selected}
+                      </button>
+                    </>
+                  )
+                )}
+              </details>
               <details>
                 <summary className="cursor-pointer font-medium">
                   Import or export monthly rows
