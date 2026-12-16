@@ -45,7 +45,7 @@ export function Attention({
   if (!shown.length) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span className="h-2 w-2 rounded-full bg-good" /> No open issues from any monitor.
+        <span className="h-2 w-2 rounded-full bg-muted-foreground" /> No open issues recorded.
       </p>
     );
   }
