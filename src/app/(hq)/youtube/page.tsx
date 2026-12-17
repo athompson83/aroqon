@@ -1,7 +1,8 @@
+import { sources, medSource } from "@/lib/practice";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isOwner } from "@/lib/auth";
-import { loadDashboard, affiliateData, affiliateActivity } from "@/lib/hq";
+import { loadDashboard, affiliateData, affiliateActivity, practiceReport } from "@/lib/hq";
 import { channels } from "@/lib/affiliates";
 import { windows, display, labels, ytSource, channel, type Field } from "@/lib/youtube";
 import { Markdown } from "@/components/hq/markdown";
@@ -10,9 +11,10 @@ export const dynamic = "force-dynamic";
 
 export default async function Page() {
   if (!(await isOwner())) redirect("/login");
-  const [hq, aff, activity] = await Promise.all([
+  const [hq, aff, practiceData, activity] = await Promise.all([
     loadDashboard().catch(() => null),
     affiliateData().catch(() => null),
+    practiceReport().catch(() => null),
     affiliateActivity().catch(() => null),
   ]);
   if (!hq)
@@ -168,6 +170,65 @@ export default async function Page() {
           );
         })}
         {(!aff || !activity) && <p>Some affiliate data is unavailable.</p>}
+      </section>
+      <section className="space-y-3 rounded-xl border bg-card p-5">
+        <h2 className="text-lg font-semibold">Practice traffic · 28 days</h2>
+        <p className="text-sm text-muted-foreground">
+          Today and 27 preceding days, Eastern time. The comparison covers the previous 28 days.
+          Tracking begins with the December 2026 rollout. Dashes indicate no recorded data or an
+          inapplicable step.
+        </p>
+        {practiceData === null ? (
+          <p>Practice report unavailable. Reload to retry.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-sm tabular-nums">
+              <thead>
+                <tr>
+                  {[
+                    "Placement",
+                    "Arrivals",
+                    "First answers",
+                    "ECG Lab clicks",
+                    "PDF clicks",
+                    "Prior arrivals",
+                  ].map((n, i) => (
+                    <th className={i ? "p-2 whitespace-nowrap" : "text-left"} key={n}>
+                      {n}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(sources).map(([key, label]) => {
+                  const get = (kind: string) =>
+                    practiceData.find((a) => a.source === key && a.kind === kind);
+                  const visits = get("arrival");
+                  return (
+                    <tr className="border-t" key={key}>
+                      <th className="text-left py-2 font-medium">{label}</th>
+                      <td className="px-2">{visits?.recent ?? "—"}</td>
+                      {["answer", "lab", "download"].map((kind) => (
+                        <td key={kind} className="px-2">
+                          {medSource(key) === (kind === "download")
+                            ? (get(kind)?.recent ?? (visits?.recent ? 0 : "—"))
+                            : "—"}
+                        </td>
+                      ))}
+                      <td className="px-2">{visits?.previous ?? "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="text-sm text-muted-foreground">
+          One count per action and source in a 30-minute tab session where storage is available. The
+          ECG page counts the first submitted answer and onward lab clicks. The pharmacology lecture
+          counts worksheet clicks. Shared links retain the source label. Counts can include
+          automation or miss private visits.
+        </p>
       </section>
       <YouTubeEntry />
       {reviews.map((r) => (

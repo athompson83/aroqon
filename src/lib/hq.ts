@@ -72,3 +72,11 @@ export async function recordAffiliateEvent(item: { tag: string; asin: string; ki
 export async function affiliateActivity() {
   return rollup.parse(await rpc("hq_affiliate_activity", {}));
 }
+
+import { counts } from "./practice";
+export async function countPractice(source: string, kind: string) {
+  return z.boolean().parse(await rpc("hq_practice_count", { p_source: source, p_kind: kind }));
+}
+export async function practiceReport() {
+  return counts.parse(await rpc("hq_practice_report", {}));
+}

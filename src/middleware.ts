@@ -3,7 +3,10 @@ import { SESSION_COOKIE, verifyToken } from "./lib/session";
 
 // Public POSTs to the write-only counter are validated inside its handler.
 export async function middleware(req: NextRequest) {
-  if (req.nextUrl.pathname === "/api/affiliate-events" && req.method === "POST")
+  if (
+    ["/api/affiliate-events", "/api/practice-events"].includes(req.nextUrl.pathname) &&
+    req.method === "POST"
+  )
     return NextResponse.next();
   const secret = process.env.HQ_SESSION_SECRET;
   const owner = process.env.HQ_OWNER_EMAIL?.toLowerCase();
