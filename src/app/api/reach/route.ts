@@ -4,7 +4,7 @@ import { recordReach } from "@/lib/hq";
 export async function POST(req: Request) {
   const site = sites.get(req.headers.get("origin") ?? "");
   if (!site || req.headers.get("sec-gpc") === "1" || req.headers.get("dnt") === "1" ||
-      /bot|crawler|spider|headless|lighthouse|preview/i.test(req.headers.get("user-agent") ?? "")) {
+      /bot|crawler|spider|headless|lighthouse|preview|googleother|google-inspectiontool|google-safety|google-pagerenderer|facebookexternalhit|meta-externalagent|chatgpt-user|claude-user|slurp|pagespeed/i.test(req.headers.get("user-agent") ?? "")) {
     return new Response(null, { status: 403 });
   }
   const length = Number(req.headers.get("content-length"));

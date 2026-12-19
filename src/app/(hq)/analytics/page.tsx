@@ -24,7 +24,8 @@ export default async function Analytics({ searchParams }: {
   const max = Math.max(1, ...trend.map((r) => r.requests));
   const sources = [...new Set(reports.map((r) => r.source))];
   const groups = [...new Set(events.map((r) => r.site + " / " + r.channel))];
-  const kinds = ["view","engaged","amazon","lulu","pricing","study","download","play","listen60","signup"];
+  const kinds = ["view","engaged","amazon","lulu","pricing","study","download","signup"];
+  const descriptions: Record<string,string> = {view:"Page loads",engaged:"15s visible",amazon:"Amazon clicks",lulu:"Lulu clicks",pricing:"Pricing clicks",study:"Study clicks",download:"File clicks",signup:"Signup clicks"};
   const latest = trend.at(-1)?.day;
   return (
     <div className="mx-auto max-w-[1700px] space-y-6 px-4 py-7 sm:px-8">
@@ -60,7 +61,7 @@ export default async function Analytics({ searchParams }: {
           </section>
           <section className={panel}>
             <h2 className="font-semibold">Sites &amp; search crawlers · {web.length} projects</h2>
-            <p className={note}>Requests include assets, APIs and bots. ¹Home counts exclude identified bots. Crawls measure access, not rankings or citations.</p>
+            <p className={note}>Requests include assets, APIs and bots. ¹Home counts exclude identified bots. Crawls show which search engines requested content. Rankings and citations require separate evidence.</p>
             <div className="mt-3 overflow-auto"><table className={table}>
               <thead><tr><th className="text-left">Project</th><th>Total</th><th>Home¹</th><th>Google</th><th>OpenAI</th><th>Bing</th><th>Perplexity</th><th>Days</th></tr></thead>
               <tbody>{web.map((r) => <tr className={row} key={r.site}><td className="text-left font-medium">{r.site}</td>
@@ -70,7 +71,7 @@ export default async function Analytics({ searchParams }: {
         </div>
         <aside className="min-w-0 space-y-4">
           <h2 className="font-semibold">Latest publisher &amp; platform reports</h2>
-          <p className={note}>Latest snapshot per metric, independent of the traffic window. Gray dates indicate older readings.</p>
+          <p className={note}>Latest snapshot per metric. Gray dates indicate older readings. ¹Page requests exclude identified bots and may include repeat visits.</p>
           {sources.map((s) => <section key={s} className={panel}><h3 className="mb-2 font-semibold">{s}</h3>
             {reports.filter((r) => r.source === s).map((r) =>
               <div className="flex items-center justify-between gap-3 border-t py-2 text-sm" key={r.label}>
@@ -84,10 +85,10 @@ export default async function Analytics({ searchParams }: {
       </div>
       <section className={panel}>
         <h2 className="font-semibold">Live site activity · {days} {days === 1 ? "day" : "days"} including today</h2>
-        <p className={note}>Instrumented public pages only. Engaged means 15 seconds visible. Retailer clicks and audio starts are separate from publisher sales and host downloads.</p>
+        <p className={note}>Instrumented public pages only. Engaged means 15 seconds visible. Click counts measure intent. See publisher and host reports for sales and downloads.</p>
         {!groups.length ? <p className="mt-4 text-sm">Awaiting eligible page activity.</p> :
           <div className="overflow-auto"><table className={table}><thead><tr><th className="text-left">Site / source</th>
-            {kinds.map((k) => <th key={k}>{k}</th>)}</tr></thead><tbody>{groups.sort().map((g) =>
+            {kinds.map((k) => <th key={k}>{descriptions[k]}</th>)}</tr></thead><tbody>{groups.sort().map((g) =>
               <tr className={row} key={g}><td className="text-left">{g}</td>{kinds.map((k) =>
                 <td key={k}>{fmt(events.find((e) => e.site+" / "+e.channel === g && e.kind === k)?.hits ?? 0)}</td>)}</tr>)}</tbody></table></div>}
       </section>
