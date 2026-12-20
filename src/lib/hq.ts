@@ -1,5 +1,11 @@
 import "server-only";
 import { env } from "./env";
+import {
+  partnershipIngestResult,
+  partnershipPage,
+  partnershipUpdate,
+  type PartnershipSubmission,
+} from "./partnerships";
 import { Dashboard, Signal, Task, Triage, type TaskInput } from "./hq-types";
 
 async function rpc(fn: string, args: Record<string, unknown>): Promise<unknown> {
@@ -105,4 +111,18 @@ export async function importReach(input: unknown) {
       p_reports: v.reports,
     }),
   );
+}
+
+export async function acceptPartnership(input: PartnershipSubmission) {
+  return partnershipIngestResult.parse(await rpc("hq_partnership_accept", { p_input: input }));
+}
+
+export async function readPartnerships(offset: number) {
+  return partnershipPage.parse(await rpc("hq_partnership_list", { p_offset: offset }));
+}
+
+export async function updatePartnership(input: unknown) {
+  return z
+    .boolean()
+    .parse(await rpc("hq_partnership_save", { p_input: partnershipUpdate.parse(input) }));
 }
