@@ -1,7 +1,8 @@
 import { keys, signal, properties } from "@/lib/human";
 import { countAudience } from "@/lib/audience-counter";
 import { sites, pulse } from "@/lib/reach";
-import { recordReach } from "@/lib/hq";
+import { geography } from "@/lib/geography";
+import { recordGeography, recordReach } from "@/lib/hq";
 
 export async function POST(req: Request) {
   const site = sites.get(req.headers.get("origin") ?? "");
@@ -16,19 +17,37 @@ export async function POST(req: Request) {
     return new Response(null, { status: 403 });
   }
   const length = Number(req.headers.get("content-length"));
-  if (!(length > 0 && length <= 180) || !req.headers.get("content-type")?.startsWith("text/plain"))
+  if (
+    !(length > 0 && length <= 180) ||
+    !req.headers.get("content-type")?.startsWith("text/plain")
+  )
     return new Response(null, { status: 400 });
   const body = await req.json().catch(() => null);
   if (body?.v === 2) {
     const parsed = signal.safeParse(body);
-    if (!parsed.success || !Object.hasOwn(properties, site) || !req.headers.get("user-agent"))
+    if (
+      !parsed.success ||
+      !Object.hasOwn(properties, site) ||
+      !req.headers.get("user-agent")
+    )
       return new Response(null, { status: 400 });
     const event = parsed.data;
     const channel = event.channel === "newsletter" ? "owned" : event.channel;
     const kind = event.kind === "newsletter" ? "signup" : event.kind;
+    const location =
+      process.env.HQ_GEOGRAPHY_ENABLED === "1" &&
+      event.kind === "view" &&
+      event.page !== "other"
+        ? geography(req.headers, true)
+        : null;
     const [recorded] = await Promise.all([
       countAudience(site, keys(event)).catch(() => false),
       recordReach(site, channel, kind).catch(() => false),
+      location
+        ? recordGeography(site, location.country, location.region).catch(
+            () => false,
+          )
+        : Promise.resolve(false),
     ]);
     return new Response(null, {
       status: recorded ? 204 : 503,
@@ -41,6 +60,8 @@ export async function POST(req: Request) {
   }
   const v = pulse.safeParse(body);
   if (!v.success) return new Response(null, { status: 400 });
-  const ok = await recordReach(site, v.data.channel, v.data.kind).catch(() => false);
+  const ok = await recordReach(site, v.data.channel, v.data.kind).catch(
+    () => false,
+  );
   return new Response(null, { status: ok ? 204 : 503 });
 }

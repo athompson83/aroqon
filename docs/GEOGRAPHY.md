@@ -1,0 +1,14 @@
+# Private visitor geography
+
+Adds coarse pageview geography for The Resuscitationist, Mastering Cardiology and Master The NREMT. No extra browser script, user identifier, GPS prompt, IP lookup vendor, IP persistence, city, postal code, or event-level location history. Only accepted version-two public pageviews on known public paths can write geography, after existing origin, bot, GPC and DNT checks; unknown pages and rejected requests never call the geography RPC. Never expose or allow arbitrary forwarding headers; use only Vercel's managed fields. No coupling to identity, conversion, traffic channel, or page report.
+
+This is an estimate of **pageviews**, not unique people. Collection starts when enabled; there is no historical backfill. The panel shows only the preceding completed Eastern Monday–Sunday week for the selected site. The RPC omits buckets under 20 pageviews and returns bands of 20, not exact counts or parent subtotals. It does not accept a custom date or combine dimensions. Weekly storage uses eight reusable slots per property and region. A geography write is incremental and atomic in the database. It does not change the result of the existing reach handler.
+
+## Release gate
+
+1. Build and test on the normal protected branch. Review public disclosures for all three sites to ensure they already accurately describe approximate, aggregated IP-derived location, and update those disclosures before enabling if needed.
+2. Use an isolated database and protected Vercel preview. Apply the additive SQL migration there first, and test the two existing browser paths. Verify Vercel supplies coarse location directly to the application in the exact routing configuration, including the same-request Resuscitationist forward; do not accept browser payload data or guessed headers. Confirm a signed-out dashboard user cannot see the geography results, and the expected anonymous database role cannot read the table or use the RPCs without the existing server-only HQ key.
+3. Verify the production project and owner, apply the reviewed migration through approved access, and switch on only in production using `HQ_GEOGRAPHY_ENABLED=1`. Keep preview destinations unconnected to production data. If the required preview, access, disclosure, or hosting route cannot be established, leave it off. Removing the flag immediately stops capture on the next deployment and hides the panel; no unrelated schema rollback.
+4. Use known test visits and confirm through aggregate records without storing or exposing addresses. The first reportable range is the last completed week, and a row is only visible once it qualifies; attribution and exact unique reach are outside this feature.
+
+Focused checks from the repository root: `node --test tests/verify-geography.mjs` (Node 22+ with TypeScript stripping or Node 24).
