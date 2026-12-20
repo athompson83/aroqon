@@ -1,16 +1,45 @@
+import { keys, signal, properties } from "@/lib/human";
+import { countAudience } from "@/lib/audience-counter";
 import { sites, pulse } from "@/lib/reach";
 import { recordReach } from "@/lib/hq";
 
 export async function POST(req: Request) {
   const site = sites.get(req.headers.get("origin") ?? "");
-  if (!site || req.headers.get("sec-gpc") === "1" || req.headers.get("dnt") === "1" ||
-      /bot|crawler|spider|headless|lighthouse|preview|googleother|google-inspectiontool|google-safety|google-pagerenderer|facebookexternalhit|meta-externalagent|chatgpt-user|claude-user|slurp|pagespeed/i.test(req.headers.get("user-agent") ?? "")) {
+  if (
+    !site ||
+    req.headers.get("sec-gpc") === "1" ||
+    req.headers.get("dnt") === "1" ||
+    /bot|crawler|spider|headless|lighthouse|preview|googleother|google-inspectiontool|google-safety|google-pagerenderer|facebookexternalhit|meta-externalagent|chatgpt-user|claude-user|slurp|pagespeed/i.test(
+      req.headers.get("user-agent") ?? "",
+    )
+  ) {
     return new Response(null, { status: 403 });
   }
   const length = Number(req.headers.get("content-length"));
-  if (!(length > 0 && length <= 128) || !req.headers.get("content-type")?.startsWith("text/plain"))
+  if (!(length > 0 && length <= 180) || !req.headers.get("content-type")?.startsWith("text/plain"))
     return new Response(null, { status: 400 });
-  const v = pulse.safeParse(await req.json().catch(() => null));
+  const body = await req.json().catch(() => null);
+  if (body?.v === 2) {
+    const parsed = signal.safeParse(body);
+    if (!parsed.success || !Object.hasOwn(properties, site) || !req.headers.get("user-agent"))
+      return new Response(null, { status: 400 });
+    const event = parsed.data;
+    const channel = event.channel === "newsletter" ? "owned" : event.channel;
+    const kind = event.kind === "newsletter" ? "signup" : event.kind;
+    const [recorded] = await Promise.all([
+      countAudience(site, keys(event)).catch(() => false),
+      recordReach(site, channel, kind).catch(() => false),
+    ]);
+    return new Response(null, {
+      status: recorded ? 204 : 503,
+      headers: {
+        "Access-Control-Allow-Origin": req.headers.get("origin")!,
+        Vary: "Origin",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+  const v = pulse.safeParse(body);
   if (!v.success) return new Response(null, { status: 400 });
   const ok = await recordReach(site, v.data.channel, v.data.kind).catch(() => false);
   return new Response(null, { status: ok ? 204 : 503 });

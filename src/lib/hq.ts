@@ -84,9 +84,13 @@ export async function practiceReport() {
 import { batch, reach } from "./reach";
 
 export async function recordReach(site: string, channel: string, kind: string) {
-  return z.boolean().parse(await rpc("hq_reach_event", {
-    p_site: site, p_channel: channel, p_kind: kind,
-  }));
+  return z.boolean().parse(
+    await rpc("hq_reach_event", {
+      p_site: site,
+      p_channel: channel,
+      p_kind: kind,
+    }),
+  );
 }
 
 export async function readReach(days: number) {
@@ -95,7 +99,10 @@ export async function readReach(days: number) {
 
 export async function importReach(input: unknown) {
   const v = batch.parse(input);
-  return z.boolean().parse(await rpc("hq_reach_import", {
-    p_web: v.web, p_reports: v.reports,
-  }));
+  return z.boolean().parse(
+    await rpc("hq_reach_import", {
+      p_web: v.web,
+      p_reports: v.reports,
+    }),
+  );
 }

@@ -9,8 +9,7 @@ export async function upload(form: FormData) {
   let ok = false;
   try {
     const raw = form.get("snapshot");
-    if (typeof raw === "string" && raw.length < 250000)
-      ok = await importReach(JSON.parse(raw));
+    if (typeof raw === "string" && raw.length < 250000) ok = await importReach(JSON.parse(raw));
   } catch {
     ok = false;
   }
