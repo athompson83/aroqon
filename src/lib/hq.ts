@@ -2,7 +2,10 @@ import "server-only";
 import { env } from "./env";
 import { Dashboard, Signal, Task, Triage, type TaskInput } from "./hq-types";
 
-async function rpc(fn: string, args: Record<string, unknown>): Promise<unknown> {
+async function rpc(
+  fn: string,
+  args: Record<string, unknown>,
+): Promise<unknown> {
   const e = env();
   const res = await fetch(`${e.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
@@ -15,7 +18,9 @@ async function rpc(fn: string, args: Record<string, unknown>): Promise<unknown> 
     cache: "no-store",
   });
   if (!res.ok) {
-    throw new Error(`hq ${fn} failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+    throw new Error(
+      `hq ${fn} failed: ${res.status} ${(await res.text()).slice(0, 200)}`,
+    );
   }
   return res.json();
 }
@@ -42,8 +47,13 @@ export async function consumeNonce(nonce: string): Promise<boolean> {
   return (await rpc("hq_consume_nonce", { p_nonce: nonce })) === true;
 }
 
-export async function setSignalStatus(id: string, status: "open" | "resolved" | "muted") {
-  return Signal.parse(await rpc("hq_signal_set", { p_id: id, p_status: status }));
+export async function setSignalStatus(
+  id: string,
+  status: "open" | "resolved" | "muted",
+) {
+  return Signal.parse(
+    await rpc("hq_signal_set", { p_id: id, p_status: status }),
+  );
 }
 
 export async function ingest(payload: unknown): Promise<unknown> {
@@ -51,7 +61,10 @@ export async function ingest(payload: unknown): Promise<unknown> {
 }
 
 import { snapshot, type Workspace } from "./affiliates";
-export async function affiliateData(change?: { revision: number; payload: Workspace }) {
+export async function affiliateData(change?: {
+  revision: number;
+  payload: Workspace;
+}) {
   return snapshot.parse(
     await rpc(
       "hq_affiliates",
@@ -62,11 +75,19 @@ export async function affiliateData(change?: { revision: number; payload: Worksp
 
 import { z } from "zod";
 import { rollup } from "./affiliate-events";
-export async function recordAffiliateEvent(item: { tag: string; asin: string; kind: string }) {
+export async function recordAffiliateEvent(item: {
+  tag: string;
+  asin: string;
+  kind: string;
+}) {
   return z
     .boolean()
     .parse(
-      await rpc("hq_record_affiliate", { p_tag: item.tag, p_asin: item.asin, p_kind: item.kind }),
+      await rpc("hq_record_affiliate", {
+        p_tag: item.tag,
+        p_asin: item.asin,
+        p_kind: item.kind,
+      }),
     );
 }
 export async function affiliateActivity() {
@@ -75,7 +96,9 @@ export async function affiliateActivity() {
 
 import { counts } from "./practice";
 export async function countPractice(source: string, kind: string) {
-  return z.boolean().parse(await rpc("hq_practice_count", { p_source: source, p_kind: kind }));
+  return z
+    .boolean()
+    .parse(await rpc("hq_practice_count", { p_source: source, p_kind: kind }));
 }
 export async function practiceReport() {
   return counts.parse(await rpc("hq_practice_report", {}));
@@ -104,5 +127,45 @@ export async function importReach(input: unknown) {
       p_web: v.web,
       p_reports: v.reports,
     }),
+  );
+}
+
+const geoReport = z.object({
+  weekStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  rows: z
+    .array(
+      z.object({
+        country: z.string().regex(/^[A-Z]{2}$/),
+        region: z
+          .string()
+          .regex(/^[A-Z0-9]{1,3}$/)
+          .nullable(),
+        band: z
+          .number()
+          .int()
+          .min(20)
+          .refine((n) => n % 20 === 0),
+      }),
+    )
+    .max(32),
+});
+
+export async function recordGeography(
+  site: string,
+  country: string,
+  region: string | null,
+) {
+  return z.boolean().parse(
+    await rpc("hq_geography_increment", {
+      p_site: site,
+      p_country: country,
+      p_region: region,
+    }),
+  );
+}
+
+export async function readGeography(site: string) {
+  return geoReport.parse(
+    await rpc("hq_geography_previous_week", { p_site: site }),
   );
 }

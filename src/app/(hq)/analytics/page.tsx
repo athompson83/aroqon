@@ -1,3 +1,5 @@
+import { GeographyPanel } from "./geography-panel";
+import { properties } from "@/lib/human";
 import { Human } from "./human";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -15,13 +17,27 @@ const table =
 export default async function Analytics({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string; site?: string; live?: string; import?: string }>;
+  searchParams: Promise<{
+    days?: string;
+    site?: string;
+    live?: string;
+    import?: string;
+  }>;
 }) {
   if (!(await isOwner())) redirect("/login");
   const q = await searchParams;
+  const geographySite =
+    q.site && Object.hasOwn(properties, q.site)
+      ? q.site
+      : "the-resuscitationist";
   const days = q.days === "28" ? 28 : q.days === "1" ? 1 : 7;
   const data = await readReach(days).catch(() => null);
-  if (!data) return <p className="p-8">Analytics unavailable. Check the database connection.</p>;
+  if (!data)
+    return (
+      <p className="p-8">
+        Analytics unavailable. Check the database connection.
+      </p>
+    );
   const { web, trend, today } = data;
   const reports = data.reports.filter(
     (r) =>
@@ -32,7 +48,9 @@ export default async function Analytics({
   // Keep the underlying counts intact. Each verified correction is keyed by day and bucket.
   const exclusions = data.reports.filter((r) => {
     const age = (Date.parse(today) - Date.parse(r.day)) / 86400000;
-    return r.source === "Event exclusions" && age >= 0 && age < days && r.value > 0;
+    return (
+      r.source === "Event exclusions" && age >= 0 && age < days && r.value > 0
+    );
   });
   const events = data.events
     .map((e) => {
@@ -57,7 +75,16 @@ export default async function Analytics({
     (a, b) => Number(a.startsWith("Google")) - Number(b.startsWith("Google")),
   );
   const groups = [...new Set(events.map((r) => r.site + " / " + r.channel))];
-  const kinds = ["view", "engaged", "amazon", "lulu", "pricing", "study", "download", "signup"];
+  const kinds = [
+    "view",
+    "engaged",
+    "amazon",
+    "lulu",
+    "pricing",
+    "study",
+    "download",
+    "signup",
+  ];
   const descriptions: Record<string, string> = {
     view: "Page loads",
     engaged: "15s visible",
@@ -76,7 +103,9 @@ export default async function Analytics({
           <p className="text-xs font-semibold uppercase tracking-widest text-teal-600">
             Aroqon • Growth
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Audience &amp; sales</h1>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+            Audience &amp; sales
+          </h1>
         </div>
       </header>
       <Human
@@ -85,12 +114,17 @@ export default async function Analytics({
         site={q.site}
         live={q.live !== "0" && (q.live === "1" || !q.days)}
       />
+      {process.env.HQ_GEOGRAPHY_ENABLED === "1" && (
+        <GeographyPanel site={geographySite} />
+      )}
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h2 className="text-xl font-semibold">Infrastructure &amp; crawler traffic</h2>
+          <h2 className="text-xl font-semibold">
+            Infrastructure &amp; crawler traffic
+          </h2>
           <p className={note}>
-            Production through {latest ?? "—"} · {trend.length} of {days} complete days · Eastern
-            time
+            Production through {latest ?? "—"} · {trend.length} of {days}{" "}
+            complete days · Eastern time
           </p>
         </div>
         <nav className="flex gap-1 rounded-lg border p-1">
@@ -165,12 +199,15 @@ export default async function Analytics({
             </div>
           </section>
           <section className={panel}>
-            <h2 className="font-semibold">Sites &amp; search crawlers · {web.length} projects</h2>
+            <h2 className="font-semibold">
+              Sites &amp; search crawlers · {web.length} projects
+            </h2>
             <p className={note}>
-              All projects have daily request counts. Live events mark sites with additional
-              public-page tracking. Requests include assets, APIs and bots. ¹Home counts exclude
-              identified bots. Crawls show which search engines requested content. Rankings and
-              citations require separate evidence.
+              All projects have daily request counts. Live events mark sites
+              with additional public-page tracking. Requests include assets,
+              APIs and bots. ¹Home counts exclude identified bots. Crawls show
+              which search engines requested content. Rankings and citations
+              require separate evidence.
             </p>
             <div className="mt-3 overflow-auto">
               <table className={table}>
@@ -192,14 +229,22 @@ export default async function Analytics({
                       <td className="text-left font-medium">
                         {r.site}
                         {instrumented.includes(r.site) && (
-                          <span className="ml-2 text-xs text-teal-600">Live events</span>
+                          <span className="ml-2 text-xs text-teal-600">
+                            Live events
+                          </span>
                         )}
                       </td>
-                      {[r.requests, r.home, r.google, r.openai, r.bing, r.perplexity, r.days].map(
-                        (v, i) => (
-                          <td key={i}>{fmt(v)}</td>
-                        ),
-                      )}
+                      {[
+                        r.requests,
+                        r.home,
+                        r.google,
+                        r.openai,
+                        r.bing,
+                        r.perplexity,
+                        r.days,
+                      ].map((v, i) => (
+                        <td key={i}>{fmt(v)}</td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
@@ -208,16 +253,21 @@ export default async function Analytics({
           </section>
         </div>
         <aside className="min-w-0 space-y-4">
-          <h2 className="font-semibold">Latest publisher &amp; platform reports</h2>
+          <h2 className="font-semibold">
+            Latest publisher &amp; platform reports
+          </h2>
           <div className="flex flex-wrap gap-4 text-sm underline">
             <a href="https://kdpreports.amazon.com/">KDP</a>
             <a href="https://www.lulu.com/account/sales-payments">Lulu</a>
-            <a href="https://search.google.com/search-console">Search Console</a>
+            <a href="https://search.google.com/search-console">
+              Search Console
+            </a>
             <a href="https://www.theresuscitationist.com/podcasts/">Hotwash</a>
           </div>
           <p className={note}>
-            Latest snapshot per metric. Gray dates indicate older readings. ¹Page requests exclude
-            identified bots and may include repeat visits.
+            Latest snapshot per metric. Gray dates indicate older readings.
+            ¹Page requests exclude identified bots and may include repeat
+            visits.
           </p>
           {sources.map((s) => (
             <section key={s} className={panel}>
@@ -242,7 +292,9 @@ export default async function Analytics({
                       </div>
                     </div>
                     <strong className="tabular-nums">
-                      {r.label.includes("USD") ? "$" + r.value.toFixed(2) : fmt(r.value)}
+                      {r.label.includes("USD")
+                        ? "$" + r.value.toFixed(2)
+                        : fmt(r.value)}
                     </strong>
                   </div>
                 ))}
@@ -259,11 +311,13 @@ export default async function Analytics({
       </div>
       <section className={panel}>
         <h2 className="font-semibold">
-          Live site activity · {days} {days === 1 ? "day" : "days"} including today
+          Live site activity · {days} {days === 1 ? "day" : "days"} including
+          today
         </h2>
         <p className={note}>
-          Instrumented public pages only. Engaged means 15 seconds visible. Click counts measure
-          intent. See publisher and host reports for sales and downloads.
+          Instrumented public pages only. Engaged means 15 seconds visible.
+          Click counts measure intent. See publisher and host reports for sales
+          and downloads.
         </p>
         {exclusions.length > 0 && (
           <p className={note}>
@@ -291,8 +345,10 @@ export default async function Analytics({
                     {kinds.map((k) => (
                       <td key={k}>
                         {fmt(
-                          events.find((e) => e.site + " / " + e.channel === g && e.kind === k)
-                            ?.hits ?? 0,
+                          events.find(
+                            (e) =>
+                              e.site + " / " + e.channel === g && e.kind === k,
+                          )?.hits ?? 0,
                         )}
                       </td>
                     ))}
@@ -304,13 +360,17 @@ export default async function Analytics({
         )}
       </section>
       <details className={panel}>
-        <summary className="cursor-pointer font-medium">Import daily totals</summary>
+        <summary className="cursor-pointer font-medium">
+          Import daily totals
+        </summary>
         <p className={note}>
-          Paste JSON with web and reports arrays. Web rows use date, project, requests, home,
-          Google, OpenAI, Bing, Perplexity. Report rows use date, source, metric, value. Dates use
-          YYYY-MM-DD. Re-importing a key replaces that reading. For verified daily attribution use
-          source “Outcomes · site-slug” and label “Subscriptions · MM-DD”, “Book orders · MM-DD” or
-          “Net revenue USD · MM-DD” using the reading date. Enter zero only with confirmed coverage.
+          Paste JSON with web and reports arrays. Web rows use date, project,
+          requests, home, Google, OpenAI, Bing, Perplexity. Report rows use
+          date, source, metric, value. Dates use YYYY-MM-DD. Re-importing a key
+          replaces that reading. For verified daily attribution use source
+          “Outcomes · site-slug” and label “Subscriptions · MM-DD”, “Book orders
+          · MM-DD” or “Net revenue USD · MM-DD” using the reading date. Enter
+          zero only with confirmed coverage.
         </p>
         <form action={upload}>
           <textarea
