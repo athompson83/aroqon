@@ -1,3 +1,5 @@
+import { sites, kit } from "@/lib/partner-sites";
+import { Download, ArrowUpRight, Inbox } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isOwner } from "@/lib/auth";
@@ -58,25 +60,71 @@ export default async function PartnershipsPage({
 
   return (
     <section className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-      <header className="space-y-2">
-        <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-          Owner only
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">Partnerships</h1>
-        <p className="text-sm text-muted-foreground">
-          Review brands that reached out through your sites. Status and notes are private. Saving
-          does not contact the sender.
-        </p>
+      <header className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-[#092332] p-7 text-white sm:p-9">
+        <div>
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[.16em] text-teal-200">
+            Aroqon / Owner inbox
+          </p>
+          <h1 className="text-4xl font-semibold tracking-tight">Partnerships</h1>
+          <p className="mt-2 text-sm text-slate-300">
+            Review proposals and track conversations across all three sites.
+          </p>
+        </div>
+        <a
+          href={kit}
+          download
+          className="flex items-center gap-2 rounded-full bg-teal-200 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-teal-100"
+        >
+          <Download size={16} />
+          Export press kit
+        </a>
       </header>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {sites.map((site) => (
+          <a
+            key={site.slug}
+            className="rounded-xl border bg-card p-4 hover:border-teal-500"
+            href={"/partner/" + site.slug}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <div className="flex items-center justify-between gap-2 font-semibold">
+              {site.name}
+              <ArrowUpRight size={17} />
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">Open public inquiry form</p>
+          </a>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Inquiries</h2>
+        <span className="text-xs text-muted-foreground">Page {page} · Counts for this page</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {partnershipStatus.options.map((status) => (
+          <div className="rounded-xl border bg-card p-4" key={status}>
+            <p className="text-xs text-muted-foreground">{partnershipStatusLabel[status]}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">
+              {records.slice(0, pageSize).filter((r) => r.status === status).length}
+            </p>
+          </div>
+        ))}
+      </div>
       {message && (
         <p role="status" className="rounded-lg border bg-card p-3 text-sm">
           {message}
         </p>
       )}
       {records.length === 0 ? (
-        <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">
-          No inquiries on this page.
-        </p>
+        <div className="rounded-xl border border-dashed bg-card px-5 py-12 text-center">
+          <Inbox className="mx-auto mb-3 text-teal-600" size={30} />
+          <p className="font-semibold">
+            {page === 1 ? "No inquiries yet" : "No inquiries on this page"}
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            New proposals will appear here with their source site and contact details.
+          </p>
+        </div>
       ) : (
         <div className="space-y-4">
           {records.slice(0, pageSize).map((entry) => (
@@ -93,7 +141,7 @@ export default async function PartnershipsPage({
                 </span>
               </header>
               <p className="text-xs text-muted-foreground">
-                {entry.source} ·{" "}
+                {sites.find((s) => s.slug === entry.source)?.name ?? entry.source} ·{" "}
                 <time dateTime={entry.receivedAt}>
                   {displayDate.format(new Date(entry.receivedAt))} ET
                 </time>
@@ -122,7 +170,7 @@ export default async function PartnershipsPage({
                   </select>
                 </label>
                 <label className="space-y-1 text-xs font-medium">
-                  <span>Private notes</span>
+                  <span>Private notes · Saving does not email the sender</span>
                   <textarea
                     name="notes"
                     rows={2}
@@ -135,7 +183,7 @@ export default async function PartnershipsPage({
                   type="submit"
                   className="justify-self-start rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
                 >
-                  Save changes
+                  Save privately
                 </button>
               </form>
             </article>
