@@ -26,6 +26,7 @@ export default async function Analytics({
   const reports = data.reports.filter(
     (r) =>
       r.source !== "Event exclusions" &&
+      !r.source.startsWith("Episode · ") &&
       !r.source.startsWith("Audience · ") &&
       !r.source.startsWith("Outcomes · "),
   );

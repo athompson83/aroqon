@@ -1,3 +1,4 @@
+import { siteListen } from "@/lib/episode-analytics";
 import { showClick, showSite } from "@/lib/show-clicks";
 import { keys, signal, properties } from "@/lib/human";
 import { countAudience } from "@/lib/audience-counter";
@@ -20,6 +21,22 @@ export async function POST(req: Request) {
   if (!(length > 0 && length <= 180) || !req.headers.get("content-type")?.startsWith("text/plain"))
     return new Response(null, { status: 400 });
   const body = await req.json().catch(() => null);
+  if (body?.v === 4) {
+    const parsed = siteListen.safeParse(body);
+    if (site !== showSite || !parsed.success || !req.headers.get("user-agent"))
+      return new Response(null, { status: 400 });
+    const ok = await countAudience(site, ["listen60 hotwash " + parsed.data.episode]).catch(
+      () => false,
+    );
+    return new Response(null, {
+      status: ok ? 204 : 503,
+      headers: {
+        "Access-Control-Allow-Origin": req.headers.get("origin")!,
+        Vary: "Origin",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
   if (body?.v === 3) {
     const parsed = showClick.safeParse(body);
     if (site !== showSite || !parsed.success || !req.headers.get("user-agent"))

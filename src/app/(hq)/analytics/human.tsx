@@ -1,3 +1,4 @@
+import { Episodes } from "./episodes";
 import { ShowClicks } from "./show-clicks";
 import Link from "next/link";
 import type { z } from "zod";
@@ -171,7 +172,10 @@ export function Human({
         </section>
       </div>
       {chosen === "the-resuscitationist" && (
-        <ShowClicks rows={data.reports} end={end} days={span} live={live} />
+        <>
+          <ShowClicks rows={data.reports} end={end} days={span} live={live} />
+          <Episodes rows={data.reports} today={data.today} end={end} days={span} live={live} />
+        </>
       )}
     </section>
   );

@@ -85,6 +85,23 @@ links, player starts, channel subscriptions and Handoff waiting rooms.
 Use the Eastern date and the same completed-day windows as Human Traffic.
 Keep site request logs separate to avoid counting these clicks twice.
 
+### Episode performance
+
+Use the owner Analytics daily totals import with the Eastern reading date,
+source `Episode · Hotwash · S1E1` or `Episode · Handoff · S1E1` with actual
+season and episode numbers. Import `Title | <published title>` with the
+Eastern publication date as YYYYMMDD, then one numeric reading per label
+`Platform | Metric | Period` using the allowed metrics and windows in
+`src/lib/episode-analytics.ts`. Example labels include
+`beehiiv | Downloads | Lifetime`, `Chrome | RSS downloads | Lifetime`,
+`Spotify | Plays | Lifetime`, `Amazon Music | Listeners | 7 days` and
+`YouTube | Views | Lifetime`. Do not combine host and client counts or
+overlapping periods. Never infer downloads from a click, plays from a
+download or listener counts from views. Import only published episodes
+with verified numbers. Show unavailable values as missing. The separate
+website counter uses daily `listen60 hotwash S1E1` audience keys for
+60 seconds of unmuted playback per page load per episode.
+
 ## Live updates
 
 The HQ pages re-render every 20 seconds while the tab is visible, and again
