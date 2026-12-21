@@ -102,6 +102,18 @@ with verified numbers. Show unavailable values as missing. The separate
 website counter uses daily `listen60 hotwash S1E1` audience keys for
 60 seconds of unmuted playback per page load per episode.
 
+#### Apple Podcasts Connect
+
+Use the Episodes table for each verified show. Preserve the selected
+reporting period. Store Average consumption in percentage points, including
+values over 100. Use beehiiv app attribution only for RSS downloads.
+Record the last verified connection state separately under source
+`Episode · Hotwash · Apple Podcasts` or `Episode · Handoff · Apple Podcasts`,
+label `Access`. Codes are 1 for an unclaimed listing, 2 for pending
+verification, 3 for an explicit reporting threshold message, 4 for
+available episode analytics, 5 for sign-in required and 6 for confirmed
+access while waiting for data. These codes never represent audience counts.
+
 ## Live updates
 
 The HQ pages re-render every 20 seconds while the tab is visible, and again

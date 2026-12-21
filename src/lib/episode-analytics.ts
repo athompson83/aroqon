@@ -26,6 +26,7 @@ const metrics = [
   "Engaged viewers",
   "Listens",
   "Listening hours",
+  "Average consumption",
 ];
 const periods = [
   "Lifetime",
@@ -39,6 +40,32 @@ const periods = [
 ];
 type Report = z.infer<typeof reach>["reports"][number];
 type Reading = { platform: string; period: string; day: string; values: Map<string, number> };
+const appleStates = new Map([
+  [1, "Show claim required"],
+  [2, "Ownership verification pending"],
+  [3, "Connected · Below Apple’s reporting threshold"],
+  [4, "Connected · Episode data available"],
+  [5, "Sign-in needed to refresh"],
+  [6, "Connected · Awaiting episode data"],
+]);
+export function appleStatus(rows: Report[], name: string, today: string) {
+  const status = rows
+    .filter(
+      (r) =>
+        r.source === "Episode · " + name + " · Apple Podcasts" &&
+        r.label === "Access" &&
+        r.day <= today &&
+        appleStates.has(r.value),
+    )
+    .sort((a, b) => b.day.localeCompare(a.day))[0];
+  if (!status) return null;
+  return {
+    day: status.day,
+    text: appleStates.get(status.value),
+    stale: epoch(today) - epoch(status.day) > 2,
+  };
+}
+
 export function episodeReport(rows: Report[], today: string, end: string, span: number) {
   const episodes = new Map<
     string,
@@ -89,13 +116,20 @@ export function episodeReport(rows: Report[], today: string, end: string, span: 
       !platform ||
       !metrics.includes(metric) ||
       !periods.includes(period) ||
-      (!metric.endsWith("hours") && !Number.isSafeInteger(r.value))
+      (!metric.endsWith("hours") &&
+        metric !== "Average consumption" &&
+        !Number.isSafeInteger(r.value))
     )
       continue;
     // Keep different windows and update dates on their own rows.
-    const key = [platform, period, r.day].join("|");
+    // Apple RSS requests are attributed by the host. Keep them separate from Connect.
+    const source =
+      platform === "Apple Podcasts" && metric === "RSS downloads"
+        ? "Apple Podcasts (via beehiiv)"
+        : platform;
+    const key = [source, period, r.day].join("|");
     const reading = ep.readings.get(key) ?? {
-      platform,
+      platform: source,
       period,
       day: r.day,
       values: new Map<string, number>(),

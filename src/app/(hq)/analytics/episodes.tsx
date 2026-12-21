@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { reach } from "@/lib/reach";
-import { episodeReport } from "@/lib/episode-analytics";
+import { appleStatus, episodeReport } from "@/lib/episode-analytics";
 import { epoch } from "@/lib/human";
 
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -37,6 +37,7 @@ export function Episodes({
         </p>
       </div>
       {["Hotwash", "Handoff"].map((name) => {
+        const apple = appleStatus(rows, name, today);
         const items = episodes.filter((ep) => ep.name === name);
         return (
           <div key={name}>
@@ -46,6 +47,27 @@ export function Episodes({
                 {items.length} {items.length === 1 ? "episode" : "episodes"} reported
               </span>
             </div>
+            {apple && (
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg bg-muted/40 px-3 py-2 text-sm">
+                <span>
+                  <a
+                    className="font-medium underline underline-offset-2"
+                    href="https://podcastsconnect.apple.com/analytics"
+                  >
+                    Apple Podcasts Connect
+                  </a>{" "}
+                  · {apple.text}
+                </span>
+                <span
+                  className={
+                    apple.stale ? "text-xs text-amber-600" : "text-xs text-muted-foreground"
+                  }
+                >
+                  Checked {apple.day}
+                  {apple.stale ? " · Needs refresh" : ""}
+                </span>
+              </div>
+            )}
             {!items.length && (
               <p className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">
                 Awaiting the first published episode report.
@@ -96,7 +118,11 @@ export function Episodes({
                                   .sort(([a], [b]) => a.localeCompare(b))
                                   .map(([label, n]) => (
                                     <span key={label} className="whitespace-nowrap">
-                                      {label} <strong>{fmt(n)}</strong>
+                                      {label}{" "}
+                                      <strong>
+                                        {fmt(n)}
+                                        {label === "Average consumption" ? "%" : ""}
+                                      </strong>
                                     </span>
                                   ))}
                               </div>
@@ -123,7 +149,7 @@ export function Episodes({
                   )}
                   {absent.length > 0 && (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      No episode figures reported for {absent.join(", ")}.
+                      No native episode figures reported for {absent.join(", ")}.
                     </p>
                   )}
                 </details>
