@@ -1,43 +1,14 @@
 import Link from "next/link";
+import { Asterisk, CalendarDays, Globe, HeartPulse, CircleCheck, Circle } from "lucide-react";
 import type { z } from "zod";
-import { properties, summarize, epoch } from "@/lib/human";
+import { properties, summarize } from "@/lib/human";
 import type { reach } from "@/lib/reach";
-const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
-const note = "text-sm text-muted-foreground";
-const box = "rounded-xl border bg-card p-5 shadow-sm min-w-0";
-function Ranking({ title, rows }: { title: string; rows: [string, number][] }) {
-  return (
-    <section className={box}>
-      <h3 className="font-semibold">{title}</h3>
-      <p className={note}>Pageviews</p>
-      {!rows.length && <p className="mt-4 text-sm">Awaiting public traffic</p>}
-      <ol className="mt-4 max-h-72 space-y-3 overflow-auto pr-2">
-        {rows.map(([k, n]) => (
-          <li key={k}>
-            <div className="flex justify-between gap-2 text-sm">
-              <span className="break-all">
-                {k === "other"
-                  ? "Other public pages"
-                  : k === "chatgpt"
-                    ? "ChatGPT"
-                    : k.startsWith("/")
-                      ? k
-                      : k[0].toUpperCase() + k.slice(1).replace("_", " ")}
-              </span>
-              <strong>{fmt(n)}</strong>
-            </div>
-            <div className="mt-1 h-1.5 rounded bg-muted">
-              <div
-                className="h-full rounded bg-teal-600"
-                style={{ width: (n / Math.max(1, rows[0][1])) * 100 + "%" }}
-              />
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
+import { trafficDetail } from "@/lib/traffic-detail";
+import { TrafficExplorer } from "./traffic-explorer";
+
+const fmt = (n: number) => n.toLocaleString("en-US");
+const siteIcons = [Globe, HeartPulse, Asterisk];
+
 export function Human({
   data,
   days,
@@ -46,129 +17,139 @@ export function Human({
 }: {
   data: z.infer<typeof reach>;
   days: number;
-  site?: string;
+  site: string;
   live: boolean;
 }) {
-  const chosen = site && Object.hasOwn(properties, site) ? site : "the-resuscitationist";
-  const date = (ago: number) =>
-    new Date((epoch(data.today) - ago) * 86400000).toISOString().slice(0, 10);
-  const end = date(live ? 0 : 1),
-    span = live ? 1 : days;
+  const detail = trafficDetail(data.reports, site, data.today, days, live);
+  const { end, start, span, totals: m } = detail;
   const link = (s: string, n: number) =>
     "/analytics?site=" + s + "&days=" + (n || days) + (n ? "" : "&live=1");
-  const m = summarize(data.reports, chosen, end, span);
-  const display = (n: number | null, suffix = "") => (n === null ? "—" : fmt(n) + suffix);
-  const hit = (n: number) => (m.views ? fmt(n) : "—");
-  const id = (n: number) => (m.visitors ? fmt(n) : "—");
-  const ref = data.reports.filter((r) => r.source === "Web visitors · " + chosen && r.day === end);
+  const ref = data.reports.filter((r) => r.source === "Web visitors · " + site && r.day === end);
   const platform = (k: string) =>
     ref.find((r) => r.label === k + " · prior " + (days === 1 ? "day" : "7 days"))?.value;
   return (
-    <section className="space-y-4" id="human">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Human Traffic</h2>
-          <p className={note}>
-            {span > 1 ? date(span) + " – " : ""}
-            {end} · Eastern {live ? "· in progress" : ""} · {m.observed}/{span} days with views
-          </p>
-        </div>
-        <nav
-          aria-label="Human traffic period"
-          className="flex flex-wrap gap-1 rounded-lg border p-1"
-        >
-          {[0, 1, 7, 28].map((n) => (
-            <Link
-              className={
-                "rounded-md px-3 py-1 text-sm " +
-                ((live ? n === 0 : days === n) ? "bg-foreground text-background" : "")
-              }
-              key={n}
-              href={link(chosen, n)}
-            >
-              {n === 0 ? "Today" : n === 1 ? "Yesterday" : n + " days"}
-            </Link>
-          ))}
-        </nav>
-      </div>
-      <nav aria-label="Website" className="grid gap-3 sm:grid-cols-3">
-        {Object.entries(properties).map(([slug, name]) => {
-          const q = summarize(data.reports, slug, end, span);
+    <section className="space-y-4 scroll-mt-28" id="human">
+      <nav aria-label="Website" className="grid gap-2 md:grid-cols-3 md:gap-4">
+        {Object.entries(properties).map(([slug, name], i) => {
+          const active = slug === site;
+          const q = active ? m : summarize(data.reports, slug, end, span);
+          const Icon = siteIcons[i];
+          const State = active ? CircleCheck : Circle;
           return (
             <Link
               key={slug}
-              aria-current={slug === chosen ? "page" : undefined}
+              aria-current={active ? "page" : undefined}
               href={link(slug, live ? 0 : days)}
               className={
-                "rounded-xl border p-4 " +
-                (slug === chosen ? "border-teal-600 bg-teal-500/10" : "hover:bg-muted")
+                "flex items-center gap-3 rounded-xl border px-3 py-2 transition-colors sm:p-4 xl:gap-5 xl:px-6 " +
+                (active
+                  ? "border-teal-600 bg-teal-500/[0.07] ring-1 ring-inset ring-teal-600 dark:border-teal-400 dark:ring-teal-400"
+                  : "bg-card hover:border-teal-600/70 hover:bg-muted")
               }
             >
-              <div className="font-semibold">{name}</div>
-              <p className={note}>
-                {q.views
-                  ? (q.visitors ? fmt(q.visitors) : "—") + " unique · " + fmt(q.views) + " views"
-                  : "Awaiting traffic"}
-              </p>
+              <Icon
+                aria-hidden
+                className={
+                  "size-6 shrink-0 xl:size-9 " +
+                  (active ? "text-teal-700 dark:text-teal-300" : "text-muted-foreground")
+                }
+                strokeWidth={1.6}
+              />
+              <div>
+                <div className="font-semibold tracking-tight lg:text-lg">{name}</div>
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground tabular-nums xl:text-sm">
+                  {q.observed ? (
+                    <>
+                      <span>
+                        Unique{" "}
+                        <b className="text-foreground">{q.visitors ? fmt(q.visitors) : "—"}</b>
+                      </span>
+                      <span className="border-l pl-2">
+                        Views <b className="text-foreground">{fmt(q.views)}</b>
+                      </span>
+                      {span > 1 && q.observed < span && (
+                        <span>
+                          · {q.observed}/{span} days
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    "Awaiting traffic"
+                  )}
+                </div>
+              </div>
+              <State
+                aria-hidden
+                className={
+                  "ml-auto size-4 shrink-0 " +
+                  (active ? "text-teal-700 dark:text-teal-300" : "text-muted-foreground/60")
+                }
+              />
             </Link>
           );
         })}
       </nav>
-      {!live && days !== 28 && platform("Unique visitors") != null && (
-        <p className={note}>
-          Vercel comparison · {fmt(platform("Unique visitors")!)} visitors ·{" "}
-          {display(platform("Pageviews") ?? null)} views. Its daily identifiers can count repeat
-          readers across days.
-        </p>
-      )}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-        {[
-          ["Unique visitors", id(m.visitors)],
-          ["Engaged · 15s+", id(m.engaged)],
-          ["New", id(m.fresh)],
-          ["Returning", id(m.returning)],
-          ["Pageviews", hit(m.views)],
-        ].map(([k, v]) => (
-          <div key={k} className={box}>
-            <div className={note}>{k}</div>
-            <strong className="mt-1 block text-2xl tabular-nums">{v}</strong>
-          </div>
-        ))}
-      </div>
-      <p className={note}>
-        Estimated browsers per site. First seen during the period counts as new. A prior visit
-        before the period counts as returning. A visible page for 15 consecutive seconds qualifies
-        as engaged. Known bots and privacy opt-outs are filtered. Blocked storage leaves{" "}
-        {hit(m.unknown)} views without visitor estimates. Devices, cleared storage and overlapping
-        writes can affect counts.
-      </p>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Ranking title="Traffic sources" rows={m.channels} />
-        <Ranking title="Most visited pages" rows={m.paths} />
-        <section className={box}>
-          <h3 className="font-semibold">Reader conversions</h3>
-          <dl className="mt-3 text-sm">
-            {[
-              ["Newsletter clicks", hit(m.newsletter)],
-              ["Confirmed signups", display(m.subs)],
-              ["Signups / visitors", display(m.signupRate, "%")],
-              ["Amazon & Lulu clicks", hit(m.books)],
-              ["Confirmed book orders", display(m.orders)],
-              ["Orders / visitors", display(m.orderRate, "%")],
-              ["Net revenue / 1,000 visitors", m.rpm === null ? "—" : "$" + m.rpm.toFixed(2)],
-            ].map(([k, v]) => (
-              <div className="flex justify-between gap-2 border-t py-2" key={k}>
-                <dt>{k}</dt>
-                <dd className="font-semibold tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className={note}>
-            Rates require daily site-attributed outcomes and visitor coverage throughout the period.
-            A dash means insufficient data. Clicks measure interest only.
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <h2 className="text-2xl font-semibold tracking-tight">Human Traffic</h2>
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <CalendarDays aria-hidden size={16} />
+            {span > 1 ? start + " – " : ""}
+            {end} ET {live ? "· In progress" : ""}
+            {span > 1 && (
+              <span className={m.observed < span ? "text-amber-800 dark:text-amber-300" : ""}>
+                · {m.observed}/{span} days with views
+              </span>
+            )}
           </p>
-        </section>
+        </div>
+        <nav
+          aria-label="Human traffic period"
+          className="flex max-w-full flex-wrap gap-0.5 rounded-lg border bg-card p-1"
+        >
+          {[0, 1, 7, 28].map((n) => {
+            const active = live ? n === 0 : n === days;
+            return (
+              <Link
+                aria-current={active ? "page" : undefined}
+                className={
+                  "rounded-md px-2 py-2 text-xs font-medium sm:px-4 sm:text-sm " +
+                  (active
+                    ? "bg-teal-700 text-white dark:bg-teal-300 dark:text-slate-950"
+                    : "hover:bg-muted")
+                }
+                key={n}
+                href={link(site, n)}
+              >
+                {n === 0 ? "Today" : n === 1 ? "Yesterday" : n + " days"}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
+      <TrafficExplorer key={site + start + end} detail={detail} site={site} />
+      <details className="text-sm text-muted-foreground">
+        <summary className="w-fit cursor-pointer hover:text-foreground">
+          How visitors and conversions are counted
+        </summary>
+        <p className="mt-2 max-w-5xl leading-relaxed">
+          HQ estimates unique browsers per site. A browser first seen during the period counts as
+          new. A previous visit before the period counts as returning. A page visible for 15
+          consecutive seconds qualifies as engaged. Known bots and privacy opt-outs are filtered.
+          Blocked storage left {m.observed ? fmt(m.unknown) : "—"} views without visitor estimates
+          in this period. Devices, cleared storage and overlapping writes can affect counts. The
+          chart counts each day independently. Period totals count each browser once. Comparisons
+          require two complete periods with coverage. The 32-day history cannot cover two 28-day
+          windows.
+        </p>
+        {!live && days !== 28 && platform("Unique visitors") != null && (
+          <p className="mt-2">
+            Vercel comparison · {fmt(platform("Unique visitors")!)} visitors ·{" "}
+            {platform("Pageviews") != null ? fmt(platform("Pageviews")!) : "—"} views. Its daily
+            identifiers can count repeat readers across days.
+          </p>
+        )}
+      </details>
     </section>
   );
 }

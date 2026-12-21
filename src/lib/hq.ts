@@ -126,3 +126,7 @@ export async function updatePartnership(input: unknown) {
     .boolean()
     .parse(await rpc("hq_partnership_save", { p_input: partnershipUpdate.parse(input) }));
 }
+
+export async function countShowClick(show: string, platform: string) {
+  return z.boolean().parse(await rpc("hq_show_click", { p_show: show, p_platform: platform }));
+}

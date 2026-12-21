@@ -75,6 +75,45 @@ before you use them.
 | `alerts_7d`            | count | Resend (received mail in the Alerts category)                           |
 | `leads_7d`             | count | Supabase (e.g. `rise_leads`)                                            |
 
+### Podcast platform clicks
+
+The private Analytics page uses the existing daily audience reports for The
+Resuscitationist. The key after the day prefix is `podcast <show> <platform>`.
+Only allowlisted destinations and the two show names are accepted. Counts
+measure outbound clicks, including repeat clicks. Exclude shares, book
+links, player starts, channel subscriptions and Handoff waiting rooms.
+Use the Eastern date and the same completed-day windows as Human Traffic.
+Keep site request logs separate to avoid counting these clicks twice.
+
+### Episode performance
+
+Use the owner Analytics daily totals import with the Eastern reading date,
+source `Episode · Hotwash · S1E1` or `Episode · Handoff · S1E1` with actual
+season and episode numbers. Import `Title | <published title>` with the
+Eastern publication date as YYYYMMDD, then one numeric reading per label
+`Platform | Metric | Period` using the allowed metrics and windows in
+`src/lib/episode-analytics.ts`. Example labels include
+`beehiiv | Downloads | Lifetime`, `Chrome | RSS downloads | Lifetime`,
+`Spotify | Plays | Lifetime`, `Amazon Music | Listeners | 7 days` and
+`YouTube | Views | Lifetime`. Do not combine host and client counts or
+overlapping periods. Never infer downloads from a click, plays from a
+download or listener counts from views. Import only published episodes
+with verified numbers. Show unavailable values as missing. The separate
+website counter uses daily `listen60 hotwash S1E1` audience keys for
+60 seconds of unmuted playback per page load per episode.
+
+#### Apple Podcasts Connect
+
+Use the Episodes table for each verified show. Preserve the selected
+reporting period. Store Average consumption in percentage points, including
+values over 100. Use beehiiv app attribution only for RSS downloads.
+Record the last verified connection state separately under source
+`Episode · Hotwash · Apple Podcasts` or `Episode · Handoff · Apple Podcasts`,
+label `Access`. Codes are 1 for an unclaimed listing, 2 for pending
+verification, 3 for an explicit reporting threshold message, 4 for
+available episode analytics, 5 for sign-in required and 6 for confirmed
+access while waiting for data. These codes never represent audience counts.
+
 ## Live updates
 
 The HQ pages re-render every 20 seconds while the tab is visible, and again

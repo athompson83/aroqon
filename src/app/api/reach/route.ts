@@ -1,7 +1,9 @@
+import { siteListen } from "@/lib/episode-analytics";
+import { showClick, showSite } from "@/lib/show-clicks";
 import { keys, signal, properties } from "@/lib/human";
 import { countAudience } from "@/lib/audience-counter";
 import { sites, pulse } from "@/lib/reach";
-import { recordReach } from "@/lib/hq";
+import { countShowClick, recordReach } from "@/lib/hq";
 
 export async function POST(req: Request) {
   const site = sites.get(req.headers.get("origin") ?? "");
@@ -19,6 +21,37 @@ export async function POST(req: Request) {
   if (!(length > 0 && length <= 180) || !req.headers.get("content-type")?.startsWith("text/plain"))
     return new Response(null, { status: 400 });
   const body = await req.json().catch(() => null);
+  if (body?.v === 4) {
+    const parsed = siteListen.safeParse(body);
+    if (site !== showSite || !parsed.success || !req.headers.get("user-agent"))
+      return new Response(null, { status: 400 });
+    const ok = await countAudience(site, ["listen60 hotwash " + parsed.data.episode]).catch(
+      () => false,
+    );
+    return new Response(null, {
+      status: ok ? 204 : 503,
+      headers: {
+        "Access-Control-Allow-Origin": req.headers.get("origin")!,
+        Vary: "Origin",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+  if (body?.v === 3) {
+    const parsed = showClick.safeParse(body);
+    if (site !== showSite || !parsed.success || !req.headers.get("user-agent"))
+      return new Response(null, { status: 400 });
+    const { show, platform } = parsed.data;
+    const ok = await countShowClick(show, platform).catch(() => false);
+    return new Response(null, {
+      status: ok ? 204 : 503,
+      headers: {
+        "Access-Control-Allow-Origin": req.headers.get("origin")!,
+        Vary: "Origin",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
   if (body?.v === 2) {
     const parsed = signal.safeParse(body);
     if (!parsed.success || !Object.hasOwn(properties, site) || !req.headers.get("user-agent"))
