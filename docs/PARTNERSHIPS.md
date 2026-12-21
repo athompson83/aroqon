@@ -1,0 +1,51 @@
+# Private Partnerships inbox
+
+Brand inquiries go to the owner-only `/partnerships` screen. The approved
+public gateway continues to send the separate inbox email; this service only
+stores the inquiry and never sends messages. User-submitted content is displayed
+as text, not HTML or Markdown. Keep all contact details, messages, and notes out
+of monitor payloads, reports, analytics, logs, and public pages.
+
+## Gateway contract
+
+- Use `POST https://hq.aroqon.com/api/partnership-inquiries` with
+  `Content-Type: application/json` and `Authorization: Bearer <dedicated token>`.
+- Set the same independent 32+ character `HQ_PARTNERSHIP_INGEST_TOKEN` only in
+  the HQ and trusted gateway server environments. Do not reuse `HQ_INGEST_TOKEN`
+  or `HQ_DB_KEY`. No token is exposed to a browser; use the gateway's existing
+  source allowlist, bot checks, and rate limits before calling HQ.
+- Send exactly `{ submissionId, source, name, company, email, message }` after
+  validating at the gateway. Use a UUID generated for a logical submission,
+  and persist the same ID, source and payload on retry. The bounded source
+  format is a lowercase hyphenated site slug, e.g. `the-resuscitationist`.
+  Name (120), company (160), email (254), and message (4,000) are required and
+  bounded. HQ stamps the receipt from its own clock. No other form or server
+  data should be forwarded.
+- `201 {"ok":true,"duplicate":false}`: created. `200 {"ok":true,"duplicate":true}`:
+  an identical normalized replay for the same source and submission ID.
+  `409`: same source and ID with different content; do not retry it. `401`:
+  wrong credential. `400`, `413`, `415`, and `422`: invalid request; do not
+  retry unchanged. `503`: fail closed; retry the same request on the gateway's
+  existing delivery mechanism. Neither success nor failure returns private
+  contact data. Gateway-to-HQ deduplication is separate from email delivery.
+- Do not report a form submission as written to HQ when this API fails.
+  Never omit email already requested as a result; preserve independent delivery
+  status and avoid duplicate emails on retry.
+
+## Launch checklist
+
+1. Confirm the canonical project, existing owner login, and exact Data Foundry
+   Supabase workspace `fgxinxaqkwoqyywdgobs`. Have its authorized owner apply the
+   new migration after review. Do not ship lead data to another workspace.
+2. Configure the dedicated credential through a secure deployment secret
+   workflow. Do not run the gateway with a preview or production credential
+   in public frontend code.
+3. Deploy approved HQ and gateway revisions. Before enabling forwarding of
+   real submissions, use synthetic test data to verify a signed-out browser
+   cannot access the page/mutations; owner can read and edit; arbitrary
+   callers cannot ingest; and repeated delivery creates one private inquiry.
+   Perform a separately approved email test for the email flow, never using
+   a real lead or contacting anyone outside the approved recipient.
+4. Keep the existing analytics and KPI endpoint separate. Rollback starts by
+   pausing HQ forwarding in the gateway while keeping authorized email delivery;
+   do not drop inquiry records or copy them to another service during rollback.

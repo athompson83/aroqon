@@ -117,3 +117,9 @@ values ('vercel.consecutive_production_errors', 'kynomy', 15, 'count', 'vercel-m
 Payload limits: 10 reports, 500 signals, 500 metrics and 100 tasks per call.
 Report bodies can be up to 100,000 characters. URLs must be `https`. The
 schema is in `src/lib/ingest-schema.ts`.
+
+## Private sponsorship inquiries
+
+Do not send sponsorship contacts or proposal contents through monitor ingest.
+The separate authenticated gateway contract is documented in
+[Private Partnerships inbox](PARTNERSHIPS.md).
