@@ -95,6 +95,9 @@ export default async function Analytics({
               const prefix = "Metricool · " + channel;
               const items = metricool.filter((r) => r.source === prefix || r.source.startsWith(prefix + " · "));
               const groups = [...new Set(items.map((r) => r.source))].sort();
+              const totals = items.filter((r) => r.source === prefix);
+              const pending = (channel === "TikTok" || channel === "YouTube") &&
+                (!totals.length || totals.every((r) => r.value === 0));
               const highlights = channel === "Website"
                 ? ["Page Views", "Visits", "Visitors"]
                 : channel === "TikTok"
@@ -105,7 +108,8 @@ export default async function Analytics({
                 <section key={channel} className="min-w-0 rounded-lg border p-4">
                   <h3 className="font-semibold">{channel}</h3>
                   <div className="my-2 flex flex-wrap gap-5">
-                    {highlights.map((label) => {
+                    {pending && <p className={note}>Awaiting confirmed account data. Metricool can return zeros during synchronization. Allow {channel === "TikTok" ? "1–2" : "2–3"} days.</p>}
+                    {!pending && highlights.map((label) => {
                       const item = items.find((r) => r.source === prefix && r.label === label);
                       return item ? (
                         <div key={label}>
@@ -116,14 +120,14 @@ export default async function Analytics({
                       ) : null;
                     })}
                   </div>
-                  {!items.length && <p className={note}>Awaiting data</p>}
+                  {!pending && !items.length && <p className={note}>Awaiting data</p>}
                   {groups.map((group) => {
                     const rows = items.filter((r) => r.source === group).sort((a,b) =>
                       b.day.localeCompare(a.day) || a.label.localeCompare(b.label));
                     return (
                       <details key={group} className="border-t py-2">
                         <summary className="cursor-pointer text-sm font-medium">
-                          {group === prefix ? "Account totals" : group.slice(prefix.length + 3)} · {rows.length}
+                          {group === prefix ? (pending ? "Provisional account totals" : "Account totals") : group.slice(prefix.length + 3)} · {rows.length}
                         </summary>
                         <div className="max-h-80 overflow-auto">
                           <table className={table}>
