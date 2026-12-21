@@ -23,8 +23,11 @@ export default async function Analytics({
   const data = await readReach(days).catch(() => null);
   if (!data) return <p className="p-8">Analytics unavailable. Check the database connection.</p>;
   const { web, trend, today } = data;
+  const channels = ["Website", "TikTok", "Instagram", "Facebook", "YouTube", "Brand"];
+  const metricool = data.reports.filter((r) => r.source.startsWith("Metricool · "));
   const reports = data.reports.filter(
     (r) =>
+      !r.source.startsWith("Metricool · ") &&
       r.source !== "Event exclusions" &&
       !r.source.startsWith("Episode · ") &&
       !r.source.startsWith("Audience · ") &&
@@ -80,6 +83,69 @@ export default async function Analytics({
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">Audience &amp; sales</h1>
         </div>
       </header>
+      {metricool.length > 0 && (
+        <section id="metricool" className={panel}>
+          <h2 className="text-xl font-semibold">Metricool · The Resuscitationist</h2>
+          <p className={note}>
+            Latest reading per metric · Eastern reporting dates. Platform figures can lag.
+            Website visits are separate from server requests. Audience fractions use a 0–1 scale.
+          </p>
+          <div className="mt-4 grid gap-3 lg:grid-cols-2">
+            {channels.map((channel) => {
+              const prefix = "Metricool · " + channel;
+              const items = metricool.filter((r) => r.source === prefix || r.source.startsWith(prefix + " · "));
+              const groups = [...new Set(items.map((r) => r.source))].sort();
+              const highlights = channel === "Website"
+                ? ["Page Views", "Visits", "Visitors"]
+                : channel === "TikTok"
+                  ? ["Video views in period", "Profile Views", "Followers"]
+                  : channel === "YouTube" ? ["Subscribers", "Video Views", "Revenue"]
+                  : ["Followers", "Views", "Profile Views"];
+              return (
+                <section key={channel} className="min-w-0 rounded-lg border p-4">
+                  <h3 className="font-semibold">{channel}</h3>
+                  <div className="my-2 flex flex-wrap gap-5">
+                    {highlights.map((label) => {
+                      const item = items.find((r) => r.source === prefix && r.label === label);
+                      return item ? (
+                        <div key={label}>
+                          <div className={note}>{label}</div>
+                          <strong className="text-xl tabular-nums">{fmt(item.value)}</strong>
+                          <div className={note}>{item.day}</div>
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                  {!items.length && <p className={note}>Awaiting data</p>}
+                  {groups.map((group) => {
+                    const rows = items.filter((r) => r.source === group).sort((a,b) =>
+                      b.day.localeCompare(a.day) || a.label.localeCompare(b.label));
+                    return (
+                      <details key={group} className="border-t py-2">
+                        <summary className="cursor-pointer text-sm font-medium">
+                          {group === prefix ? "Account totals" : group.slice(prefix.length + 3)} · {rows.length}
+                        </summary>
+                        <div className="max-h-80 overflow-auto">
+                          <table className={table}>
+                            <thead><tr><th className="text-left">Metric</th><th>Value</th><th>Date</th></tr></thead>
+                            <tbody>{rows.map((r) => (
+                              <tr className={row} key={r.label + r.day}>
+                                <td className="text-left">{r.label}</td>
+                                <td>{r.value.toLocaleString("en-US", {maximumFractionDigits: 6})}</td>
+                                <td>{r.day}</td>
+                              </tr>
+                            ))}</tbody>
+                          </table>
+                        </div>
+                      </details>
+                    );
+                  })}
+                </section>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <Human
         data={data}
         days={days}
