@@ -96,25 +96,30 @@ export default async function Analytics({
               const items = metricool.filter((r) => r.source === prefix || r.source.startsWith(prefix + " · "));
               const groups = [...new Set(items.map((r) => r.source))].sort();
               const totals = items.filter((r) => r.source === prefix);
-              const pending = (channel === "TikTok" || channel === "YouTube") &&
-                (!totals.length || totals.every((r) => r.value === 0));
+              const confirmed = items.filter((r) => r.source === prefix + " · Performance");
+              const latestViews = confirmed.find((r) => r.label === "Video Views");
+              const latestVideos = totals.find((r) => r.label === "Videos");
+              const pending = channel === "YouTube"
+                ? !latestViews || (!!latestVideos && latestViews.day < latestVideos.day)
+                : channel === "TikTok" && (!totals.length || totals.every((r) => r.value === 0));
               const highlights = channel === "Website"
                 ? ["Page Views", "Visits", "Visitors"]
                 : channel === "TikTok"
-                  ? ["Video views in period", "Profile Views", "Followers"]
-                  : channel === "YouTube" ? ["Subscribers", "Video Views", "Revenue"]
+                  ? ["Videos", "Views", "Followers"]
+                  : channel === "YouTube" ? ["Videos", "Video Views", "Revenue"]
                   : ["Followers", "Views", "Profile Views"];
               return (
                 <section key={channel} className="min-w-0 rounded-lg border p-4">
                   <h3 className="font-semibold">{channel}</h3>
                   <div className="my-2 flex flex-wrap gap-5">
-                    {pending && <p className={note}>Awaiting confirmed account data. Metricool can return zeros during synchronization. Allow {channel === "TikTok" ? "1–2" : "2–3"} days.</p>}
-                    {!pending && highlights.map((label) => {
-                      const item = items.find((r) => r.source === prefix && r.label === label);
+                    {pending && <p className={note}>Recent performance is pending. Metricool may return zeros for {channel === "TikTok" ? "1–2" : "2–3"} days.</p>}
+                    {(!pending || channel === "YouTube") && highlights.map((label) => {
+                      const item = (channel === "YouTube" && label !== "Videos" ? confirmed : totals)
+                        .find((r) => r.label === label);
                       return item ? (
                         <div key={label}>
                           <div className={note}>{label}</div>
-                          <strong className="text-xl tabular-nums">{fmt(item.value)}</strong>
+                          <strong className="text-xl tabular-nums">{label === "Revenue" ? item.value.toLocaleString("en-US", {maximumFractionDigits: 3}) : fmt(item.value)}</strong>
                           <div className={note}>{item.day}</div>
                         </div>
                       ) : null;
