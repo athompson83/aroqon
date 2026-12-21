@@ -130,3 +130,18 @@ export async function updatePartnership(input: unknown) {
 export async function countShowClick(show: string, platform: string) {
   return z.boolean().parse(await rpc("hq_show_click", { p_show: show, p_platform: platform }));
 }
+
+import { prospect, type Prospect } from "./outreach";
+export async function readOutreach() {
+  return z.array(prospect).parse(await rpc("hq_outreach_list", {}));
+}
+export async function writeOutreach(rows: Prospect[]) {
+  return z
+    .number()
+    .int()
+    .min(0)
+    .max(rows.length)
+    .parse(
+      await rpc("hq_outreach_write", { p_rows: z.array(prospect).min(1).max(50).parse(rows) }),
+    );
+}

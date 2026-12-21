@@ -57,6 +57,7 @@ describe("projectFor", () => {
     expect(projectFor(["no-reply@captivate.axtevi.com"])).toBe("captivate");
     expect(projectFor(["Alerts <alerts@mail.proviciency.com>"])).toBe("proficiencyai");
     expect(projectFor(["x@riseswfl.com"])).toBe("rise");
+    expect(projectFor(["promotions@theresuscitationist.com"])).toBe("the-resuscitationist");
     expect(projectFor(["x@gmail.com"])).toBeNull();
     // A suffix match must be on a label boundary.
     expect(projectFor(["x@notriseswfl.com"])).toBeNull();

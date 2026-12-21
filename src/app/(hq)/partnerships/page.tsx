@@ -3,7 +3,9 @@ import { Download, ArrowUpRight, Inbox } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isOwner } from "@/lib/auth";
-import { readPartnerships } from "@/lib/hq";
+import { Outreach } from "./outreach";
+import { ImportProspects } from "./outreach-controls";
+import { readPartnerships, readOutreach } from "@/lib/hq";
 import {
   partnershipStatus,
   partnershipStatusLabel,
@@ -41,20 +43,11 @@ export default async function PartnershipsPage({
     typeof q.page === "string" && /^\d{1,4}$/.test(q.page)
       ? Math.min(4001, Math.max(1, Number(q.page)))
       : 1;
-  let records: Inquiry[];
-  try {
-    records = await readPartnerships((page - 1) * pageSize);
-  } catch {
-    records = [];
-    return (
-      <section className="mx-auto max-w-5xl space-y-3 px-4 py-8 sm:px-6">
-        <h1 className="text-3xl font-semibold">Partnerships</h1>
-        <p role="status" className="text-muted-foreground">
-          The private inbox is unavailable. No inquiries are displayed.
-        </p>
-      </section>
-    );
-  }
+  const [data, outreach] = await Promise.all([
+    readPartnerships((page - 1) * pageSize).catch(() => null),
+    readOutreach().catch(() => null),
+  ]);
+  const records: Inquiry[] = data ?? [];
   const message =
     typeof q.update === "string" && Object.hasOwn(feedback, q.update) ? feedback[q.update] : null;
 
@@ -96,8 +89,18 @@ export default async function PartnershipsPage({
           </a>
         ))}
       </div>
+      {outreach ? (
+        <>
+          <Outreach rows={outreach} />
+          <ImportProspects />
+        </>
+      ) : (
+        <p role="alert">
+          Outreach is unavailable. Hold follow-ups until the tracker is back online.
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Inquiries</h2>
+        <h2 className="text-xl font-semibold">Website inquiries</h2>
         <span className="text-xs text-muted-foreground">Page {page} · Counts for this page</span>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -115,7 +118,9 @@ export default async function PartnershipsPage({
           {message}
         </p>
       )}
-      {records.length === 0 ? (
+      {data === null ? (
+        <p role="alert">The private website inbox is unavailable.</p>
+      ) : records.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card px-5 py-12 text-center">
           <Inbox className="mx-auto mb-3 text-teal-600" size={30} />
           <p className="font-semibold">

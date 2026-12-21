@@ -44,6 +44,7 @@ const PROJECT_DOMAINS: [string, string][] = [
   ["proficiencyems.com", "proficiencyai"],
   ["riseswfl.com", "rise"],
   ["certivo.tools", "certivo"],
+  ["theresuscitationist.com", "the-resuscitationist"],
   ["aroqon.com", "data-foundry"],
 ];
 

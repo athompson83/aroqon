@@ -49,3 +49,22 @@ of monitor payloads, reports, analytics, logs, and public pages.
 4. Keep the existing analytics and KPI endpoint separate. Rollback starts by
    pausing HQ forwarding in the gateway while keeping authorized email delivery;
    do not drop inquiry records or copy them to another service during rollback.
+
+## Outbound sponsorships
+
+Owner-only outreach is separate from website inquiries. The import on
+`/partnerships#outreach` accepts a JSON array matching `seed` in
+`src/lib/outreach.ts` with revision zero. Import skips existing IDs, companies
+and nonempty email addresses. Never put real contacts or conversations in
+this repository. Apply the partner outreach migration in the HQ database.
+
+The scheduled assistant checks the source conversations before contacting
+a prospect. Only reserve a due record after checking all relevant channels.
+Confirm a successful reservation and recheck the thread before sending.
+HQ does not send from its forms. Log a verified follow-up on its original
+channel that same Eastern day. A second follow-up is due nine calendar days
+later, moved to Monday if on a weekend. Proposals get one follow-up in total.
+Any reply, opt-out or failed delivery cancels the due date. If a send is
+uncertain leave it reserved or paused for manual reconciliation. Do not
+restart an uncertain send. Updates use the last read revision to prevent
+two agents from reserving the same record.
