@@ -18,9 +18,9 @@ export function ShowClicks({
   const period = live ? "Today" : days === 1 ? "Yesterday" : "Last " + days + " complete days";
   return (
     <section
-      id="podcasts"
+      id="show-clicks"
       aria-labelledby="podcast-title"
-      className="scroll-mt-6 rounded-xl border bg-card p-5 shadow-sm"
+      className="scroll-mt-28 rounded-xl border bg-card p-5 shadow-sm"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id="podcast-title" className="text-lg font-semibold">

@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { ChartNoAxesCombined } from "lucide-react";
+
+import { ProjectDrawer } from "@/components/hq/project-drawer";
+import { properties } from "@/lib/human";
+import { projectDetail } from "@/lib/project-detail";
 
 import { Attention } from "@/components/hq/attention";
 import { Markdown } from "@/components/hq/markdown";
@@ -99,6 +104,23 @@ export default async function Overview() {
 
   return (
     <div className="mx-auto w-full max-w-[2400px] space-y-6 p-4 sm:p-6 2xl:px-10">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">Portfolio overview</h1>
+        <nav
+          aria-label="Overview shortcuts"
+          className="flex flex-wrap items-center gap-4 text-sm font-medium"
+        >
+          <a href="#portfolio" className="text-muted-foreground hover:text-foreground">
+            {statuses.length} projects ↓
+          </a>
+          <Link
+            href="/analytics"
+            className="inline-flex items-center gap-2 rounded-lg border border-teal-600/40 bg-teal-500/10 px-3 py-2 text-teal-700 hover:bg-teal-500/20 dark:text-teal-300"
+          >
+            <ChartNoAxesCombined className="size-4" aria-hidden /> Audience &amp; sales
+          </Link>
+        </nav>
+      </header>
       <Panel
         title={open.length ? `Attention · ${open.length} open` : "Attention"}
         action={
@@ -183,10 +205,13 @@ export default async function Overview() {
 
         <Panel
           title="Portfolio"
-          action="Readings older than 72 hours are marked stale"
-          className="xl:col-span-5"
+          action="Select a project for details"
+          className="min-w-0 xl:col-span-5"
         >
-          <div className="overflow-x-auto">
+          <div id="portfolio" className="scroll-mt-44 overflow-x-auto">
+            <p className="mb-2 text-xs text-muted-foreground">
+              Readings older than 72 hours are marked stale.
+            </p>
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr>
@@ -201,10 +226,19 @@ export default async function Overview() {
               <tbody className="divide-y">
                 {statuses.map(({ project: p, status }) => (
                   <tr key={p.slug} className="align-top">
-                    <td className="py-2 pr-3">
+                    <td className="min-w-44 py-2 pr-3">
                       <div className="flex items-center gap-2">
                         <Dot status={status.health} />
-                        <span className="font-medium">{p.name}</span>
+                        <ProjectDrawer
+                          project={projectDetail(p, data)}
+                          status={status}
+                          nowMs={nowMs}
+                          analyticsHref={
+                            Object.hasOwn(properties, p.slug)
+                              ? "/analytics?site=" + encodeURIComponent(p.slug) + "&days=7#human"
+                              : undefined
+                          }
+                        />
                         <span className="text-xs text-muted-foreground">{p.stage}</span>
                       </div>
                       {status.reasons.length > 0 && (

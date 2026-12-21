@@ -25,7 +25,7 @@ export function Episodes({
     <section
       id="episodes"
       aria-labelledby="episode-title"
-      className="scroll-mt-6 space-y-4 rounded-xl border bg-card p-5 shadow-sm"
+      className="scroll-mt-28 space-y-4 rounded-xl border bg-card p-5 shadow-sm"
     >
       <div>
         <h3 id="episode-title" className="text-xl font-semibold">
