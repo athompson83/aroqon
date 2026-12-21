@@ -99,9 +99,17 @@ export function breakdown(category: string, rows: Reading[]) {
       "Sources",
       "Page views",
     ].includes(category);
-  return { grouped, comparable, options, initial, byItem };
+  return { category, grouped, comparable, options, initial, byItem };
 }
 
+const countries = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+export function displayName(category: string, name: string) {
+  if (category === "Country share" && /^[A-Za-z]{2}$/.test(name)) {
+    const country = countries.of(name.toUpperCase());
+    if (country) return country + " (" + name.toUpperCase() + ")";
+  }
+  return name;
+}
 export function ranked(
   data: ReturnType<typeof breakdown>,
   metric: string,
@@ -110,10 +118,13 @@ export function ranked(
 ) {
   const term = query.trim().toLowerCase();
   return [...data.byItem]
-    .filter(([name]) => name.toLowerCase().includes(term))
+    .filter(([name]) => displayName(data.category, name).toLowerCase().includes(term))
     .map(([name, values]) => ({ name, values, reading: values.get(metric) }))
     .sort((a, b) => {
-      const alpha = a.name.localeCompare(b.name, "en");
+      const alpha = displayName(data.category, a.name).localeCompare(
+        displayName(data.category, b.name),
+        "en",
+      );
       if (sort === "name") return alpha;
       if (!a.reading || !b.reading) return Number(!!b.reading) - Number(!!a.reading) || alpha;
       if (sort === "recent") return b.reading.day.localeCompare(a.reading.day) || alpha;
@@ -123,6 +134,12 @@ export function ranked(
 
 export function readingValue(row: Reading) {
   if (/ · (City|Country) share$/.test(row.source))
-    return row.value.toLocaleString("en-US", { style: "percent", maximumFractionDigits: 6 });
-  return row.value.toLocaleString("en-US", { maximumFractionDigits: 6 });
+    return row.value > 0 && row.value < 0.0001
+      ? "<0.01%"
+      : row.value.toLocaleString("en-US", { style: "percent", maximumFractionDigits: 2 });
+  if (row.value !== 0 && Math.abs(row.value) < 0.01)
+    return row.value.toLocaleString("en-US", { maximumSignificantDigits: 3 });
+  return row.value.toLocaleString("en-US", {
+    maximumFractionDigits: row.label === "Revenue" ? 3 : 2,
+  });
 }

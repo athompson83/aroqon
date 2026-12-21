@@ -246,17 +246,15 @@ export default async function Overview() {
                           {status.reasons.join(" · ")}
                         </div>
                       )}
-                      {p.focus &&
-                        (status.outdated ? (
-                          <details className="mt-1 pl-[18px] text-xs text-muted-foreground">
-                            <summary className="cursor-pointer">
-                              Last assessment · {ageLabel(p.updated_at, nowMs)} ago
-                            </summary>
-                            <p className="mt-1">{p.focus}</p>
-                          </details>
-                        ) : (
-                          <div className="mt-0.5 pl-[18px] text-xs">{p.focus}</div>
-                        ))}
+                      {p.focus && (
+                        <details className="mt-1 pl-[18px] text-xs text-muted-foreground">
+                          <summary className="cursor-pointer hover:text-foreground">
+                            {status.outdated ? "Last assessment" : "Focus"} ·{" "}
+                            {ageLabel(p.updated_at, nowMs)} ago
+                          </summary>
+                          <p className="mt-1 leading-relaxed">{p.focus}</p>
+                        </details>
+                      )}
                       {progress.get(p.slug) && (
                         <div className="mt-0.5 pl-[18px] text-xs text-muted-foreground">
                           To-dos: {progress.get(p.slug)!.done}/{progress.get(p.slug)!.total} done

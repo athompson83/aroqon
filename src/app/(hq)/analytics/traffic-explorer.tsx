@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLatestDay } from "./use-latest-day";
 import {
   ArrowLeft,
   ChevronRight,
@@ -66,6 +67,10 @@ const share = (n: number, total: number) =>
   total && total >= n ? fmt((n * 100) / total, "%") : "—";
 
 function Comparison({ detail, field }: { detail: TrafficDetail; field: Measure }) {
+  if (detail.live) {
+    const yesterday = reading(detail.daily[detail.daily.length - 2].values, { field });
+    if (yesterday !== null) return <span>Yesterday · {fmt(yesterday)}</span>;
+  }
   const delta = change(detail, field);
   if (!delta) return <span>{hints[field]}</span>;
   const { difference, percent } = delta;
@@ -186,6 +191,9 @@ export function TrafficExplorer({ detail, site }: { detail: TrafficDetail; site:
   const isRank = "name" in selection;
   const label = isRank ? nameOf(selection.name) + " · Pageviews" : labels[selection.field];
   const dense = daily.length > 7;
+  const chartRef = useLatestDay(end, daily.length);
+  const leading = series.findIndex((p) => p.value !== null);
+  const emptySpan = leading === -1 ? series.length : leading;
   const title = drill
     ? dayLabel(point.day, true)
     : span === 1
@@ -207,6 +215,7 @@ export function TrafficExplorer({ detail, site }: { detail: TrafficDetail; site:
           return (
             <button
               aria-pressed={on}
+              title={hints[field]}
               key={field}
               onClick={() => choose({ field })}
               className={
@@ -249,7 +258,7 @@ export function TrafficExplorer({ detail, site }: { detail: TrafficDetail; site:
                 {missing > 0 ? " · " + missing + " without readings" : ""}
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               {isRank && (
                 <button
                   className={"flex cursor-pointer items-center gap-1 p-2 " + teal}
@@ -271,6 +280,7 @@ export function TrafficExplorer({ detail, site }: { detail: TrafficDetail; site:
             </div>
           </div>
           <div
+            ref={chartRef}
             className="mt-4 flex overflow-x-auto pb-1"
             role="group"
             aria-label="Choose a date for traffic details"
@@ -289,6 +299,18 @@ export function TrafficExplorer({ detail, site }: { detail: TrafficDetail; site:
                   <div className="border-t border-dashed" key={n} />
                 ))}
               </div>
+              {emptySpan >= 4 && (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute top-6 bottom-8 left-0 grid place-content-center rounded-md bg-muted/40 text-center text-xs text-muted-foreground"
+                  style={{ width: (emptySpan / series.length) * 100 + "%" }}
+                >
+                  <span>No readings</span>
+                  <span className="mt-1">
+                    {dayLabel(series[0].day)} – {dayLabel(series[emptySpan - 1].day)}
+                  </span>
+                </div>
+              )}
               {series.map(({ day, value }) => {
                 const chosen = point.day === day;
                 const description =
@@ -354,7 +376,8 @@ export function TrafficExplorer({ detail, site }: { detail: TrafficDetail; site:
             </div>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Select a date to inspect its pages, sources and conversions. Daily visitors can overlap.
+            {dense ? "Scroll for earlier dates. " : ""}Select a date for pages, sources and
+            conversions. Daily visitors can overlap.
           </p>
         </section>
         <aside className={panel} aria-live="polite">

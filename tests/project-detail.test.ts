@@ -14,7 +14,7 @@ const reading: Metric = {
 };
 
 describe("project detail", () => {
-  it("keeps each source and unit distinct, preserving zeroes and chronological order across offsets", () => {
+  it("groups dated notes with their readings by metric and unit, preserving zeroes and chronological order across offsets", () => {
     const { histories } = projectDetail(project, {
       metrics: [
         reading,
@@ -28,8 +28,9 @@ describe("project detail", () => {
       signals: [],
       tasks: [],
     });
-    expect(histories).toHaveLength(3);
-    expect(histories[0].points.map((p) => p.value)).toEqual([1, 0]);
+    expect(histories).toHaveLength(2);
+    expect(histories[0].points.map((p) => p.source)).toEqual(["github", "manual", "github"]);
+    expect(histories[0].points.map((p) => p.value)).toEqual([1, 1, 0]);
   });
   it("limits work to open project records and omits private body fields", () => {
     const tasks = ["done", "dropped", "doing", "blocked"].map(

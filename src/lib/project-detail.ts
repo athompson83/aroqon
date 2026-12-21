@@ -1,8 +1,8 @@
 import type { Dashboard, Metric, Project } from "./hq-types";
 import { openSignals } from "./status";
 
-// Each drawer receives only its own project's display fields. Keep
-// the same metric from separate reporters or in different units independent.
+// Source is a dated observation note, not a stable series identifier.
+// Keep each note alongside its reading and separate incompatible units.
 export function projectDetail(
   project: Project,
   { metrics, signals, tasks }: Pick<Dashboard, "metrics" | "signals" | "tasks">,
@@ -11,21 +11,20 @@ export function projectDetail(
   const groups = new Map<string, Metric[]>();
   for (const m of metrics) {
     if (m.project_slug !== slug || !Number.isFinite(Date.parse(m.as_of))) continue;
-    const key = JSON.stringify([m.metric, m.source, m.unit ?? "count"]);
+    const key = JSON.stringify([m.metric, m.unit ?? "count"]);
     const group = groups.get(key);
     if (group) group.push(m);
     else groups.set(key, [m]);
   }
   const histories = Array.from(groups, ([key, group]) => {
     group.sort((a, b) => Date.parse(a.as_of) - Date.parse(b.as_of) || a.id - b.id);
-    const { metric, source, unit, as_of } = group[group.length - 1];
+    const { metric, unit, as_of } = group[group.length - 1];
     return {
       key,
       metric,
-      source,
       unit,
       as_of,
-      points: group.map(({ as_of, value }) => ({ at: as_of, value })),
+      points: group.map(({ as_of, value, source }) => ({ at: as_of, value, source })),
     };
   }).sort((a, b) => Date.parse(b.as_of) - Date.parse(a.as_of) || a.metric.localeCompare(b.metric));
   return {

@@ -48,3 +48,14 @@ it("falls back to the original labels if a post format changes", () => {
   const result = breakdown("Posts", rows);
   expect([...result.byItem.keys()]).toEqual(rows.map((r) => r.label));
 });
+
+it("matches country names and rounds displayed shares without changing sort precision", () => {
+  const rows = [
+    row("Facebook · Country share", "US", 0.53279999),
+    row("Facebook · Country share", "CA", 0.000001),
+  ];
+  const data = breakdown("Country share", rows);
+  expect(ranked(data, "Value", "United States", "high")[0]?.name).toBe("US");
+  expect(readingValue(rows[0])).toBe("53.28%");
+  expect(readingValue(rows[1])).toBe("<0.01%");
+});

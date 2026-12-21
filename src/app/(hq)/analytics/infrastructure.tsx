@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useLatestDay } from "./use-latest-day";
 import { useEffect, useRef, useState } from "react";
 import type { z } from "zod";
 
@@ -112,6 +113,7 @@ function LiveActivity({
 
 function DailyRequests({ today, trend, days }: Pick<Props, "today" | "trend" | "days">) {
   const dates = daysBefore(today, days, trend);
+  const chartRef = useLatestDay(today, days);
   const [picked, setPicked] = useState("");
   const focus =
     dates.find((d) => d.day === picked) ??
@@ -129,7 +131,7 @@ function DailyRequests({ today, trend, days }: Pick<Props, "today" | "trend" | "
             : "Missing report"}
         </p>
       </div>
-      <div className="mt-3 overflow-x-auto">
+      <div ref={chartRef} className="mt-3 overflow-x-auto">
         <div className="flex h-28 gap-1" style={{ minWidth: dates.length * 28 }}>
           {dates.map(({ day, reading }) => (
             <button

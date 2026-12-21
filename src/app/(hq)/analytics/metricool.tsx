@@ -12,7 +12,14 @@ import {
   Search,
   ThumbsUp,
 } from "lucide-react";
-import { breakdown, platforms, ranked, readingValue, type Reading } from "@/lib/metricool";
+import {
+  breakdown,
+  displayName,
+  platforms,
+  ranked,
+  readingValue,
+  type Reading,
+} from "@/lib/metricool";
 
 const icons = new Map([
   ["Website", Globe],
@@ -258,7 +265,9 @@ function Readings({
                   className={"shrink-0 group-open:rotate-90 " + accent}
                 />
               )}
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {displayName(category, name)}
+              </span>
               {data.comparable && max > 0 && (
                 <span
                   aria-hidden
@@ -273,7 +282,10 @@ function Readings({
                 </span>
               )}
               <span className="text-right sm:w-48 sm:shrink-0">
-                <strong className="font-semibold">
+                <strong
+                  className="font-semibold"
+                  title={reading ? "Reported value · " + reading.value : undefined}
+                >
                   {data.grouped && <span className="sr-only">{metric} </span>}
                   {reading ? readingValue(reading) : "—"}
                 </strong>

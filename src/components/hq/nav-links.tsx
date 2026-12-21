@@ -18,7 +18,7 @@ const NAV = [
 export function NavLinks() {
   const pathname = usePathname();
   return (
-    <nav className="flex gap-1 overflow-x-auto whitespace-nowrap text-sm max-lg:order-last max-lg:w-full">
+    <nav className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden whitespace-nowrap text-sm max-lg:order-last max-lg:w-full">
       {NAV.map((n) => {
         const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
         return (

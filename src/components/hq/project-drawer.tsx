@@ -38,7 +38,20 @@ function Evidence({ title, url }: { title: string; url: string | null }) {
 }
 
 function History({ series, nowMs }: { series: ProjectDetail["histories"][number]; nowMs: number }) {
-  const { points, metric, unit, as_of, source } = series;
+  const { points, metric, unit, as_of } = series;
+  const names: Record<string, string> = {
+    open_prs: "Open PRs",
+    failing_prs: "Failing PRs",
+    stale_prs: "Stale PRs",
+    merged_prs_7d: "Merged PRs · 7 days",
+    prod_deploy_ok: "Production status",
+    alerts_7d: "Alerts · 7 days",
+    open_issues: "Open issues",
+    mrr: "Monthly recurring revenue",
+    revenue_30d: "Revenue · 30 days",
+    active_subscriptions: "Active subscriptions",
+  };
+  const label = Object.hasOwn(names, metric) ? names[metric] : metric.replace(/[._]/g, " ");
   const [expanded, setExpanded] = useState(false);
   const show = (value: number) => {
     if (metric === "prod_deploy_ok" && (value === 1 || value === 0))
@@ -58,9 +71,9 @@ function History({ series, nowMs }: { series: ProjectDetail["histories"][number]
           className="size-4 shrink-0 text-muted-foreground group-open:rotate-90"
         />
         <span className="min-w-0 flex-1">
-          <span className="font-medium">{metric.replace(/[._]/g, " ")}</span>
+          <span className="font-medium">{label}</span>
           <span className="block text-xs text-muted-foreground">
-            {source} · {stamp(as_of)}
+            {stamp(as_of)}
             {!currentReading(as_of, nowMs) && (
               <span className="text-amber-700 dark:text-amber-300"> · Stale</span>
             )}
@@ -87,9 +100,7 @@ function History({ series, nowMs }: { series: ProjectDetail["histories"][number]
           className="mb-3 max-h-56 overflow-auto rounded-lg border bg-background px-3 focus-visible:outline-2"
         >
           <table className="w-full text-xs tabular-nums">
-            <caption className="sr-only">
-              {metric} from {source}, newest first
-            </caption>
+            <caption className="sr-only">{label} readings, newest first</caption>
             <thead className="sticky top-0 bg-background text-muted-foreground">
               <tr>
                 <th scope="col" className="py-2 text-left">
@@ -104,12 +115,20 @@ function History({ series, nowMs }: { series: ProjectDetail["histories"][number]
               {points
                 .slice()
                 .reverse()
-                .map(({ at, value }, i) => (
+                .map(({ at, value, source }, i) => (
                   <tr key={i} className="border-t">
                     <td className="py-2">
                       <time dateTime={at}>{stamp(at)}</time>
+                      {source && (
+                        <details className="mt-1 text-muted-foreground">
+                          <summary className="w-fit cursor-pointer hover:text-foreground">
+                            Source
+                          </summary>
+                          <p className="mt-1 pr-3 leading-relaxed">{source}</p>
+                        </details>
+                      )}
                     </td>
-                    <td className="text-right">{show(value)}</td>
+                    <td className="text-right align-top py-2">{show(value)}</td>
                   </tr>
                 ))}
             </tbody>
@@ -257,7 +276,7 @@ export function ProjectDrawer({
               <h3 className="font-semibold">Metric history · 90 days</h3>
               <p className="mt-1 text-xs text-muted-foreground">
                 {histories.length
-                  ? "Expand a metric to see its readings. Trends follow the order of observations."
+                  ? "Expand a metric for dated readings and source notes. Trends follow the order of observations."
                   : "No readings in this window."}
               </p>
               {histories.map((s) => (
