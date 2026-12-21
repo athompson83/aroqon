@@ -1,3 +1,4 @@
+import { ShowClicks } from "./show-clicks";
 import Link from "next/link";
 import type { z } from "zod";
 import { properties, summarize, epoch } from "@/lib/human";
@@ -169,6 +170,9 @@ export function Human({
           </p>
         </section>
       </div>
+      {chosen === "the-resuscitationist" && (
+        <ShowClicks rows={data.reports} end={end} days={span} live={live} />
+      )}
     </section>
   );
 }

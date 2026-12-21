@@ -75,6 +75,16 @@ before you use them.
 | `alerts_7d`            | count | Resend (received mail in the Alerts category)                           |
 | `leads_7d`             | count | Supabase (e.g. `rise_leads`)                                            |
 
+### Podcast platform clicks
+
+The private Analytics page uses the existing daily audience reports for The
+Resuscitationist. The key after the day prefix is `podcast <show> <platform>`.
+Only allowlisted destinations and the two show names are accepted. Counts
+measure outbound clicks, including repeat clicks. Exclude shares, book
+links, player starts, channel subscriptions and Handoff waiting rooms.
+Use the Eastern date and the same completed-day windows as Human Traffic.
+Keep site request logs separate to avoid counting these clicks twice.
+
 ## Live updates
 
 The HQ pages re-render every 20 seconds while the tab is visible, and again
