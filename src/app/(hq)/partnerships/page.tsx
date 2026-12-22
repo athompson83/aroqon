@@ -3,6 +3,7 @@ import { Download, ArrowUpRight, Inbox } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isOwner } from "@/lib/auth";
+import { InquiryTabs } from "./inquiry-tabs";
 import { Outreach } from "./outreach";
 import { ImportProspects } from "./outreach-controls";
 import { readPartnerships, readOutreach } from "@/lib/hq";
@@ -151,46 +152,48 @@ export default async function PartnershipsPage({
                   {displayDate.format(new Date(entry.receivedAt))} ET
                 </time>
               </p>
-              <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm">
-                {entry.message}
-              </p>
-              <form
-                action={saveInquiry}
-                className="grid gap-3 border-t pt-4 sm:grid-cols-[10rem_1fr]"
-              >
-                <input type="hidden" name="id" value={entry.id} />
-                <input type="hidden" name="updatedAt" value={entry.updatedAt} />
-                <label className="space-y-1 text-xs font-medium">
-                  <span>Status</span>
-                  <select
-                    name="status"
-                    defaultValue={entry.status}
-                    className="block w-full rounded-lg border bg-background p-2 text-sm"
-                  >
-                    {partnershipStatus.options.map((value) => (
-                      <option key={value} value={value}>
-                        {partnershipStatusLabel[value]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="space-y-1 text-xs font-medium">
-                  <span>Private notes · Saving does not email the sender</span>
-                  <textarea
-                    name="notes"
-                    rows={2}
-                    maxLength={4000}
-                    defaultValue={entry.notes}
-                    className="block w-full rounded-lg border bg-background p-2 text-sm"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="justify-self-start rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+              <InquiryTabs id={entry.id}>
+                <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm">
+                  {entry.message}
+                </p>
+                <form
+                  action={saveInquiry}
+                  className="grid gap-3 border-t pt-4 sm:grid-cols-[10rem_1fr]"
                 >
-                  Save privately
-                </button>
-              </form>
+                  <input type="hidden" name="id" value={entry.id} />
+                  <input type="hidden" name="updatedAt" value={entry.updatedAt} />
+                  <label className="space-y-1 text-xs font-medium">
+                    <span>Status</span>
+                    <select
+                      name="status"
+                      defaultValue={entry.status}
+                      className="block w-full rounded-lg border bg-background p-2 text-sm"
+                    >
+                      {partnershipStatus.options.map((value) => (
+                        <option key={value} value={value}>
+                          {partnershipStatusLabel[value]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1 text-xs font-medium">
+                    <span>Private notes · Saving does not email the sender</span>
+                    <textarea
+                      name="notes"
+                      rows={2}
+                      maxLength={4000}
+                      defaultValue={entry.notes}
+                      className="block w-full rounded-lg border bg-background p-2 text-sm"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="justify-self-start rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                  >
+                    Save privately
+                  </button>
+                </form>
+              </InquiryTabs>
             </article>
           ))}
         </div>

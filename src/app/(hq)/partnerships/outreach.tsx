@@ -15,6 +15,7 @@ import {
   Search,
 } from "lucide-react";
 import * as Tabs from "@radix-ui/react-tabs";
+import { LeadFiles } from "./lead-files";
 import { MeetingBrief } from "./meeting-brief";
 import { PipelineTable } from "./pipeline-table";
 import type { Prospect } from "@/lib/outreach";
@@ -198,9 +199,30 @@ function LeadDialog({
   onClose,
   draft,
 }: LeadProps & { onClose: () => void; draft?: ScheduleDraft }) {
-  const [view, setView] = useState(!draft && row.brief?.trim() ? "brief" : "tracking");
+  const defaultView = !draft && row.brief?.trim() ? "brief" : "tracking";
+  const address = "#prospect-" + row.id;
+  const [view, setView] = useState(() =>
+    window.location.hash === address + "/files" ? "files" : defaultView,
+  );
+  useEffect(() => {
+    function syncTab() {
+      if (window.location.hash === address + "/files") setView("files");
+      if (window.location.hash === address) setView(defaultView);
+    }
+    window.addEventListener("hashchange", syncTab);
+    return () => window.removeEventListener("hashchange", syncTab);
+  }, [address, defaultView]);
+  function switchTab(value: string) {
+    setView(value);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      address + (value === "files" ? "/files" : ""),
+    );
+    dialog.current?.scrollTo({ top: 0 });
+  }
   const tabStyle =
-    "min-h-11 rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-teal-600 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:px-4 sm:text-sm";
+    "min-h-11 rounded-lg px-1 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-teal-600 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:px-4 sm:text-sm";
   const panelStyle = "min-h-0 p-4 sm:p-6 focus-visible:outline-2 focus-visible:-outline-offset-2";
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -228,7 +250,7 @@ function LeadDialog({
         dismiss();
       }}
     >
-      <Tabs.Root value={view} onValueChange={setView} className="flex min-h-0 flex-col">
+      <Tabs.Root value={view} onValueChange={switchTab} className="flex min-h-0 flex-col">
         <header className="shrink-0 border-b bg-card p-3 sm:px-6 sm:py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -262,13 +284,17 @@ function LeadDialog({
           </div>
           <Tabs.List
             aria-label="Prospect details"
-            className="mt-3 grid grid-cols-[1fr_auto_1fr] rounded-xl bg-muted p-1 sm:grid-cols-3"
+            className="mt-3 grid grid-cols-[1fr_auto_1fr_1fr] rounded-xl bg-muted p-1 sm:grid-cols-4"
           >
             <Tabs.Trigger value="brief" className={tabStyle}>
               Brief
             </Tabs.Trigger>
             <Tabs.Trigger value="conversation" className={tabStyle}>
-              Conversation ({row.events.length})
+              <span className="hidden sm:inline">Conversation</span>
+              <span className="sm:hidden">Chat</span> ({row.events.length})
+            </Tabs.Trigger>
+            <Tabs.Trigger value="files" className={tabStyle}>
+              Files
             </Tabs.Trigger>
             <Tabs.Trigger value="tracking" className={tabStyle}>
               Tracking
@@ -285,6 +311,9 @@ function LeadDialog({
           className={panelStyle}
         >
           <Timeline row={row} />
+        </Tabs.Content>
+        <Tabs.Content forceMount value="files" hidden={view !== "files"} className={panelStyle}>
+          <LeadFiles lead={row.id} active={view === "files"} />
         </Tabs.Content>
         <Tabs.Content
           forceMount
@@ -415,7 +444,7 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
         document.getElementById("outreach")?.scrollIntoView({ block: "start" });
       } else if (hash === "#outreach") setView("table");
       setDraft(undefined);
-      setSelected(/^#prospect-([a-z0-9-]+)$/.exec(hash)?.[1] ?? "");
+      setSelected(/^#prospect-([a-z0-9-]+)(?:\/files)?$/.exec(hash)?.[1] ?? "");
     };
     readHash();
     window.addEventListener("hashchange", readHash);

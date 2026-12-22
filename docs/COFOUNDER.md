@@ -158,3 +158,19 @@ The owner-only YouTube page uses the standard HQ report and metric ingestion ser
 | youtube.visits_28d, youtube.registrations_28d, youtube.sales_28d, youtube.siteusd_28d | count or usd | Only supported, attributable YouTube conversions. Leave absent when unavailable |
 
 Amazon commissions use the existing monthly affiliate records. Never add them to the Studio estimate. Use a per-video YouTube campaign tag and a matched order record for web sales.
+
+## Private partnership files
+
+The Files tab on a prospect or inbound website inquiry reads from the HQ private
+Vercel Blob store. Connect a private store with `BLOB_READ_WRITE_TOKEN` in the
+server environment. Never use a public store or a `NEXT_PUBLIC_` token. Files
+belong under `leads/<prospect id>/<filename>` or `inquiries/<inquiry uuid>/<filename>`.
+Use the stable record ID, even if the company name changes. Only the signed-in
+owner can list, stream and download files through `/api/lead-files`. The upload
+endpoint issues a short-lived, path-specific client grant for files up to
+250 MiB. Existing objects cannot be overwritten through HQ. Upload a new version
+under a different filename. Keep campaign assets out of Git.
+
+To open the Files tab directly, append `/files` to the prospect fragment,
+for example `/partnerships#prospect-example/files`. The link requires HQ login.
+Adding files does not send email or change the lead's stage, notes or schedule.
