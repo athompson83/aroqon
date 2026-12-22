@@ -52,7 +52,7 @@ const message = (err: unknown) =>
 const bytes = (value: number) =>
   value < 1048576 ? Math.ceil(value / 1024) + " KB" : (value / 1048576).toFixed(1) + " MB";
 
-async function request(action?: "save" | "send" | "discard", draft?: MailDraft) {
+async function request(action?: "save" | "review" | "send" | "discard", draft?: MailDraft) {
   const response = await fetch(endpoint, {
     cache: "no-store",
     ...(action && {
@@ -268,12 +268,19 @@ export default function Compose({ leads }: { leads: Lead[] }) {
       }
     }
     try {
+      let latest = draft;
       if (dirty || !draft.updatedAt) {
         setBusy("Saving…");
         const saved = mailDraft.parse((await request("save", draft)).draft);
         if (saved?.id !== draft.id) throw new Error("Could not verify the saved draft.");
         setDrafts((rows) => [saved, ...rows.filter((row) => row.id !== saved.id)]);
         open(saved);
+        latest = saved;
+      }
+      if (forReview) {
+        setBusy("Verifying message and files…");
+        if (!(await request("review", latest)).verified)
+          throw new Error("Could not verify this draft. Please try again.");
       }
       setReview(forReview);
       if (forReview) window.scrollTo({ top: 0 });

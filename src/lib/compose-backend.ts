@@ -48,16 +48,25 @@ export function senderList(): string[] {
   ];
 }
 
-async function read(id: string) {
+async function read(id: string, forUpdate = false) {
+  // The HTTP representation's quoted/weak ETag is not the Blob API's
+  // conditional-write token. Read the token BEFORE reading any mutable data.
+  const version = forUpdate
+    ? await head(key(id)).catch((err) => {
+        if (err instanceof BlobNotFoundError) conflict();
+        throw err;
+      })
+    : null;
+  if (forUpdate && !version?.etag) conflict();
   const result = await get(key(id), readOptions).catch((err) => {
     if (err instanceof BlobNotFoundError) return null;
     throw err;
   });
   if (!result) return null;
-  if (!result.stream || !result.blob.etag) conflict();
+  if (!result.stream) conflict();
   const saved = state.parse(await new Response(result.stream).json());
   if ("draft" in saved && saved.draft.id !== id) conflict();
-  return { saved, etag: result.blob.etag };
+  return { saved, etag: version?.etag };
 }
 
 // A conditional replacement also reserves the draft across parallel functions.
@@ -68,7 +77,7 @@ async function write(id: string, saved: Stored, etag?: string) {
       access: "private",
       contentType: "application/json",
       addRandomSuffix: false,
-      ...(etag ? { ifMatch: etag } : { allowOverwrite: false }),
+      ...(etag ? { ifMatch: etag, allowOverwrite: true } : { allowOverwrite: false }),
     });
   } catch (err) {
     if (err instanceof BlobPreconditionFailedError) conflict();
@@ -112,17 +121,15 @@ async function filesFor(draft: MailDraft, download: boolean) {
       throw new ComposeError("Attachments must total 24 MB or less.", 413);
     if (!download) continue;
     const result = await get(path, readOptions);
-    // GET may use chunked transfer without a content length. Always check the final bytes.
-    if (
-      !result?.stream ||
-      (result.blob.size && result.blob.size !== info.size) ||
-      !info.etag ||
-      result.blob.etag.replace(/^"|"$/g, "") !== info.etag.replace(/^"|"$/g, "")
-    )
+    // Compare storage versions on both sides of the uncached download.
+    if (!result?.stream || !info.etag)
       throw new ComposeError("An attachment changed. Check the files before sending.", 409);
     const content = Buffer.from(await new Response(result.stream).arrayBuffer());
     if (content.length !== info.size)
       throw new ComposeError("Could not read a complete attachment.", 503);
+    const after = await head(path);
+    if (after.etag !== info.etag || after.size !== info.size)
+      throw new ComposeError("An attachment changed. Check the files before sending.", 409);
     files.push({ filename: name, contentType: fileType(name), content });
   }
   return files;
@@ -130,7 +137,7 @@ async function filesFor(draft: MailDraft, download: boolean) {
 
 export async function editDraft({ action, draft }: z.infer<typeof composeRequest>) {
   const { id, updatedAt } = draft;
-  const current = await read(id);
+  const current = await read(id, !!updatedAt);
   if (current?.saved.status === "sending")
     throw new ComposeError("Send already started. Check Sent before retrying.", 409);
   if (
@@ -144,7 +151,7 @@ export async function editDraft({ action, draft }: z.infer<typeof composeRequest
     await write(id, { status: "discarded" }, current?.etag);
     return { discarded: true };
   }
-  if ((draft.from || action === "send") && !senderList().includes(draft.from))
+  if ((draft.from || action !== "save") && !senderList().includes(draft.from))
     throw new ComposeError("Choose an authorized sender.");
   const next = {
     ...draft,
@@ -163,6 +170,8 @@ export async function editDraft({ action, draft }: z.infer<typeof composeRequest
   if (!draft.subject.trim() || !draft.body.trim())
     throw new ComposeError("Add a subject and message before sending.");
   const attachments = await filesFor(draft, true);
+  if (action === "review") return { verified: true };
+  if (action !== "send") throw new ComposeError("Unknown mail action.");
   const client = new Resend(env().RESEND_API_KEY);
   const reservation = await write(id, { status: "sending", draft: next }, current?.etag);
   // A timeout may mean Resend accepted the email. Never unlock an uncertain send.
