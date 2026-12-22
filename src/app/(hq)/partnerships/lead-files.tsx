@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageImport } from "./message-import";
 import { useEffect, useRef, useState } from "react";
 import { Download, FileArchive, FileText, FolderLock, Pause, Play, Upload } from "lucide-react";
 import {
@@ -294,6 +295,7 @@ function LeadFolder({ lead, active }: Props) {
           <Upload size={16} aria-hidden /> Add files
         </button>
       </div>
+      <MessageImport onAdd={add} busy={!!progress} />
       {progress && (
         <div>
           <p role="status">{progress.label}</p>
