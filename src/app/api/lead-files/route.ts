@@ -2,8 +2,10 @@ import { z } from "zod";
 import { list, get, head, BlobNotFoundError } from "@vercel/blob";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { isOwner } from "@/lib/auth";
+import { senderList } from "@/lib/compose-backend";
 import { readOutreach } from "@/lib/hq";
 import {
+  accountEmail,
   descriptor,
   fileType,
   filename,
@@ -17,7 +19,12 @@ export const dynamic = "force-dynamic";
 const privacy = {
   "Cache-Control": "private, no-store",
   "Cross-Origin-Resource-Policy": "same-origin",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Content-Security-Policy":
+    "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; media-src 'self'; img-src 'self'",
 };
 function failure(status: number, extra: Record<string, string> = {}) {
   return new Response(null, { status, headers: { ...privacy, ...extra } });
@@ -37,8 +44,11 @@ export async function POST(req: Request) {
   if (!input.success) return failure(400);
   const { lead, name, size } = input.data;
   try {
+    const email = accountEmail(lead);
     const draftFolder = lead.startsWith("mail-") && z.uuid().safeParse(lead.slice(5)).success;
-    if (
+    if (email) {
+      if (!senderList().includes(email)) return failure(404);
+    } else if (
       !draftFolder &&
       !lead.startsWith("inquiry:") &&
       !(await readOutreach()).some((row) => row.id === lead)
@@ -82,9 +92,19 @@ async function contents(root: string) {
   return Response.json(files, { headers: privacy });
 }
 
+// Never use an uploader-supplied MIME type or allow active image formats.
+const previewTypes = new Set([
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+]);
 function mediaHeaders(name: string, download: boolean) {
   const type = fileType(name);
-  const disposition = !download && type.startsWith("video/") ? "inline" : "attachment";
+  const disposition = !download && previewTypes.has(type) ? "inline" : "attachment";
   const fallback = name.replace(/[^A-Za-z0-9 ._()-]/g, "_");
   return new Headers({
     ...privacy,

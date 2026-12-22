@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,8 @@ import type { Task } from "@/lib/hq-types";
 import { cn } from "@/lib/utils";
 
 const selectClass = "h-9 rounded-md border bg-background px-2 text-sm";
+const mailDetail =
+  /^\/mail\?message=[\da-fA-F]{8}(?:-[\da-fA-F]{4}){3}-[\da-fA-F]{12}&folder=(?:inbox|sent)$/;
 
 function groups(stale: Set<string>): { key: string; title: string; match: (t: Task) => boolean }[] {
   return [
@@ -167,7 +170,11 @@ export function TodoBoard({
                 {rows.map((t) => {
                   const done = t.status === "done" || t.status === "dropped";
                   return (
-                    <li key={t.id} className="px-3 py-2.5">
+                    <li
+                      key={t.id}
+                      id={"task-" + t.id}
+                      className="scroll-mt-20 px-3 py-2.5 target:bg-accent"
+                    >
                       <div className="flex items-start gap-3">
                         <input
                           type="checkbox"
@@ -216,9 +223,16 @@ export function TodoBoard({
                       </div>
                       {openId === t.id && (
                         <div className="ml-7 mt-2 space-y-2 text-sm">
-                          {t.detail && (
-                            <p className="whitespace-pre-wrap text-muted-foreground">{t.detail}</p>
-                          )}
+                          {t.detail &&
+                            (mailDetail.test(t.detail) ? (
+                              <Link href={t.detail} className="underline underline-offset-2">
+                                Open email
+                              </Link>
+                            ) : (
+                              <p className="whitespace-pre-wrap text-muted-foreground">
+                                {t.detail}
+                              </p>
+                            ))}
                           <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                             <span>Owner: {t.owner}</span>
                             <span>· Added by {t.created_by}</span>

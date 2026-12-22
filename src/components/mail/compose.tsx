@@ -30,6 +30,7 @@ import {
   type MailDraft,
 } from "@/lib/compose-schema";
 import { acceptFiles, fileHref, listFiles, uploadFile, type LeadFile } from "@/lib/lead-files";
+import { brandLabel, brands, brandSender, replySenders, senderBrand } from "@/lib/mail-brands";
 import { cn } from "@/lib/utils";
 
 type Lead = { id: string; name: string; email: string };
@@ -77,8 +78,10 @@ export default function Compose({ leads }: { leads: Lead[] }) {
   // Only initialize on first open. LiveRefresh replaces server props every 20 s.
   const [start] = useState(() => ({
     id: params.get("draft"),
+    brand: params.get("brand") ?? "",
     lead: leads.find((l) => l.id === params.get("lead")),
   }));
+  const [filter, setFilter] = useState(start.brand);
   const [senders, setSenders] = useState<string[]>([]);
   const [drafts, setDrafts] = useState<MailDraft[]>([]);
   const [draft, setDraft] = useState<MailDraft | null>(null);
@@ -109,7 +112,9 @@ export default function Compose({ leads }: { leads: Lead[] }) {
         const existing = drafts.find((d) => d.id === start.id);
         if (start.id && !existing)
           setError("That draft is unavailable. Select a saved draft or start a new message.");
-        setDraft(existing ?? blank(senders[0], start.lead));
+        if (existing && start.brand && start.brand !== senderBrand(existing.from))
+          setFilter(senderBrand(existing.from));
+        setDraft(existing ?? blank(brandSender(start.brand, senders), start.lead));
       })
       .catch((e) => {
         if (current) setError(message(e));
@@ -170,11 +175,12 @@ export default function Compose({ leads }: { leads: Lead[] }) {
     setDirty(false);
     setReview(false);
     setPicker(false);
-    window.history.replaceState(
-      null,
-      "",
-      "/mail/compose" + (next.updatedAt ? "?draft=" + next.id : ""),
-    );
+    const search = new URLSearchParams();
+    if (next.updatedAt) search.set("draft", next.id);
+    const business = senderBrand(next.from);
+    if (business) search.set("brand", business);
+    if (filter && business !== filter) setFilter(business);
+    window.history.replaceState(null, "", "/mail/compose" + (search.size ? "?" + search : ""));
   }
 
   function switchDraft(next: MailDraft) {
@@ -332,11 +338,15 @@ export default function Compose({ leads }: { leads: Lead[] }) {
       </div>
     );
   const locked = !!busy;
+  const brand = senderBrand(draft.from);
+  const accountStorage = draft.lead.startsWith("account:");
+  const visibleDrafts = drafts.filter((row) => !filter || senderBrand(row.from) === filter);
+  const available = draft.replyId ? replySenders([draft.from], senders) : senders;
   return (
     <div className="mx-auto max-w-[1460px] p-4 sm:p-8">
       <div className="mb-5 flex items-center justify-between gap-4">
         <Link
-          href="/mail"
+          href={brand ? "/mail?brand=" + brand : "/mail"}
           onClick={(e) => {
             if (locked || (dirty && !window.confirm("Leave without saving these changes?")))
               e.preventDefault();
@@ -353,13 +363,28 @@ export default function Compose({ leads }: { leads: Lead[] }) {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(210px,24%)_minmax(0,1fr)]">
         <aside className="order-last min-w-0 overflow-hidden rounded-xl border bg-card shadow-sm lg:order-first">
           <h2 className="flex items-center justify-between border-b px-4 py-3 text-sm font-semibold">
-            Drafts <span className="text-xs text-muted-foreground">{drafts.length}</span>
+            Drafts <span className="text-xs text-muted-foreground">{visibleDrafts.length}</span>
           </h2>
+          <label className="block p-3">
+            <select
+              aria-label="Filter drafts by business"
+              value={filter}
+              className={selectStyle}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="">All businesses</option>
+              {brands.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="max-h-[65vh] divide-y overflow-auto">
-            {!drafts.length && (
+            {!visibleDrafts.length && (
               <p className="p-4 text-sm text-muted-foreground">Saved drafts will appear here.</p>
             )}
-            {drafts.map((row) => (
+            {visibleDrafts.map((row) => (
               <button
                 key={row.id}
                 disabled={locked || row.id === draft.id}
@@ -372,7 +397,9 @@ export default function Compose({ leads }: { leads: Lead[] }) {
               >
                 <span className="block truncate font-medium">{row.subject || "No subject"}</span>
                 <span className="mt-1 block truncate text-xs text-muted-foreground">
-                  {row.to || "No recipients"}
+                  From {row.from || "unassigned"}
+                  <br />
+                  To {row.to || "No recipients"}
                 </span>
                 <span className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                   {new Date(row.updatedAt).toLocaleString("en-US", {
@@ -395,7 +422,8 @@ export default function Compose({ leads }: { leads: Lead[] }) {
         <section className="min-w-0 rounded-xl border bg-card shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
             <h1 className="text-lg font-semibold tracking-tight">
-              {review ? "Review before sending" : "Compose email"}
+              {review ? "Review before sending" : draft.replyId ? "Reply" : "Compose email"}
+              {brandLabel(brand) && " · " + brandLabel(brand)}
             </h1>
             <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {busy ||
@@ -433,27 +461,55 @@ export default function Compose({ leads }: { leads: Lead[] }) {
                   <select
                     className={selectStyle}
                     value={draft.from}
-                    onChange={(e) => edit({ from: e.target.value })}
+                    onChange={(e) => {
+                      if (accountStorage && e.target.value !== draft.from) {
+                        if (
+                          attached.length &&
+                          !window.confirm(
+                            "Changing senders will detach the current account’s files. Continue?",
+                          )
+                        )
+                          return;
+                        edit({
+                          from: e.target.value,
+                          attachments: [],
+                          lead: "account:" + e.target.value,
+                        });
+                        setPicker(false);
+                      } else edit({ from: e.target.value });
+                    }}
                   >
                     {!senders.includes(draft.from) && (
                       <option value={draft.from}>Choose a sender</option>
                     )}
-                    {senders.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
+                    {[...new Set(available.map(senderBrand))].map((id) => (
+                      <optgroup key={id} label={brandLabel(id) ?? "Other senders"}>
+                        {available
+                          .filter((s) => senderBrand(s) === id)
+                          .map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                      </optgroup>
                     ))}
                   </select>
                 </label>
                 <label className="min-w-0">
-                  <span className={caption}>Partnership lead</span>
+                  <span className={caption}>Attachment folder</span>
                   <select
                     className={selectStyle}
+                    disabled={!!draft.replyId}
                     value={draft.lead}
                     onChange={(e) => changeLead(e.target.value)}
                   >
                     <option value="">No linked lead</option>
-                    {draft.lead && !lead && <option value={draft.lead}>{draft.lead}</option>}
+                    {senders.includes(draft.from) && (
+                      <option value={"account:" + draft.from}>Files · {draft.from}</option>
+                    )}
+                    {draft.lead && !lead && draft.lead !== "account:" + draft.from && (
+                      <option value={draft.lead}>{draft.lead}</option>
+                    )}
                     {leads.map((l) => (
                       <option key={l.id} value={l.id}>
                         {l.name}
@@ -465,6 +521,7 @@ export default function Compose({ leads }: { leads: Lead[] }) {
               <label className="min-w-0">
                 <span className={caption}>To</span>
                 <Input
+                  readOnly={!!draft.replyId}
                   value={draft.to}
                   maxLength={5000}
                   inputMode="email"
@@ -510,7 +567,7 @@ export default function Compose({ leads }: { leads: Lead[] }) {
                     onClick={() => setPicker(!picker)}
                   >
                     <FolderOpen />
-                    {draft.lead ? "Lead files" : "Draft files"}
+                    {accountStorage ? "Account files" : draft.lead ? "Lead files" : "Draft files"}
                   </Button>
                   <input
                     type="file"
@@ -616,7 +673,7 @@ export default function Compose({ leads }: { leads: Lead[] }) {
             )}
             {!review && draft.lead && (
               <p className="text-xs text-muted-foreground">
-                Uploads stay in this lead’s private Files tab. Only attached files go to recipients.
+                Uploads stay in this private folder. Only selected files go to recipients.
               </p>
             )}
           </div>

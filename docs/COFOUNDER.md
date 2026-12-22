@@ -138,7 +138,23 @@ from the Mail view, by re-filing a message or marking it handled.
 | Product   | Automated mail from our own domains.                                                                                          |
 | Other     | Everything else.                                                                                                              |
 
-Our domains map to projects in `PROJECT_DOMAINS`.
+Our domains map to projects in `PROJECT_DOMAINS`. The business switcher uses
+`/mail?brand=rise`, `proficiencyai`, `axtevi` or `certivo`. The Axtevi view includes
+both Captivate and Kynomy. Each product keeps its own reply identity. Compose
+uses the addresses in `src/lib/mail-brands.ts` plus any configured
+`HQ_MAIL_SENDERS`. ProficiencyAI sends from `mail.proviciency.com`.
+
+The received envelope determines the reply project. A billing notice
+addressed to Rise can also appear in a related business view, but that
+does not change its reply address. Forwarding copies appear separately.
+The first page covers up to 100 messages in each direction. Load older
+pages to expand search and folder counts. A task created in Mail stores
+a relative message link in its detail for navigation. Re-file and mark
+handled in Mail independently of task status.
+
+Operations shows dated HQ snapshots where available. The external owner
+console links use their own authentication. Mail does not change billing,
+import separate support databases or read personal Gmail.
 
 ## Dashboard environment (Vercel project `aroqon`)
 
@@ -174,3 +190,22 @@ under a different filename. Keep campaign assets out of Git.
 To open the Files tab directly, append `/files` to the prospect fragment,
 for example `/partnerships#prospect-example/files`. The link requires HQ login.
 Adding files does not send email or change the lead's stage, notes or schedule.
+
+## Account files
+
+`/files` combines private HQ uploads, partnership files, email drafts and
+available Resend attachments. The `brand` query matches Mail. Files are
+grouped by business and individual mailbox. The owner can upload multiple
+files, select up to 100 at a time, assign an account and a folder, and edit
+an individual display name. Files with unresolved ownership are in Needs
+review. A display name or folder change never breaks an existing lead,
+draft or attachment link. File IDs refer to the original object. Changes
+to account labels do not grant access to another person.
+
+Account uploads use `accounts/<sender>/<filename>`. They use the same private
+single-path grants as lead files. Mail attachments are listed by metadata.
+Sent mail scans use private checkpoints in `file-organization/sent.json` and
+resume while Files is open. Automatic forwarding copies are skipped. Email
+attachments remain subject to provider retention. The Email file action
+creates a draft with a blank recipient. Only attached files within the
+24 MB compose limit qualify. The original object stays in place.
