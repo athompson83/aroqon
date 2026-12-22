@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { ArrowUpRight } from "lucide-react";
 import type { ScheduleDraft } from "@/lib/outreach-calendar";
 import {
   canReserve,
@@ -191,7 +192,7 @@ export function OutreachControls({ row, draft }: { row: Prospect; draft?: Schedu
         </form>
       </details>
       <p className="text-xs text-muted-foreground">
-        Saving here does not send a message. A reply or delivery failure stops scheduled follow-ups.
+        Logging a message does not send it. A reply or delivery failure stops scheduled follow-ups.
       </p>
     </div>
   );
@@ -329,19 +330,37 @@ function TrackingForm({
           </p>
         )}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">
-            {active
-              ? "Finish the reserved follow-up before editing the meeting."
-              : row.meeting && !meeting
-                ? "Save tracking to remove this meeting from HQ."
-                : "HQ only. No invitation is sent. Reminders are separate."}
-          </p>
+          <div className="flex-1 basis-64 text-xs leading-relaxed text-muted-foreground">
+            <p>
+              {active
+                ? "Finish the reserved follow-up before editing the meeting."
+                : row.meeting && !meeting
+                  ? "Save tracking to clear this meeting in HQ. The Google Calendar event will stay on your calendar."
+                  : "Active meetings sync both ways with Google Calendar hourly. New events are private and default to 20 minutes. Existing guests receive reschedule updates. Reminders stay in HQ."}
+            </p>
+            {row.google?.url && (
+              <a
+                className="mt-1 inline-flex min-h-6 items-center gap-1 font-medium text-primary underline underline-offset-2"
+                href={row.google.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open in Google Calendar <ArrowUpRight aria-hidden size={14} />
+              </a>
+            )}
+          </div>
           <button
             type="button"
             className={button}
             onClick={() => setMeeting(meeting ? null : (row.meeting ?? { date: "", start: "" }))}
           >
-            {meeting ? "Clear meeting" : row.meeting ? "Restore meeting" : "Add meeting"}
+            {meeting
+              ? "Clear meeting"
+              : row.meeting
+                ? "Restore meeting"
+                : row.google?.eventId
+                  ? "Reschedule linked meeting"
+                  : "Add meeting"}
           </button>
         </div>
       </fieldset>

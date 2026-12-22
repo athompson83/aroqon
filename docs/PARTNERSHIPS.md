@@ -122,6 +122,38 @@ Use Schedule a prospect to fill in a date for an active lead. Confirm the
 details with Save tracking. Each prospect can hold a personal reminder, a
 meeting with an optional end time, and the existing automatic follow-up.
 Changing a meeting or reminder alone leaves outreach eligibility and the
-automatic follow-up date unchanged. HQ does not send a calendar invitation
-or sync external calendars. Meeting dates must be entered explicitly and
-are never inferred from the lead stage or text in the notes.
+automatic follow-up date unchanged. Meeting dates are never inferred from
+a lead stage, reminder, follow-up date or note.
+
+### Primary Google Calendar
+
+The hourly calendar workflow uses the connected Google Calendar account and
+the owner-only /partnerships/sync page. It runs separately from the inbox
+workflow, which retains responsibility for confirmed invitations. Both use
+the same reservation before writing. The web application does not store
+Google credentials. Apply the Google meeting index migration for the unique
+active event constraint. The private outreach payload stores the event ID,
+Google link, previous IDs, last matching time and any in-flight reservation.
+The normal editor and bulk edits preserve this state. Imports cannot set it.
+
+- Use a single timed event titled `Partnership: Company Name` on the primary
+  calendar, with the exact company in the directory. Other invitations need
+  corroboration by a verified contact and company or known meeting time.
+  A linked event can change its title. Check by ID even if it moves.
+- A new HQ meeting defaults to 20 minutes and creates a private event without
+  guests. A reschedule of an existing hosted meeting changes only its times
+  and notifies existing guests. Never add guests during ordinary sync.
+- HQ tracks one current meeting per active prospect. A separate later meeting
+  retires the completed ID after verifying the prior Google event. Clearing
+  a meeting pauses sync and keeps the Google event. Missing, canceled,
+  recurring, all-day, overnight and ambiguous events require review.
+- Read the current revision and verified Google record before reconciliation.
+  Match the primary calendar and the exact prospect. Compare the last matched
+  instants against both sides. Equal times require no repeat write. Conflicting
+  changes require review. Only a fresh, successful reservation permits one
+  Google write. Use the returned opaque HQ marker for new events. Read back
+  the event and reconcile its ID with the latest revision. A timeout leaves
+  the reservation in place. Never create again on a missing response.
+- If access fails, reconnect the affected account and reconcile before any
+  write. The sync page reports links and pending changes. A link records
+  the last successful comparison and does not attest to a live Google session.
