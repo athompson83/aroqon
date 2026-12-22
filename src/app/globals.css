@@ -89,4 +89,35 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+
+  html:has(#outreach dialog:modal) {
+    overflow: hidden;
+  }
+
+  #outreach :is(dialog, dialog [role="tabpanel"], dialog textarea) {
+    scrollbar-width: none;
+  }
+
+  #outreach :is(dialog, dialog [role="tabpanel"], dialog textarea)::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* On short screens the whole dialog scrolls so the header cannot crowd out the content. */
+@media (min-height: 28rem) {
+  #outreach .lead-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+  }
+
+  #outreach .lead-dialog [role="tabpanel"] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+#outreach dialog textarea {
+  field-sizing: content;
+  min-height: calc(2lh + 1rem + 2px);
 }

@@ -102,7 +102,7 @@ export function BulkEditor({ rows, stages, onClose }: Props) {
       }}
       className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl border bg-card text-card-foreground shadow-2xl backdrop:bg-slate-950/50"
     >
-      <header className="flex items-center justify-between gap-3 border-b px-5 py-4">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-card px-5 py-4">
         <h3 className="text-lg font-semibold" id="bulk-title">
           {result ? (complete ? "Update complete" : "Review updates") : "Edit " + count}
         </h3>
@@ -166,7 +166,7 @@ export function BulkEditor({ rows, stages, onClose }: Props) {
               <summary className="cursor-pointer font-medium">
                 View selected prospects ({rows.length})
               </summary>
-              <ul className="mt-2 max-h-32 space-y-1 overflow-auto text-xs [overflow-wrap:anywhere]">
+              <ul className="mt-2 space-y-1 text-xs [overflow-wrap:anywhere]">
                 {rows.map((row) => (
                   <li key={row.id}>{row.company}</li>
                 ))}
