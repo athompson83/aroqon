@@ -58,6 +58,36 @@ const meeting = z
   .strictObject({ date: z.iso.date(), start: clock, end: clock.optional() })
   .refine(({ start, end }) => end === undefined || end > start);
 
+export const calendarId = z.string().regex(/^[a-zA-Z0-9_-]{5,1024}$/);
+export const calendarUrl = z
+  .url()
+  .max(3000)
+  .refine((raw) => {
+    const url = new URL(raw);
+    return (
+      !url.username &&
+      !url.password &&
+      !url.port &&
+      url.protocol === "https:" &&
+      ((url.hostname === "www.google.com" && url.pathname === "/calendar/event") ||
+        (url.hostname === "calendar.google.com" && url.pathname === "/calendar/event")) &&
+      !!url.searchParams.get("eid")
+    );
+  });
+const slot = z.strictObject({ start: z.iso.datetime(), end: z.iso.datetime() });
+// Only the owner sync action can set this field. Ordinary edits carry it forward
+// with the prospect's revision. A reservation survives a lost browser response.
+const google = z
+  .strictObject({
+    eventId: calendarId.optional(),
+    url: calendarUrl.optional(),
+    baseline: slot.optional(),
+    updated: z.iso.datetime({ offset: true }).optional(),
+    pending: z.strictObject({ key: z.uuid(), target: slot, at: z.iso.datetime() }).optional(),
+    previous: z.array(calendarId).max(200).optional(),
+  })
+  .refine((g) => (g.eventId ? !!g.baseline && !!g.updated : !!g.pending && !g.baseline && !g.url));
+
 // Private planning fields never participate in eligibility or reservations.
 const planning = {
   meeting: meeting.nullable().optional(),
@@ -69,6 +99,7 @@ export const finished = (value: z.infer<typeof stage>) =>
   ["declined", "closed", "opted_out"].includes(value);
 const base = z.strictObject({
   ...planning,
+  google: google.optional(),
   id: slug,
   company: z.string().trim().min(1).max(160),
   name: z.string().max(160),
@@ -119,7 +150,7 @@ export const prospect = base.refine((p) => {
   return true;
 });
 export const seed = z
-  .array(prospect.refine((p) => p.revision === 0 && p.stage !== "sending"))
+  .array(prospect.refine((p) => p.revision === 0 && p.stage !== "sending" && !p.google))
   .min(1)
   .max(50);
 const meta = { id: slug, revision: z.number().int().positive() };

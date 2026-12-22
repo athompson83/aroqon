@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowUpRight,
   Bell,
@@ -12,6 +13,7 @@ import {
   CalendarClock,
   CalendarDays,
   Paperclip,
+  RefreshCw,
   Search,
 } from "lucide-react";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -19,6 +21,7 @@ import { LeadFiles } from "./lead-files";
 import { MeetingBrief } from "./meeting-brief";
 import { PipelineTable } from "./pipeline-table";
 import type { Prospect } from "@/lib/outreach";
+import { syncState } from "@/lib/calendar-sync";
 import { cn } from "@/lib/utils";
 import { OutreachCalendar } from "./outreach-calendar";
 import { meetingTime, type ScheduleDraft } from "@/lib/outreach-calendar";
@@ -427,6 +430,27 @@ function Board({ rows, today, onOpen, filtered }: BoardProps & { filtered: boole
   );
 }
 
+function CalendarSyncLink({ rows }: { rows: Prospect[] }) {
+  const counts = { linked: 0, pending: 0 };
+  for (const row of rows) {
+    if (!row.meeting) continue;
+    const state = syncState(row);
+    if (state === "linked" || state === "pending") counts[state]++;
+  }
+  return (
+    <Link
+      href="/partnerships/sync"
+      className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-teal-500/30 bg-teal-500/5 px-2.5 py-1 font-medium text-teal-800 tabular-nums transition-colors hover:border-teal-500 hover:bg-teal-500/10 focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-teal-200"
+    >
+      <RefreshCw aria-hidden size={14} className="shrink-0" />
+      <span>
+        Google Calendar · {counts.linked} linked · {counts.pending} pending
+      </span>
+      <ChevronRight aria-hidden size={14} className="shrink-0" />
+    </Link>
+  );
+}
+
 export function Outreach({ rows }: { rows: Prospect[] }) {
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState("");
@@ -641,10 +665,13 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
         </select>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span role="status">
-          {visible.length} of {rows.length} prospects
-        </span>
-        {filtered ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span role="status">
+            {visible.length} of {rows.length} prospects
+          </span>
+          {isCalendar && <span>All dates and times are Eastern.</span>}
+        </div>
+        {filtered && (
           <button
             type="button"
             className="font-medium text-primary underline"
@@ -656,12 +683,13 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
           >
             Clear filters
           </button>
+        )}
+        {isCalendar ? (
+          <CalendarSyncLink rows={rows} />
         ) : (
-          <span>
-            {isCalendar
-              ? "All dates and times are Eastern."
-              : "Open a prospect for the meeting brief, conversation and tracking."}
-          </span>
+          !filtered && (
+            <span>Open a prospect for the meeting brief, conversation and tracking.</span>
+          )
         )}
       </div>
       {!visible.length && (
