@@ -52,8 +52,15 @@ export const stage = z.enum([
   "opted_out",
   "sending",
 ]);
+// Store local Eastern dates and HH:mm times without a browser timezone conversion.
+const clock = z.iso.time({ precision: -1 });
+const meeting = z
+  .strictObject({ date: z.iso.date(), start: clock, end: clock.optional() })
+  .refine(({ start, end }) => end === undefined || end > start);
+
 // Private planning fields never participate in eligibility or reservations.
 const planning = {
+  meeting: meeting.nullable().optional(),
   review: z.iso.date().nullable().optional(),
   nextStep: z.string().trim().max(600).optional(),
   brief: z.string().trim().max(6500).optional(),
@@ -164,6 +171,7 @@ export function transition(
     if (row.stage === "opted_out" && change.stage !== "opted_out") return null;
     p.stage = change.stage;
     p.note = change.note;
+    if (change.meeting !== undefined) p.meeting = change.meeting;
     if (change.review !== undefined) p.review = change.review;
     if (change.nextStep !== undefined) p.nextStep = change.nextStep;
     if (change.brief !== undefined) p.brief = change.brief;

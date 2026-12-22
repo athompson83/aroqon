@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import type { ScheduleDraft } from "@/lib/outreach-calendar";
 import {
   canReserve,
   easternDay,
@@ -79,7 +80,7 @@ export function ImportProspects() {
   );
 }
 
-export function OutreachControls({ row }: { row: Prospect }) {
+export function OutreachControls({ row, draft }: { row: Prospect; draft?: ScheduleDraft }) {
   const { save, busy, status, say } = useSave();
   const rev = { id: row.id, revision: row.revision };
   const active = row.stage === "sending";
@@ -112,7 +113,7 @@ export function OutreachControls({ row }: { row: Prospect }) {
           pause for review if delivery is uncertain.
         </p>
       )}
-      <TrackingForm key={row.revision} row={row} save={save} busy={busy} />
+      <TrackingForm key={row.revision} row={row} save={save} busy={busy} draft={draft} />
       {status && (
         <p role="status" className="font-medium">
           {status}
@@ -200,20 +201,27 @@ function TrackingForm({
   row,
   save,
   busy,
+  draft,
 }: {
   row: Prospect;
   save: ReturnType<typeof useSave>["save"];
   busy: boolean;
+  draft?: ScheduleDraft;
 }) {
   const active = row.stage === "sending";
   const rev = { id: row.id, revision: row.revision };
   const [stage, setStage] = useState<Prospect["stage"]>(active ? "paused" : row.stage);
+  const [meeting, setMeeting] = useState<Prospect["meeting"]>(
+    draft?.kind === "meeting" ? { start: "", ...row.meeting, date: draft.day } : row.meeting,
+  );
+  const invalidEnd = !!(meeting?.start && meeting.end && meeting.end <= meeting.start);
   const automatic = !active && eligible(row) && (stage === "contacted" || stage === "proposal");
   return (
     <form
       className="grid gap-3 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
+        if (invalidEnd) return;
         const f = new FormData(e.currentTarget);
         save(
           {
@@ -222,6 +230,7 @@ function TrackingForm({
             stage: f.get("stage"),
             due: automatic ? f.get("due") || null : null,
             review: finished(stage) ? null : f.get("review") || null,
+            meeting,
             nextStep: f.get("nextStep"),
             brief: f.get("brief"),
             note: f.get("note"),
@@ -261,14 +270,81 @@ function TrackingForm({
           name="review"
           className={field}
           disabled={finished(stage)}
-          defaultValue={row.review ?? ""}
+          defaultValue={draft?.kind === "review" ? draft.day : (row.review ?? "")}
         />
       </label>
+      {draft && (
+        <p className="rounded-lg bg-teal-500/10 p-3 text-xs sm:col-span-2">
+          {draft.kind === "meeting" ? "Meeting date" : "Reminder date"} filled from Calendar. Review
+          the details and select Save tracking to confirm.
+        </p>
+      )}
       {stage === "opted_out" && row.stage !== "opted_out" && (
         <label className="flex items-center gap-2 sm:col-span-2">
           <input required type="checkbox" /> Confirm permanent opt-out
         </label>
       )}
+      <fieldset
+        disabled={busy || active}
+        className="min-w-0 rounded-xl border bg-muted/30 px-3 pb-3 sm:col-span-2"
+      >
+        <legend className="px-1 text-sm font-medium">Meeting · Eastern time</legend>
+        {meeting && (
+          <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <label className="col-span-2 min-w-0 sm:col-span-1">
+              Meeting date
+              <input
+                className={field}
+                type="date"
+                required
+                value={meeting.date}
+                onChange={(e) => setMeeting({ ...meeting, date: e.target.value })}
+              />
+            </label>
+            <label className="min-w-0">
+              Start time
+              <input
+                className={field}
+                type="time"
+                required
+                value={meeting.start}
+                onChange={(e) => setMeeting({ ...meeting, start: e.target.value })}
+              />
+            </label>
+            <label className="min-w-0">
+              End time (optional)
+              <input
+                className={field}
+                type="time"
+                aria-invalid={invalidEnd}
+                value={meeting.end ?? ""}
+                onChange={(e) => setMeeting({ ...meeting, end: e.target.value || undefined })}
+              />
+            </label>
+          </div>
+        )}
+        {invalidEnd && (
+          <p role="alert" className="mt-2 text-xs text-destructive">
+            Choose an end time after the start time on the same day.
+          </p>
+        )}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {active
+              ? "Finish the reserved follow-up before editing the meeting."
+              : row.meeting && !meeting
+                ? "Save tracking to remove this meeting from HQ."
+                : "HQ only. No invitation is sent. Reminders are separate."}
+          </p>
+          <button
+            type="button"
+            className={button}
+            onClick={() => setMeeting(meeting ? null : (row.meeting ?? { date: "", start: "" }))}
+          >
+            {meeting ? "Clear meeting" : row.meeting ? "Restore meeting" : "Add meeting"}
+          </button>
+        </div>
+      </fieldset>
       <label className="sm:col-span-2">
         Next step
         <textarea
@@ -323,7 +399,7 @@ function TrackingForm({
       </details>
       <button
         className="min-h-10 justify-self-start rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
-        disabled={busy}
+        disabled={busy || invalidEnd}
       >
         Save tracking
       </button>
