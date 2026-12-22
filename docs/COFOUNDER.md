@@ -209,3 +209,20 @@ resume while Files is open. Automatic forwarding copies are skipped. Email
 attachments remain subject to provider retention. The Email file action
 creates a draft with a blank recipient. Only attached files within the
 24 MB compose limit qualify. The original object stays in place.
+
+### Subfolders
+
+Open a business and drill down through the folder cards. Each count includes
+descendants. The breadcrumb opens a parent and List all files includes every
+file below that location. Search and source filters also include subfolders.
+Select files and use Move to folder or enter a path such as
+`Partnerships/Example/Proposals`. Create folders up to eight levels deep
+for a single mailbox. Upload here assigns new files to the open subfolder.
+
+HQ derives default paths from the account, partner record and file type.
+Sent copies can match a lead file by its name and byte count when a single
+partner matches in that account. Files share a view while retaining distinct
+IDs and download links. Explicit organization always takes priority.
+The private index stores user-defined folders and labels under the same
+revision check. Renaming a file or changing its folder never changes the
+original storage key or email attachment.

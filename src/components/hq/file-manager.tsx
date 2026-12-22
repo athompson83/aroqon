@@ -22,13 +22,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brands, brandLabel, brandSender, replySenders } from "@/lib/mail-brands";
-import { fileType } from "@/lib/lead-file-schema";
+import { FolderBrowser } from "./folder-browser";
+import { organizedFiles } from "@/lib/file-classification";
+import { folderView, uploadName } from "@/lib/file-folders";
+import { filename, prefix, fileType } from "@/lib/lead-file-schema";
 import { acceptFiles, uploadFile, fileHref } from "@/lib/lead-files";
 import { cn } from "@/lib/utils";
 import {
   accountFile,
-  fileChange,
-  applyLabels,
+  folderPath,
+  createFolder,
+  type FileChange,
   catalog,
   fileBusiness,
   fileLocation,
@@ -73,6 +77,7 @@ const shortDate = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   timeZone: "America/New_York",
 });
+const savedOrganization = catalog.pick({ revision: true, overrides: true, folders: true });
 const accountEndpoint = "/api/account-files";
 async function read(url: string, init?: RequestInit) {
   const res = await fetch(url, { cache: "no-store", ...init });
@@ -119,9 +124,14 @@ export function FileManager({ senders }: { senders: string[] }) {
   const params = useSearchParams();
   const router = useRouter();
   const [brand, setBrand] = useState(groups.find((g) => g.id === params.get("brand"))?.id ?? "");
-  const [account, setAccount] = useState("");
+  const [account, setAccount] = useState(() => {
+    const a = z.email().safeParse(params.get("account")).data;
+    return a && (!brand || fileBusiness(a) === brand) ? a : "";
+  });
   const [query, setQuery] = useState("");
-  const [folder, setFolder] = useState("");
+  const [folder, setFolder] = useState(folderPath.safeParse(params.get("folder")).data ?? "");
+  const [flat, setFlat] = useState(false);
+  const [toRoot, setToRoot] = useState(false);
   const [source, setSource] = useState("");
   const [sort, setSort] = useState("new");
   const [data, setData] = useState<z.infer<typeof catalog> | null>(null);
@@ -137,7 +147,9 @@ export function FileManager({ senders }: { senders: string[] }) {
   const [target, setTarget] = useState("");
   const [destination, setDestination] = useState("");
   const [newName, setNewName] = useState("");
-  const [uploadTo, setUploadTo] = useState(brandSender(brand, senders));
+  const [uploadTo, setUploadTo] = useState(
+    senders.includes(account) ? account : brand ? brandSender(brand, senders) : "",
+  );
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -227,21 +239,55 @@ export function FileManager({ senders }: { senders: string[] }) {
     return () => control.abort();
   }, [reload, paused]);
 
-  const files = applyLabels([...(data?.files ?? []), ...received, ...sent], data?.overrides ?? []);
-  const accounts = [...new Set([...senders, ...files.map((f) => f.account).filter(Boolean)])];
-  const scoped = files.filter(
-    (f) => (!brand || fileBusiness(f.account) === brand) && (!account || f.account === account),
+  const files = organizedFiles(
+    [...(data?.files ?? []), ...received, ...sent],
+    data?.overrides ?? [],
   );
-  const folders = [...new Set(scoped.map((f) => f.folder || labels[f.source]))].sort();
+  const allEntries = data?.folders ?? [];
+  const accounts = [
+    ...new Set([
+      ...senders,
+      ...files.map((f) => f.account).filter(Boolean),
+      ...allEntries.map((e) => e.account),
+    ]),
+  ];
+  const entries = [
+    ...allEntries,
+    ...senders
+      .filter((address) =>
+        ["rise", "proficiencyai", "axtevi", "certivo"].includes(fileBusiness(address)),
+      )
+      .flatMap((address) =>
+        ["Billing/Invoices", "Billing/Receipts", "Support/Documents", "Uploads/Documents"].map(
+          (path) => ({ account: address, path }),
+        ),
+      ),
+  ];
+  const tree = folderView(files, entries, brand, account, folder);
   const search = query.trim().toLowerCase();
-  const rows = scoped.filter(
+  const filtering = !!(search || source);
+  const browse = !filtering && !flat;
+  const recent =
+    browse && !folder && tree.children.length > 0 && !tree.direct.length && tree.within.length > 0;
+  const baseRows = browse && !recent ? tree.direct : tree.within;
+  const rows = baseRows.filter(
     (f) =>
-      (!folder || (f.folder || labels[f.source]) === folder) &&
       (!source || f.source === source) &&
       [f.name, f.context, f.folder, f.account, brandLabel(fileBusiness(f.account)) ?? ""].some(
         (s) => s.toLowerCase().includes(search),
       ),
   );
+  if (recent) rows.splice(5);
+  const folders = tree.paths;
+  const destinations =
+    target && target !== "review" ? folderView(files, entries, "", target, "").paths : folders;
+  const folderTitle = groups.find((g) => g.id === brand)?.label ?? "All files";
+  const uploadHere =
+    !!folder &&
+    !!uploadTo &&
+    (!brand || brand === fileBusiness(uploadTo)) &&
+    (!account || account === uploadTo);
+  const displayPath = (value: string) => value.split("/").join(" / ");
   if (sort === "name") rows.sort((a, b) => a.name.localeCompare(b.name));
   if (sort === "size") rows.sort((a, b) => b.size - a.size);
   if (sort === "account") rows.sort((a, b) => a.account.localeCompare(b.account));
@@ -250,6 +296,7 @@ export function FileManager({ senders }: { senders: string[] }) {
   function clear() {
     select([]);
     setDestination("");
+    setToRoot(false);
     setNewName("");
     setTarget("");
   }
@@ -262,19 +309,60 @@ export function FileManager({ senders }: { senders: string[] }) {
     select(newIds);
     setTarget(items.length === 1 ? items[0].account || "review" : "");
     setNewName(items.length === 1 ? items[0].name : "");
-    setDestination(items.length === 1 ? items[0].folder || labels[items[0].source] : "");
+    setToRoot(false);
+    setDestination(items.length === 1 ? items[0].folder : "");
   }
-  function show(id: string) {
+  function go(id: string, address: string, path: string) {
     clear();
     setBrand(id);
     setQuery("");
-    setAccount("");
-    setFolder("");
+    setAccount(address);
+    setFolder(path);
     setSource("");
+    setFlat(false);
     setNotice("");
     setError("");
+    const q = new URLSearchParams();
+    if (id) q.set("brand", id);
+    if (address) q.set("account", address);
+    if (path) q.set("folder", path);
+    window.history.replaceState(null, "", "/files" + (q.size ? "?" + q : ""));
+  }
+  function show(id: string) {
+    go(id, "", "");
     setUploadTo(id ? brandSender(id, senders) : "");
-    window.history.replaceState(null, "", "/files" + (id ? "?brand=" + id : ""));
+  }
+  function enter(path: string) {
+    go(brand, account, path);
+  }
+  async function add(address: string, path: string) {
+    if (busy || !data) return false;
+    const checked = createFolder.safeParse({
+      revision: data.revision,
+      create: { account: address, path },
+    });
+    if (!checked.success) {
+      setError(
+        "Use up to 8 folder levels with 1–80 characters each. Separate levels with a slash.",
+      );
+      return false;
+    }
+    const clean = checked.data.create.path;
+    try {
+      setError("");
+      setBusy("Creating folder…");
+      const saved = savedOrganization.parse(await post(accountEndpoint, checked.data));
+      setData({ ...data, ...saved });
+      go(fileBusiness(address), address, clean);
+      setUploadTo(senders.includes(address) ? address : "");
+      setNotice("Folder ready · " + displayPath(clean));
+      return true;
+    } catch (e) {
+      setError(errorMessage(e));
+      return false;
+    } finally {
+      setBusy("");
+    }
   }
   function refresh() {
     clear();
@@ -293,20 +381,20 @@ export function FileManager({ senders }: { senders: string[] }) {
       changes: chosen.map((f) => ({
         id: f.id,
         name: chosen.length === 1 ? newName : f.name,
-        folder: destination.trim() || f.folder,
+        folder: toRoot ? "" : destination.trim() || f.folder,
         account: target === "review" ? "" : target || f.account,
       })),
     });
     if (!checked.success) {
-      setError("Use a valid account and a short name or folder without slashes.");
+      setError(
+        "Check the account and display name. Folder paths allow up to 8 levels of 80 characters each, separated by slashes.",
+      );
       return;
     }
     try {
       setError("");
       setBusy("Saving organization…");
-      const saved = z
-        .object({ revision: z.string(), overrides: z.array(fileChange) })
-        .parse(await post(accountEndpoint, checked.data));
+      const saved = savedOrganization.parse(await post(accountEndpoint, checked.data));
       setData({ ...data, ...saved });
       setNotice(
         "Updated " +
@@ -323,30 +411,66 @@ export function FileManager({ senders }: { senders: string[] }) {
     }
   }
   async function upload(batch: File[]) {
-    if (!batch.length || !uploadTo || busy) return;
-    let saved = 0;
+    if (!batch.length || !uploadTo || busy || !data) return;
+    const root = prefix("account:" + uploadTo);
+    const used = new Set(
+      data.files.filter((f) => f.id.startsWith(root)).map((f) => f.id.slice(root.length)),
+    );
+    const path = uploadHere ? folder : "";
+    const changes: FileChange[] = [];
     const failed: string[] = [];
+    let saved = 0;
     setError("");
     setNotice("");
     try {
       for (const f of batch) {
         try {
-          setBusy("Uploading " + f.name);
-          await uploadFile("account:" + uploadTo, f, (p) =>
-            setBusy("Uploading " + f.name + " · " + p + "%"),
+          if (!filename.safeParse(f.name).success)
+            throw new Error("Use a supported file type and a short, safe filename.");
+          const name = uploadName(f.name, used);
+          const payload =
+            name === f.name
+              ? f
+              : new File([f], name, { type: f.type, lastModified: f.lastModified });
+          setBusy("Uploading " + name);
+          await uploadFile("account:" + uploadTo, payload, (p) =>
+            setBusy("Uploading " + name + " · " + p + "%"),
           );
+          used.add(name);
           saved++;
+          if (path)
+            changes.push({ id: root + name, account: uploadTo, folder: path, name: f.name });
         } catch (e) {
           failed.push(f.name + " — " + errorMessage(e));
         }
       }
       if (saved) {
+        let revision = data.revision;
+        for (let n = 0; n < changes.length; n += 100) {
+          try {
+            const result = savedOrganization.parse(
+              await post(accountEndpoint, { revision, changes: changes.slice(n, n + 100) }),
+            );
+            revision = result.revision;
+          } catch (e) {
+            failed.push(
+              "Uploads are stored, but some folder assignments need review. " + errorMessage(e),
+            );
+            break;
+          }
+        }
         const updated = catalog.parse(await read(accountEndpoint));
         setData(updated);
-        show(fileBusiness(uploadTo));
-        setAccount(uploadTo);
+        go(fileBusiness(uploadTo), uploadTo, path);
+        if (!path) setFlat(true);
         setUploadTo(uploadTo);
-        setNotice(saved + " uploaded to " + uploadTo + ".");
+        setNotice(
+          saved +
+            " uploaded to " +
+            uploadTo +
+            (path && !failed.length ? " · " + displayPath(path) : "") +
+            ".",
+        );
       }
       if (failed.length) setError(failed.join(" "));
     } catch {
@@ -370,6 +494,10 @@ export function FileManager({ senders }: { senders: string[] }) {
     }
   }
   const available = accounts.filter((a) => !brand || fileBusiness(a) === brand);
+  const canUpload = (a: string) =>
+    (!brand || fileBusiness(a) === brand) && (!account || account === a);
+  const uploadOptions = senders.filter(canUpload);
+  const creationOptions = available.filter(canUpload);
   return (
     <div className="mx-auto max-w-[1680px] space-y-4 p-4 sm:px-8 sm:py-6">
       <header className="flex flex-wrap items-center gap-3">
@@ -425,44 +553,51 @@ export function FileManager({ senders }: { senders: string[] }) {
                 );
               })}
           </nav>
-          <div className="grid gap-2 rounded-xl border bg-card p-3">
-            <label htmlFor="file-account" className="text-sm font-semibold">
-              Upload to account
-            </label>
-            <select
-              id="file-account"
-              disabled={!!busy}
-              value={uploadTo}
-              className={style + " w-full"}
-              onChange={(e) => setUploadTo(e.target.value)}
-            >
-              <option value="">Choose an address</option>
-              {senders.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-            <input
-              hidden
-              ref={fileInput}
-              type="file"
-              multiple
-              accept={acceptFiles}
-              onChange={(e) => {
-                void upload(Array.from(e.target.files ?? []));
-                e.target.value = "";
-              }}
-            />
-            <Button
-              disabled={!ready || !uploadTo || !!busy}
-              onClick={() => fileInput.current?.click()}
-            >
-              <Upload size={16} />
-              Upload files
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              Up to 250 MB each. Existing files stay intact.
-            </p>
-          </div>
+          {uploadOptions.length > 0 && (
+            <div className="grid gap-2 rounded-xl border bg-card p-3">
+              <label htmlFor="file-account" className="text-sm font-semibold">
+                Upload to account
+              </label>
+              <select
+                id="file-account"
+                disabled={!!busy}
+                value={uploadTo}
+                className={style + " w-full"}
+                onChange={(e) => setUploadTo(e.target.value)}
+              >
+                <option value="">Choose an address</option>
+                {uploadOptions.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+              {uploadHere && (
+                <p className="break-words text-xs font-medium text-teal-800 dark:text-teal-300">
+                  {displayPath(folder)}
+                </p>
+              )}
+              <input
+                hidden
+                ref={fileInput}
+                type="file"
+                multiple
+                accept={acceptFiles}
+                onChange={(e) => {
+                  void upload(Array.from(e.target.files ?? []));
+                  e.target.value = "";
+                }}
+              />
+              <Button
+                disabled={!ready || !uploadTo || !!busy}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Upload size={16} />
+                {uploadHere ? "Upload here" : "Upload files"}
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Up to 250 MB each. Existing files stay intact.
+              </p>
+            </div>
+          )}
           <div className="space-y-1 px-1 text-xs text-muted-foreground" role="status">
             {paused
               ? "Attachment scan paused"
@@ -486,14 +621,17 @@ export function FileManager({ senders }: { senders: string[] }) {
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="mr-auto flex items-center gap-2 text-lg font-semibold">
               {groups.find((g) => g.id === brand)?.label}
-              <span className="text-sm font-normal text-muted-foreground">{rows.length} shown</span>
+              <span className="text-sm font-normal text-muted-foreground">
+                {filtering ? rows.length : tree.within.length}{" "}
+                {(filtering ? rows.length : tree.within.length) === 1 ? "file" : "files"}
+              </span>
             </h2>
             <div className="relative min-w-44 flex-1 sm:max-w-xs">
               <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
               <Input
                 aria-label="Search files"
                 type="search"
-                placeholder="Filename, account, lead or subject"
+                placeholder="Search files and subfolders"
                 className="pl-9"
                 value={query}
                 onChange={(e) => {
@@ -510,10 +648,11 @@ export function FileManager({ senders }: { senders: string[] }) {
               value={account}
               aria-label="Mailbox"
               onChange={(e) => {
-                clear();
-                setAccount(e.target.value);
-                setFolder("");
-                if (senders.includes(e.target.value)) setUploadTo(e.target.value);
+                const a = e.target.value;
+                go(brand, a, "");
+                setUploadTo(
+                  a ? (senders.includes(a) ? a : "") : brand ? brandSender(brand, senders) : "",
+                );
               }}
             >
               <option value="">All addresses</option>
@@ -526,8 +665,7 @@ export function FileManager({ senders }: { senders: string[] }) {
               aria-label="Folder"
               value={folder}
               onChange={(e) => {
-                clear();
-                setFolder(e.target.value);
+                enter(e.target.value);
               }}
             >
               <option value="">All folders</option>
@@ -563,6 +701,25 @@ export function FileManager({ senders }: { senders: string[] }) {
               <option value="size">Largest first</option>
             </select>
           </div>
+          <FolderBrowser
+            key={brand + "|" + account + "|" + folder}
+            title={folderTitle}
+            path={folder}
+            items={tree.children}
+            open={enter}
+            add={add}
+            addresses={creationOptions}
+            preferred={uploadTo}
+            disabled={!ready || !!busy}
+            flat={flat}
+            filtering={filtering}
+            toggle={() => {
+              clear();
+              setQuery("");
+              setSource("");
+              setFlat(browse);
+            }}
+          />
           {brand === "review" && (
             <p className="text-sm text-muted-foreground">
               Select files to assign them to the correct account.
@@ -606,17 +763,51 @@ export function FileManager({ senders }: { senders: string[] }) {
                   </select>
                 </label>
                 <label className="grid min-w-0 gap-1 text-xs">
-                  Folder
+                  Move to folder
+                  <select
+                    className={style}
+                    value={
+                      toRoot
+                        ? "root"
+                        : destinations.includes(destination)
+                          ? "path:" + destination
+                          : destination
+                            ? "new"
+                            : ""
+                    }
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setToRoot(v === "root");
+                      setDestination(v.startsWith("path:") ? v.slice(5) : "");
+                    }}
+                  >
+                    <option value="">Keep current folder</option>
+                    <option value="root">Account root</option>
+                    {destination && !destinations.includes(destination) && (
+                      <option value="new">Custom path</option>
+                    )}
+                    {destinations.map((f) => (
+                      <option key={f} value={"path:" + f}>
+                        {displayPath(f)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid min-w-0 gap-1 text-xs">
+                  Folder path
                   <Input
                     value={destination}
-                    placeholder="Keep current folders"
+                    placeholder={toRoot ? "Account root" : "Partnerships/Company/Proposals"}
                     list="existing-folders"
-                    maxLength={80}
-                    onChange={(e) => setDestination(e.target.value)}
+                    maxLength={647}
+                    onChange={(e) => {
+                      setDestination(e.target.value);
+                      setToRoot(false);
+                    }}
                   />
                 </label>
                 <datalist id="existing-folders">
-                  {folders.map((f) => (
+                  {destinations.map((f) => (
                     <option key={f} value={f} />
                   ))}
                 </datalist>
@@ -641,138 +832,151 @@ export function FileManager({ senders }: { senders: string[] }) {
               </div>
             </fieldset>
           )}
-          <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-            <div className="flex items-center gap-3 border-b bg-muted/50 px-4 py-3 text-xs font-medium text-muted-foreground">
-              <input
-                aria-label="Select up to 100 files"
-                type="checkbox"
-                className="size-4 accent-teal-700"
-                disabled={!selectable.length || !!busy}
-                checked={!!selectable.length && selectable.every((f) => selected.includes(f.id))}
-                onChange={(e) => choose(e.target.checked ? selectable.map((f) => f.id) : [])}
-              />
-              <span>Select files to organize</span>
-              <span className="ml-auto">{bytes(rows.reduce((n, f) => n + f.size, 0))}</span>
-            </div>
-            {!rows.length && (
-              <p className="p-10 text-center text-sm text-muted-foreground">
-                {!ready && !error
-                  ? "Opening private files…"
-                  : sync && !paused
-                    ? "Looking for files…"
-                    : "No files match this view."}
-              </p>
-            )}
-            <ul className="divide-y">
-              {rows.map((f) => {
-                const { download, preview, source: original, type } = fileLinks(f);
-                const Icon = type.startsWith("image/")
-                  ? ImageIcon
-                  : type.startsWith("video/")
-                    ? Video
-                    : type === "application/zip"
-                      ? Archive
-                      : FileText;
-                const check = selected.includes(f.id);
-                const from = replySenders([f.account], senders)[0];
-                return (
-                  <li
-                    key={f.id}
-                    className={cn(
-                      "flex min-w-0 items-start gap-3 p-4 hover:bg-muted/40",
-                      check && "bg-teal-50/60 dark:bg-teal-950/40",
-                    )}
-                  >
-                    <input
-                      className="mt-2 size-4 shrink-0 accent-teal-700"
-                      type="checkbox"
-                      aria-label={"Select " + f.name}
-                      disabled={!!busy}
-                      checked={check}
-                      onChange={() =>
-                        choose(check ? selected.filter((id) => id !== f.id) : [...selected, f.id])
-                      }
-                    />
-                    <div className="hidden shrink-0 rounded-lg bg-muted p-2 sm:block">
-                      <Icon className="size-5 text-teal-700 dark:text-teal-300" />
-                    </div>
-                    <div className="grid min-w-0 flex-1 gap-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] xl:items-center">
-                      <div className="min-w-0">
-                        <a
-                          className="block truncate text-sm font-semibold hover:underline"
-                          title={f.name}
-                          href={preview || download}
-                          target={preview ? "_blank" : undefined}
-                          rel="noopener noreferrer"
-                        >
-                          {f.name}
-                        </a>
-                        <p
-                          className="mt-1 truncate text-xs text-muted-foreground"
-                          title={f.context}
-                        >
-                          {f.context || labels[f.source]} · {bytes(f.size)} ·{" "}
-                          {shortDate.format(new Date(f.createdAt))}
-                        </p>
+          {recent && <h3 className="pt-2 text-sm font-semibold">Recent files</h3>}
+          {(rows.length > 0 || !browse || !tree.children.length) && (
+            <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+              <div className="flex items-center gap-3 border-b bg-muted/50 px-4 py-3 text-xs font-medium text-muted-foreground">
+                <input
+                  aria-label="Select up to 100 files"
+                  type="checkbox"
+                  className="size-4 accent-teal-700"
+                  disabled={!selectable.length || !!busy}
+                  checked={!!selectable.length && selectable.every((f) => selected.includes(f.id))}
+                  onChange={(e) => choose(e.target.checked ? selectable.map((f) => f.id) : [])}
+                />
+                <span>Select files to organize</span>
+                <span className="ml-auto">{bytes(rows.reduce((n, f) => n + f.size, 0))}</span>
+              </div>
+              {!rows.length && (
+                <p className="p-10 text-center text-sm text-muted-foreground">
+                  {!ready && !error
+                    ? "Opening private files…"
+                    : sync && !paused
+                      ? "Looking for files…"
+                      : folder && browse
+                        ? "This folder is empty."
+                        : "No files match this view."}
+                </p>
+              )}
+              <ul className="divide-y">
+                {rows.map((f) => {
+                  const { download, preview, source: original, type } = fileLinks(f);
+                  const Icon = type.startsWith("image/")
+                    ? ImageIcon
+                    : type.startsWith("video/")
+                      ? Video
+                      : type === "application/zip"
+                        ? Archive
+                        : FileText;
+                  const check = selected.includes(f.id);
+                  const from = replySenders([f.account], senders)[0];
+                  return (
+                    <li
+                      key={f.id}
+                      className={cn(
+                        "flex min-w-0 items-start gap-3 p-4 hover:bg-muted/40",
+                        check && "bg-teal-50/60 dark:bg-teal-950/40",
+                      )}
+                    >
+                      <input
+                        className="mt-2 size-4 shrink-0 accent-teal-700"
+                        type="checkbox"
+                        aria-label={"Select " + f.name}
+                        disabled={!!busy}
+                        checked={check}
+                        onChange={() =>
+                          choose(check ? selected.filter((id) => id !== f.id) : [...selected, f.id])
+                        }
+                      />
+                      <div className="hidden shrink-0 rounded-lg bg-muted p-2 sm:block">
+                        <Icon className="size-5 text-teal-700 dark:text-teal-300" />
                       </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-medium" title={f.account}>
-                          {f.account || "Needs review"}
-                        </p>
-                        <p className="mt-1 truncate text-xs text-muted-foreground">
-                          {f.folder || labels[f.source]}
-                          {f.folder && f.folder !== labels[f.source]
-                            ? " · " + labels[f.source]
-                            : ""}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-primary">
-                        {original && (
-                          <Link
-                            className="inline-flex items-center gap-1 hover:underline"
-                            href={original}
-                          >
-                            Email
-                            <ArrowUpRight size={13} />
-                          </Link>
-                        )}
-                        {preview && (
+                      <div className="grid min-w-0 flex-1 gap-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] xl:items-center">
+                        <div className="min-w-0">
                           <a
-                            className="hover:underline"
-                            href={preview}
-                            target="_blank"
+                            className="block truncate text-sm font-semibold hover:underline"
+                            title={f.name}
+                            href={preview || download}
+                            target={preview ? "_blank" : undefined}
                             rel="noopener noreferrer"
                           >
-                            Preview
+                            {f.name}
                           </a>
-                        )}
-                        <a
-                          aria-label={"Download " + f.name}
-                          title="Download"
-                          className="rounded-md p-1.5 hover:bg-muted"
-                          href={download}
-                          download
-                        >
-                          <Download size={16} />
-                        </a>
-                        {from && f.size <= 24 * 1024 * 1024 && type && (
-                          <button
-                            className="inline-flex items-center gap-1 rounded-md border px-2 py-1.5 hover:bg-muted"
-                            title={"Prepare a draft from " + from}
-                            disabled={!!busy || !ready}
-                            onClick={() => emailFile(f, from)}
+                          <p
+                            className="mt-1 truncate text-xs text-muted-foreground"
+                            title={f.context}
                           >
-                            <Mail size={14} />
-                            Email file
-                          </button>
-                        )}
+                            {f.context || labels[f.source]} · {bytes(f.size)} ·{" "}
+                            {shortDate.format(new Date(f.createdAt))}
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium" title={f.account}>
+                            {f.account || "Needs review"}
+                          </p>
+                          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5">
+                              {labels[f.source]}
+                            </span>
+                            {f.folder && f.folder !== folder && (
+                              <button
+                                title={displayPath(f.folder)}
+                                className="truncate text-left text-teal-800 hover:underline dark:text-teal-300"
+                                onClick={() => enter(f.folder)}
+                              >
+                                {displayPath(f.folder)}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-primary">
+                          {original && (
+                            <Link
+                              className="inline-flex items-center gap-1 hover:underline"
+                              href={original}
+                            >
+                              Email
+                              <ArrowUpRight size={13} />
+                            </Link>
+                          )}
+                          {preview && (
+                            <a
+                              className="hover:underline"
+                              href={preview}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Preview
+                            </a>
+                          )}
+                          <a
+                            aria-label={"Download " + f.name}
+                            title="Download"
+                            className="rounded-md p-1.5 hover:bg-muted"
+                            href={download}
+                            download
+                          >
+                            <Download size={16} />
+                          </a>
+                          {from && f.size <= 24 * 1024 * 1024 && type && (
+                            <button
+                              className="inline-flex items-center gap-1 rounded-md border px-2 py-1.5 hover:bg-muted"
+                              title={"Prepare a draft from " + from}
+                              disabled={!!busy || !ready}
+                              onClick={() => emailFile(f, from)}
+                            >
+                              <Mail size={14} />
+                              Email file
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </section>
       </div>
     </div>
