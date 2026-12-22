@@ -73,12 +73,13 @@ export function Compare() {
             )}
           </pre>
           <p>
-            Optional event fields include url for the Google event, contact for a verified matching
-            participant email and key for the reservation UUID without the HQ- prefix. Do not
-            include notes or descriptions. To reserve a write after checking for duplicates and
-            conflicts, add reserve set to true beside lead. Use an empty events array only when
-            there is no linked or matching event. After the write, verify the Google event and
-            reconcile it at the new revision without reserve.
+            Supply participants as an array of verified non-owner organizer and guest email
+            addresses. Optional event fields include url for the Google event, contact for a
+            verified matching participant email and key for the reservation UUID without the HQ-
+            prefix. Do not include notes or descriptions. To reserve a write after checking for
+            duplicates and conflicts, add reserve set to true beside lead. Use an empty events array
+            only when there is no linked or matching event. After the write, verify the Google event
+            and reconcile it at the new revision without reserve.
           </p>
         </details>
         <label className="block text-sm font-medium">

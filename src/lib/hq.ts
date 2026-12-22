@@ -48,6 +48,26 @@ export async function consumeNonce(nonce: string): Promise<boolean> {
   return (await rpc("hq_consume_nonce", { p_nonce: nonce })) === true;
 }
 
+const connection = z.strictObject({
+  pairing: z.uuid(),
+  wake: z.uuid().nullable(),
+  deployment: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{25,180}$/)
+    .nullable(),
+  checked_at: z.iso.datetime({ offset: true }).nullable(),
+  held: z.array(z.string().regex(/^[a-z0-9-]{1,80}$/)),
+});
+
+export async function calendarConnection(
+  mode: "read" | "pair" | "endpoint" | "complete" | "disconnect" = "read",
+  data: { wake?: string; pairing?: string; deployment?: string; held?: string[] } = {},
+) {
+  return connection
+    .nullable()
+    .parse(await rpc("hq_calendar_connection", { p_mode: mode, p_data: data }));
+}
+
 export async function setSignalStatus(id: string, status: "open" | "resolved" | "muted") {
   return Signal.parse(await rpc("hq_signal_set", { p_id: id, p_status: status }));
 }

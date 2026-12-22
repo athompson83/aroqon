@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { reconcile, syncInput, syncState } from "@/lib/calendar-sync";
+import { matchedLeadIds, reconcile, syncInput, syncState } from "@/lib/calendar-sync";
 import { edit, prospect, seed, transition, type Prospect } from "@/lib/outreach";
 
 const now = new Date("2027-01-01T12:00:00Z");
@@ -184,7 +184,7 @@ it("rejects overbroad input, recurring events and unsafe URLs, and protects the 
   expect(seed.safeParse([{ ...linked, revision: 0 }]).success).toBe(false);
 });
 
-it("holds wrong reservation markers and unrelated meetings with known contacts", () => {
+it("holds wrong reservation markers, wrong contacts and paused leads", () => {
   const pending = saved(run(scheduled, []));
   expect(
     run(pending, [{ ...event, key: "e48cc839-02a2-434a-bb13-7aef9322782c", contact: lead.email }])
@@ -192,8 +192,104 @@ it("holds wrong reservation markers and unrelated meetings with known contacts",
   ).toBe("hold");
   expect(
     run({ ...lead, stage: "replied", due: null }, [
-      { ...event, contact: lead.email, summary: "Lunch" },
+      { ...event, contact: "another@example.org", summary: "Lunch" },
     ]).action,
   ).toBe("hold");
   expect(run({ ...scheduled, stage: "paused", due: null }, []).action).toBe("hold");
+});
+
+it("matches organizer or guest by exact email without relying on a meeting title", () => {
+  for (const observation of [
+    { ...event, summary: "Lunch", contact: " CONTACT@Example.org " },
+    { ...event, summary: undefined, owned: false, participants: ["Contact@Example.org"] },
+    { ...event, summary: "Intro", participants: ["team@example.org", lead.email, lead.email] },
+  ]) {
+    const result = run(lead, [observation]);
+    expect(result.action).toBe("import");
+    // Neither the guest list nor the title should be stored with the link.
+    expect(saved(result)).toEqual(linked);
+  }
+  const invite = { ...event, summary: "Discussion", participants: [lead.email] };
+  expect(run(scheduled, [invite]).action).toBe("link");
+  expect(run(saved(run(scheduled, [])), [invite]).action).toBe("link");
+  expect(run({ ...scheduled, meeting: { ...meeting, start: "09:30" } }, [invite]).action).toBe(
+    "hold",
+  );
+});
+
+it("matches only complete addresses, without guessing aliases or domains", () => {
+  const rows = [lead, { ...lead, id: "blank", email: "" }];
+  expect(matchedLeadIds(rows, ["  CONTACT@Example.org ", lead.email])).toEqual([lead.id]);
+  for (const address of [
+    "",
+    "team@example.org",
+    "contact+dev@example.org",
+    "con.tact@example.org",
+  ]) {
+    expect(matchedLeadIds(rows, [address])).toEqual([]);
+  }
+  expect(
+    run(lead, [{ ...event, participants: ["unknown@example.org"], summary: "Intro" }]).action,
+  ).toBe("hold");
+  expect(run(lead, [{ ...event, participants: ["unknown@example.org"] }]).action).toBe("import");
+});
+
+it("rejects conflicting verified contacts and ambiguous matches, even with a matching title", () => {
+  const second: Prospect = { ...lead, id: "second", company: "New", email: "new@example.org" };
+  function compare(other: Prospect, participants: string[], contact?: string) {
+    return reconcile(
+      [lead, other],
+      syncInput.parse({
+        lead: lead.id,
+        revision: lead.revision,
+        events: [{ ...event, participants, contact }],
+      }),
+      now,
+      key,
+    ).action;
+  }
+  expect(compare(second, [second.email])).toBe("hold");
+  expect(compare(second, [lead.email, second.email])).toBe("hold");
+  expect(compare(second, [second.email], lead.email)).toBe("hold");
+  expect(compare(second, [lead.email], "unverified@example.org")).toBe("hold");
+  expect(compare({ ...second, stage: "paused", due: null }, [second.email, lead.email])).toBe(
+    "hold",
+  );
+  expect(compare({ ...second, email: lead.email.toUpperCase() }, [lead.email])).toBe("hold");
+  const reserved = saved(run(scheduled, []));
+  const request = syncInput.parse({
+    lead: reserved.id,
+    revision: reserved.revision,
+    events: [{ ...event, key, participants: [second.email] }],
+  });
+  expect(reconcile([reserved, second], request, now, key).action).toBe("hold");
+});
+
+it("keeps linked event identity when the title and participants change", () => {
+  const second = { ...lead, id: "second", company: "New", email: "new@example.org" };
+  const request = syncInput.parse({
+    lead: linked.id,
+    revision: linked.revision,
+    events: [{ ...moved, participants: [second.email] }],
+  });
+  const result = reconcile([linked, second], request, now, key);
+  expect(result.action).toBe("import");
+  expect(saved(result).google?.eventId).toBe(event.id);
+});
+
+it("rejects malformed or oversized participant lists", () => {
+  for (const participants of [
+    ["Display name <contact@example.org>"],
+    [" "],
+    [4],
+    Array(201).fill(lead.email),
+  ]) {
+    expect(
+      syncInput.safeParse({
+        lead: lead.id,
+        revision: lead.revision,
+        events: [{ ...event, participants }],
+      }).success,
+    ).toBe(false);
+  }
 });

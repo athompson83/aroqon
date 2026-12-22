@@ -14,6 +14,7 @@ export async function middleware(req: NextRequest) {
       "/api/affiliate-events",
       "/api/practice-events",
       "/api/partnership-inquiries",
+      "/api/partnership-calendar",
     ].includes(req.nextUrl.pathname) &&
     req.method === "POST"
   )

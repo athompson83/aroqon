@@ -228,6 +228,7 @@ function TrackingForm({
           {
             ...rev,
             mode: "edit",
+            email: String(f.get("email") ?? "").trim() || undefined,
             stage: f.get("stage"),
             due: automatic ? f.get("due") || null : null,
             review: finished(stage) ? null : f.get("review") || null,
@@ -285,6 +286,28 @@ function TrackingForm({
           <input required type="checkbox" /> Confirm permanent opt-out
         </label>
       )}
+      {(row.email || (!active && stage !== "opted_out")) && (
+        <label className="min-w-0 sm:col-span-2">
+          Contact email
+          <input
+            className={field + " read-only:bg-muted/50"}
+            type="email"
+            name={row.email ? undefined : "email"}
+            defaultValue={row.email}
+            readOnly={!!row.email}
+            maxLength={254}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Optional"
+          />
+          {!row.email && (
+            <span className="mt-1 block text-xs text-muted-foreground">
+              Use the address this contact uses for meetings. Saving locks the address and sends no
+              invitation.
+            </span>
+          )}
+        </label>
+      )}
       <fieldset
         disabled={busy || active}
         className="min-w-0 rounded-xl border bg-muted/30 px-3 pb-3 sm:col-span-2"
@@ -336,7 +359,7 @@ function TrackingForm({
                 ? "Finish the reserved follow-up before editing the meeting."
                 : row.meeting && !meeting
                   ? "Save tracking to clear this meeting in HQ. The Google Calendar event will stay on your calendar."
-                  : "Active meetings sync both ways with Google Calendar hourly. New events are private and default to 20 minutes. Existing guests receive reschedule updates. Reminders stay in HQ."}
+                  : "Google Calendar matches organizers and guests by contact email. New HQ meetings are private and default to 20 minutes. Existing guests receive reschedule updates. Reminders stay in HQ."}
             </p>
             {row.google?.url && (
               <a

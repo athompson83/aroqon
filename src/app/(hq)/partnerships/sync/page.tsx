@@ -2,11 +2,12 @@ import { ArrowLeft, ArrowUpRight, CalendarCheck2, Clock3, PauseCircle } from "lu
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isOwner } from "@/lib/auth";
-import { readOutreach } from "@/lib/hq";
+import { calendarConnection, readOutreach } from "@/lib/hq";
 import { syncState } from "@/lib/calendar-sync";
 import { meetingTime } from "@/lib/outreach-calendar";
 import { finished, type Prospect } from "@/lib/outreach";
 import { Compare } from "./compare";
+import { Connection } from "./connection";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,12 @@ const labels = {
   paused: { label: "Paused", icon: PauseCircle, style: "bg-muted text-muted-foreground" },
 };
 const date = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+const easternTime = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "America/New_York",
+});
+
 function MeetingCard({ row }: { row: Prospect }) {
   const status = syncState(row);
   if (status === "none") return null;
@@ -96,10 +103,18 @@ function MeetingCard({ row }: { row: Prospect }) {
 
 export default async function CalendarSync() {
   if (!(await isOwner())) redirect("/login");
-  const rows = await readOutreach().catch(() => null);
+  const [rows, connection] = await Promise.all([
+    readOutreach().catch(() => null),
+    calendarConnection().catch(() => undefined),
+  ]);
+  const checked = connection?.checked_at ? new Date(connection.checked_at) : null;
+  const age = checked ? new Date().getTime() - checked.getTime() : Infinity;
+  const recent = age >= 0 && age <= 25 * 60000;
+  const held = new Set(connection?.held);
   const active = rows
     ?.filter((r) => !finished(r.stage) && r.stage !== "sending" && r.stage !== "paused")
     .sort((a, b) => a.company.localeCompare(b.company));
+  const emails = new Set(active?.map((r) => r.email.trim().toLowerCase()).filter(Boolean));
   const tracking = rows
     ?.filter((r) => syncState(r) !== "none")
     .sort((a, b) => (a.meeting?.date ?? "z").localeCompare(b.meeting?.date ?? "z"));
@@ -114,10 +129,65 @@ export default async function CalendarSync() {
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">Google Calendar sync</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Hourly checks compare meeting times with your primary Google Calendar. HQ uses Eastern
-          time. Personal reminders and follow-ups stay in HQ.
+          Meetings sync with your primary calendar in Eastern time. Personal reminders and
+          follow-ups stay in HQ.
         </p>
       </header>
+      <section className="space-y-3 rounded-2xl border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <span
+              aria-hidden
+              className={"size-2 rounded-full " + (recent ? "bg-teal-500" : "bg-amber-500")}
+            />
+            {recent
+              ? connection?.deployment
+                ? "Live sync enabled"
+                : "Google change tracking enabled"
+              : connection === undefined
+                ? "Connection status unavailable"
+                : "Hourly sync"}
+          </h2>
+          {checked && (
+            <p className="text-xs text-muted-foreground">
+              Last script check ·{" "}
+              <time dateTime={checked.toISOString()}>{easternTime.format(checked)} ET</time>
+            </p>
+          )}
+        </div>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {recent
+            ? connection?.deployment
+              ? "Google changes and HQ saves request a sync right away. A backup check runs every 10 minutes."
+              : "Google changes request a sync right away. HQ changes are checked every 10 minutes."
+            : connection === undefined
+              ? "Check the connection again before making changes. Hourly checks are scheduled."
+              : checked
+                ? "The script hasn’t checked in recently. Hourly checks continue."
+                : "Hourly checks continue until the first successful Google Apps Script check."}
+        </p>
+        {held.size > 0 && (
+          <div className="rounded-lg bg-amber-500/10 p-3 text-sm">
+            <p className="font-medium">Needs review · {held.size}</p>
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+              {rows
+                ?.filter((r) => held.has(r.id))
+                .map((r) => (
+                  <Link
+                    key={r.id}
+                    href={"/partnerships#prospect-" + r.id}
+                    className="underline underline-offset-2"
+                  >
+                    {r.company}
+                  </Link>
+                ))}
+            </div>
+          </div>
+        )}
+        {connection !== undefined && (
+          <Connection paired={!!connection} endpoint={!!connection?.deployment} />
+        )}
+      </section>
       {!rows ? (
         <p role="alert">
           Prospects unavailable. Hold all calendar writes until the board is available.
@@ -135,9 +205,9 @@ export default async function CalendarSync() {
             <section className="space-y-2 rounded-xl bg-muted/50 p-4">
               <h2 className="font-semibold">Schedule in Google</h2>
               <p>
-                Use <strong>Partnership: Company Name</strong> as the event title with the exact
-                company listed in HQ. Schedule a single timed meeting on your primary calendar.
-                After linking, you can rename or move it.
+                Use any title for a one-time meeting. HQ matches the organizer or a guest to one
+                prospect by email, excluding your own address. Without a match, you can still use
+                <strong> Partnership: Company Name</strong> with the exact HQ company name.
               </p>
             </section>
             <section className="space-y-2 rounded-xl bg-muted/50 p-4">
@@ -156,14 +226,17 @@ export default async function CalendarSync() {
           </p>
           <details className="rounded-xl border bg-card p-4">
             <summary className="cursor-pointer text-sm font-medium">
-              Prospect directory · {active?.length}
+              Prospect directory · {active?.length} active · {emails.size} unique emails
             </summary>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Open a prospect and add a missing contact email in Tracking.
+            </p>
             <ul className="mt-3 divide-y text-xs">
               {active?.map((row) => (
                 <li key={row.id} className="flex flex-wrap justify-between gap-1 break-words py-2">
-                  <span>
-                    {row.company} · {row.name} {row.email}
-                  </span>
+                  <Link href={"/partnerships#prospect-" + row.id} className="hover:underline">
+                    {row.company} · {row.name} {row.email || "· Add email in Tracking"}
+                  </Link>
                   <span className="text-muted-foreground">
                     {row.id} · revision {row.revision}
                   </span>

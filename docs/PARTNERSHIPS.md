@@ -127,19 +127,37 @@ a lead stage, reminder, follow-up date or note.
 
 ### Primary Google Calendar
 
-The hourly calendar workflow uses the connected Google Calendar account and
-the owner-only /partnerships/sync page. It runs separately from the inbox
-workflow, which retains responsibility for confirmed invitations. Both use
-the same reservation before writing. The web application does not store
-Google credentials. Apply the Google meeting index migration for the unique
-active event constraint. The private outreach payload stores the event ID,
-Google link, previous IDs, last matching time and any in-flight reservation.
-The normal editor and bulk edits preserve this state. Imports cannot set it.
+A private Google Apps Script checks the primary calendar on event changes.
+Saving an HQ meeting or adding a missing email sends a signed wake request
+after the save. The script also checks every 10 minutes. The hourly
+Partnerships workflow is the fallback when the live connection is unavailable.
+The inbox workflow still owns confirmed invitations. It can pass the agreed
+Eastern meeting as `schedule` together with `reserve` in the owner form to
+reserve an invitation before any private event can be generated.
 
-- Use a single timed event titled `Partnership: Company Name` on the primary
-  calendar, with the exact company in the directory. Other invitations need
-  corroboration by a verified contact and company or known meeting time.
-  A linked event can change its title. Check by ID even if it moves.
+For setup, apply both calendar migrations and install the files in `google/`
+in a standalone Apps Script project belonging to the HQ owner. Under
+/partnerships/sync → Connection setup, copy the pairing key directly to the
+script property `HQ_KEY`. Never store it in source or logs. Authorize and run
+`install` once. Deploy the signed POST receiver as a web app running under
+the deploying owner. It accepts only authenticated wake requests, takes no
+calendar instructions from the caller and returns no data. Save the /exec
+URL in HQ. HQ verifies a signed round trip before enabling that endpoint.
+Disconnect in HQ to invalidate the pairing. Remove the two Apps Script
+triggers and retire the deployment when decommissioning.
+
+The owner dashboard and calendar worker use the same revision-checked
+outreach records. A partial unique index protects event IDs. The private
+record stores the last matched time, event URL and ID, previous IDs and any
+pending reservation. Normal edits preserve the link and imports cannot set it.
+HQ does not store Google tokens. The directory is restricted to scheduling
+fields. Unrelated attendees and event descriptions stay in Google.
+
+- Any title works when a non-owner organizer or guest has the exact
+  contact email of a single prospect. Matching ignores case and surrounding
+  spaces. It does not infer aliases. Add missing email addresses in Tracking.
+  With no email match the optional owner title `Partnership: Company Name`
+  still works. Linked events follow their existing ID.
 - A new HQ meeting defaults to 20 minutes and creates a private event without
   guests. A reschedule of an existing hosted meeting changes only its times
   and notifies existing guests. Never add guests during ordinary sync.
