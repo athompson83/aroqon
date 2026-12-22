@@ -36,7 +36,7 @@ export default async function Partner({ params }: { params: Promise<{ site: stri
             {site.detail}. Reach clinicians and students through an educational campaign built
             around a real learning objective.
           </p>
-          <div className="my-8 flex flex-wrap gap-8 border-y border-white/20 py-5">
+          <div className="mt-8 mb-4 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-white/20 py-5 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
             {[
               ["3.6M", "Lifetime YouTube views"],
               ["56,223", "Facebook followers"],
@@ -47,17 +47,37 @@ export default async function Partner({ params }: { params: Promise<{ site: stri
                 <p className="mt-1 text-xs">{l}</p>
               </div>
             ))}
+            <div>
+              <strong className="text-2xl text-teal-200">13,230</strong>
+              <p className="mt-1 text-xs">
+                LinkedIn followers
+                <a
+                  href="https://www.linkedin.com/in/adam-thompson-0b08a126/"
+                  className="mt-1 block w-fit font-medium text-teal-200 underline underline-offset-4 hover:text-white"
+                >
+                  Adam Thompson
+                </a>
+              </p>
+            </div>
           </div>
           <p className="mb-5 text-xs text-slate-300">
             The Resuscitationist network · December 2026
           </p>
-          <a
-            href={kit}
-            download
-            className="inline-block rounded-full bg-teal-200 px-5 py-3 font-semibold text-slate-950"
-          >
-            Download press kit ↓
-          </a>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a
+              href={kit}
+              download
+              className="inline-block rounded-full bg-teal-200 px-5 py-3 font-semibold text-slate-950 hover:bg-teal-100"
+            >
+              Download press kit ↓
+            </a>
+            <a
+              href="https://www.linkedin.com/company/the-resuscitationist/"
+              className="py-2 text-sm text-teal-200 underline underline-offset-4 hover:text-white"
+            >
+              The Resuscitationist on LinkedIn
+            </a>
+          </div>
         </section>
         <div className="grid min-h-72 rounded-3xl bg-white text-slate-900 shadow-xl">
           {signature ? (
