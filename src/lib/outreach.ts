@@ -43,6 +43,8 @@ export const stage = z.enum([
   "contacted",
   "proposal",
   "replied",
+  "meeting",
+  "negotiating",
   "paused",
   "declined",
   "booked",
@@ -54,6 +56,7 @@ export const stage = z.enum([
 const planning = {
   review: z.iso.date().nullable().optional(),
   nextStep: z.string().trim().max(600).optional(),
+  brief: z.string().trim().max(6500).optional(),
 };
 export const finished = (value: z.infer<typeof stage>) =>
   ["declined", "closed", "opted_out"].includes(value);
@@ -142,6 +145,7 @@ export function transition(
     p.note = change.note;
     if (change.review !== undefined) p.review = change.review;
     if (change.nextStep !== undefined) p.nextStep = change.nextStep;
+    if (change.brief !== undefined) p.brief = change.brief;
     p.due = ["contacted", "proposal"].includes(p.stage) ? change.due : null;
     if (p.due && (!eligible(p) || row.stage === "sending")) return null;
   } else {
@@ -165,6 +169,8 @@ export function transition(
     } else {
       p.due = null;
       if (e.kind === "opt_out" || row.stage === "opted_out") p.stage = "opted_out";
+      else if (["meeting", "negotiating"].includes(row.stage) && ["ack", "reply"].includes(e.kind))
+        p.stage = row.stage;
       else if (!["booked", "declined"].includes(row.stage))
         p.stage = e.kind === "reply" || e.kind === "ack" ? "replied" : "paused";
     }

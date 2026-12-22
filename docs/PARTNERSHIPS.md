@@ -71,8 +71,8 @@ two agents from reserving the same record.
 
 ### Working a lead
 
-The private Partnerships page opens in Board view. Choose a card to update its
-stage, next step, private notes and personal reminder. List view uses the same
+The private Partnerships page opens in Table view. Choose a card to update its
+stage, next step, private notes and personal reminder. Kanban view uses the same
 records. A link ending in `#prospect-<id>` opens that lead for the owner.
 Use Personal reminders or Due for review to see what needs attention in
 Eastern time. Clear the reminder when the task is complete or move it to a
@@ -83,3 +83,16 @@ record. A personal reminder is independent of `due`, the automated follow-up
 date. It never reserves or sends a message. Recording a reply stops automatic
 outreach and keeps any personal reminder for review. The automation must
 only use the automatic follow-up field and the normal eligibility checks.
+
+### Table and meeting briefs
+
+The table opens first. Group by stage, next date or channel, sort within
+groups, and select the company to drill into Brief, Conversation and Tracking.
+Status saves on selection. Change a personal date and leave the field to save.
+Use the Tracking tab for full edits. Meeting set records a confirmed discussion.
+Booked is for an agreed sponsorship. Both leave automatic follow-ups off.
+
+Use Edit meeting brief under Tracking to record sourced preparation in the
+owner-only record. Start section headings with `## ` and place individual HTTPS
+links on separate lines. Confirm business identity, record the research date
+and distinguish public claims, messages and proposed next steps.

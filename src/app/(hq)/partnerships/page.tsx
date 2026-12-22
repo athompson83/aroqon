@@ -53,14 +53,14 @@ export default async function PartnershipsPage({
 
   return (
     <section className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-[#092332] p-7 text-white sm:p-9">
+      <header className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-[#092332] px-5 py-5 text-white sm:px-7">
         <div>
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[.16em] text-teal-200">
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-[.16em] text-teal-200">
             Aroqon / Owner inbox
           </p>
-          <h1 className="text-4xl font-semibold tracking-tight">Partnerships</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Partnerships</h1>
           <p className="mt-2 text-sm text-slate-300">
-            Review proposals and track conversations across all three sites.
+            Manage sponsor conversations, meeting briefs and follow-ups.
           </p>
         </div>
         <a
@@ -72,6 +72,16 @@ export default async function PartnershipsPage({
           Export press kit
         </a>
       </header>
+      {outreach ? (
+        <>
+          <Outreach rows={outreach} />
+          <ImportProspects />
+        </>
+      ) : (
+        <p role="alert">
+          Outreach is unavailable. Hold follow-ups until the tracker is back online.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">
         {sites.map((site) => (
           <a
@@ -89,16 +99,6 @@ export default async function PartnershipsPage({
           </a>
         ))}
       </div>
-      {outreach ? (
-        <>
-          <Outreach rows={outreach} />
-          <ImportProspects />
-        </>
-      ) : (
-        <p role="alert">
-          Outreach is unavailable. Hold follow-ups until the tracker is back online.
-        </p>
-      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Website inquiries</h2>
         <span className="text-xs text-muted-foreground">Page {page} · Counts for this page</span>
