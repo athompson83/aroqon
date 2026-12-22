@@ -1,9 +1,19 @@
 "use client";
 import { useState, useTransition } from "react";
-import { canReserve, easternDay, followups, limit, target, type Prospect } from "@/lib/outreach";
+import {
+  canReserve,
+  easternDay,
+  eligible,
+  finished,
+  followups,
+  limit,
+  target,
+  type Prospect,
+} from "@/lib/outreach";
 import { outreachAction } from "./outreach-actions";
 
-const field = "rounded-lg border bg-background px-3 py-2 text-sm w-full";
+const field =
+  "mt-1.5 block min-h-10 min-w-0 w-full max-w-full rounded-lg border bg-background px-3 py-2 text-sm";
 const button =
   "rounded-lg border bg-background hover:bg-muted px-3 py-2 text-sm font-medium disabled:opacity-50";
 function useSave() {
@@ -102,63 +112,12 @@ export function OutreachControls({ row }: { row: Prospect }) {
           pause for review if delivery is uncertain.
         </p>
       )}
-      <form
-        key={row.revision}
-        className="grid gap-3 sm:grid-cols-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          save(
-            {
-              ...rev,
-              mode: "edit",
-              stage: f.get("stage"),
-              due: f.get("due") || null,
-              note: f.get("note"),
-            },
-            () => "Tracking updated.",
-          );
-        }}
-      >
-        <label>
-          Stage
-          <select name="stage" className={field} defaultValue={active ? "paused" : row.stage}>
-            {row.stage !== "opted_out" && (
-              <>
-                <option value="contacted">Contacted</option>
-                <option value="proposal">Proposal</option>
-                <option value="replied">Replied</option>
-                <option value="paused">Paused</option>
-                <option value="booked">Booked</option>
-                <option value="declined">Declined</option>
-                <option value="closed">Closed</option>
-              </>
-            )}
-            <option value="opted_out">Opted out (permanent)</option>
-          </select>
-        </label>
-        <label>
-          Follow-up date · Eastern
-          <input type="date" name="due" className={field} defaultValue={row.due ?? ""} />
-        </label>
-        <label className="sm:col-span-2">
-          Private notes
-          <textarea
-            className={field}
-            rows={2}
-            maxLength={4000}
-            name="note"
-            defaultValue={row.note}
-          />
-        </label>
-        <p className="text-xs text-muted-foreground sm:col-span-2">
-          Only Contacted and Proposal can have a follow-up date. Clear the date or choose Paused to
-          stop outreach.
+      <TrackingForm key={row.revision} row={row} save={save} busy={busy} />
+      {status && (
+        <p role="status" className="font-medium">
+          {status}
         </p>
-        <button className={button + " justify-self-start"} disabled={busy}>
-          Save tracking
-        </button>
-      </form>
+      )}
       <details>
         <summary className="cursor-pointer font-medium text-teal-700 dark:text-teal-200">
           Log a message
@@ -233,9 +192,121 @@ export function OutreachControls({ row }: { row: Prospect }) {
       <p className="text-xs text-muted-foreground">
         Saving here does not send a message. A reply or delivery failure stops scheduled follow-ups.
       </p>
-      <p role="status" className="font-medium">
-        {status}
-      </p>
     </div>
+  );
+}
+
+function TrackingForm({
+  row,
+  save,
+  busy,
+}: {
+  row: Prospect;
+  save: ReturnType<typeof useSave>["save"];
+  busy: boolean;
+}) {
+  const active = row.stage === "sending";
+  const rev = { id: row.id, revision: row.revision };
+  const [stage, setStage] = useState<Prospect["stage"]>(active ? "paused" : row.stage);
+  const automatic = !active && eligible(row) && (stage === "contacted" || stage === "proposal");
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        save(
+          {
+            ...rev,
+            mode: "edit",
+            stage: f.get("stage"),
+            due: automatic ? f.get("due") || null : null,
+            review: finished(stage) ? null : f.get("review") || null,
+            nextStep: f.get("nextStep"),
+            note: f.get("note"),
+          },
+          () => "Tracking updated.",
+        );
+      }}
+    >
+      <label>
+        Stage
+        <select
+          name="stage"
+          className={field}
+          value={stage}
+          onChange={(e) => setStage(e.target.value as Prospect["stage"])}
+        >
+          {row.stage !== "opted_out" && (
+            <>
+              <option value="contacted">Contacted</option>
+              <option value="proposal">Proposal</option>
+              <option value="replied">Replied</option>
+              <option value="paused">Paused</option>
+              <option value="booked">Booked</option>
+              <option value="declined">Declined</option>
+              <option value="closed">Closed</option>
+            </>
+          )}
+          <option value="opted_out">Opted out (permanent)</option>
+        </select>
+      </label>
+      <label className="min-w-0">
+        Personal reminder · Eastern
+        <input
+          type="date"
+          name="review"
+          className={field}
+          disabled={finished(stage)}
+          defaultValue={row.review ?? ""}
+        />
+      </label>
+      {stage === "opted_out" && row.stage !== "opted_out" && (
+        <label className="flex items-center gap-2 sm:col-span-2">
+          <input required type="checkbox" /> Confirm permanent opt-out
+        </label>
+      )}
+      <label className="sm:col-span-2">
+        Next step
+        <textarea
+          name="nextStep"
+          className={field}
+          rows={2}
+          maxLength={600}
+          placeholder="What needs to happen next?"
+          defaultValue={row.nextStep ?? ""}
+        />
+      </label>
+      <p className="text-xs text-muted-foreground sm:col-span-2">
+        {finished(stage)
+          ? "Saving this stage clears the personal reminder and automatic follow-up."
+          : "Personal reminders appear on your board. They never send a message."}
+      </p>
+      {automatic ? (
+        <label className="min-w-0 sm:col-span-2">
+          Automatic follow-up · Eastern
+          <input type="date" name="due" className={field} defaultValue={row.due ?? ""} />
+          <span className="mt-1 block text-xs text-muted-foreground">
+            Leave blank to keep automatic outreach off.
+          </span>
+        </label>
+      ) : (
+        <p className="text-xs font-medium text-teal-800 dark:text-teal-200 sm:col-span-2">
+          {row.due
+            ? "Saving this stage will stop automatic follow-ups."
+            : "Automatic follow-ups are off."}
+        </p>
+      )}
+      <label className="sm:col-span-2">
+        Private notes
+        <textarea className={field} rows={2} maxLength={4000} name="note" defaultValue={row.note} />
+      </label>
+      <button
+        className="min-h-10 justify-self-start rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
+        disabled={busy}
+      >
+        Save tracking
+      </button>
+    </form>
   );
 }
