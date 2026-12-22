@@ -144,7 +144,7 @@ export function MeetingBrief({ row }: { row: Prospect }) {
               </a>
             )}
           </header>
-          <blockquote className="max-h-44 overflow-y-auto border-l-2 border-teal-500 pl-3 leading-relaxed whitespace-pre-wrap">
+          <blockquote className="border-l-2 border-teal-500 pl-3 leading-relaxed whitespace-pre-wrap">
             {event.body}
           </blockquote>
         </section>
