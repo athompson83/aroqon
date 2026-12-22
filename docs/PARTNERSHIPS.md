@@ -110,3 +110,18 @@ schedules before applying. The editor never starts outreach. Moving away
 from Contacted or Proposal cancels automatic follow-ups. Closing or declining
 a prospect clears personal reminders. Each save checks the original revision
 independently. Review any skipped or unconfirmed companies before retrying.
+
+### Calendar
+
+Use `/partnerships#calendar` to open the monthly schedule. All dates use Eastern
+time. The counts above the month include all dates for the current filters.
+Select a type to jump to its next date, or select a day to see the agenda.
+Open a prospect from the agenda to review its brief, conversation or tracking.
+
+Use Schedule a prospect to fill in a date for an active lead. Confirm the
+details with Save tracking. Each prospect can hold a personal reminder, a
+meeting with an optional end time, and the existing automatic follow-up.
+Changing a meeting or reminder alone leaves outreach eligibility and the
+automatic follow-up date unchanged. HQ does not send a calendar invitation
+or sync external calendars. Meeting dates must be entered explicitly and
+are never inferred from the lead stage or text in the notes.

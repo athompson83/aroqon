@@ -10,6 +10,7 @@ import {
   FileText,
   X,
   CalendarClock,
+  CalendarDays,
   Paperclip,
   Search,
 } from "lucide-react";
@@ -18,6 +19,8 @@ import { MeetingBrief } from "./meeting-brief";
 import { PipelineTable } from "./pipeline-table";
 import type { Prospect } from "@/lib/outreach";
 import { cn } from "@/lib/utils";
+import { OutreachCalendar } from "./outreach-calendar";
+import { meetingTime, type ScheduleDraft } from "@/lib/outreach-calendar";
 import { OutreachControls } from "./outreach-controls";
 
 type Entry = Prospect["events"][number];
@@ -125,6 +128,14 @@ function Dates({ row, today }: LeadProps) {
   const due = nextDate(row);
   return (
     <span className="block space-y-1 text-xs text-muted-foreground">
+      {row.meeting && row.stage !== "opted_out" && (
+        <time
+          dateTime={row.meeting.date + "T" + row.meeting.start}
+          className="block font-semibold text-violet-800 dark:text-violet-200"
+        >
+          Meeting · {calendar.format(new Date(row.meeting.date))} · {meetingTime(row.meeting)} ET
+        </time>
+      )}
       {row.review && (
         <time
           dateTime={row.review}
@@ -150,7 +161,7 @@ function Dates({ row, today }: LeadProps) {
         </time>
       ) : (
         <span className="block">
-          {row.review ? "Automatic follow-up off" : "No follow-up scheduled"}
+          {row.review || row.meeting ? "Automatic follow-up off" : "No follow-up scheduled"}
         </span>
       )}
     </span>
@@ -181,8 +192,13 @@ function Stage({ row }: { row: Prospect }) {
   );
 }
 
-function LeadDialog({ row, today, onClose }: LeadProps & { onClose: () => void }) {
-  const [view, setView] = useState(row.brief?.trim() ? "brief" : "tracking");
+function LeadDialog({
+  row,
+  today,
+  onClose,
+  draft,
+}: LeadProps & { onClose: () => void; draft?: ScheduleDraft }) {
+  const [view, setView] = useState(!draft && row.brief?.trim() ? "brief" : "tracking");
   const tabStyle =
     "min-h-11 rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-teal-600 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:px-4 sm:text-sm";
   const panelStyle = "min-h-0 p-4 sm:p-6 focus-visible:outline-2 focus-visible:-outline-offset-2";
@@ -195,9 +211,12 @@ function LeadDialog({ row, today, onClose }: LeadProps & { onClose: () => void }
   function dismiss() {
     dialog.current?.close();
     onClose();
-    (
-      document.getElementById(`prospect-${row.id}`) ?? document.getElementById("outreach-search")
-    )?.focus({ preventScroll: true });
+    // A lead may appear several times in the agenda. Keep the native dialog's return focus.
+    if (document.activeElement === document.body) {
+      (
+        document.getElementById(`prospect-${row.id}`) ?? document.getElementById("outreach-search")
+      )?.focus({ preventScroll: true });
+    }
   }
   return (
     <dialog
@@ -273,7 +292,7 @@ function LeadDialog({ row, today, onClose }: LeadProps & { onClose: () => void }
           hidden={view !== "tracking"}
           className={panelStyle}
         >
-          <OutreachControls row={row} />
+          <OutreachControls row={row} draft={draft} />
         </Tabs.Content>
       </Tabs.Root>
     </dialog>
@@ -383,18 +402,40 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState("");
   const [channel, setChannel] = useState("");
-  const [board, setBoard] = useState(false);
+  const [view, setView] = useState<"table" | "kanban" | "calendar">("table");
+  const [draft, setDraft] = useState<ScheduleDraft>();
+  const isCalendar = view === "calendar";
   const [selected, setSelected] = useState("");
   const lead = rows.find((row) => row.id === selected);
   useEffect(() => {
-    const readHash = () =>
-      setSelected(/^#prospect-([a-z0-9-]+)$/.exec(window.location.hash)?.[1] ?? "");
+    const readHash = () => {
+      const hash = window.location.hash;
+      if (hash === "#calendar") {
+        setView("calendar");
+        document.getElementById("outreach")?.scrollIntoView({ block: "start" });
+      } else if (hash === "#outreach") setView("table");
+      setDraft(undefined);
+      setSelected(/^#prospect-([a-z0-9-]+)$/.exec(hash)?.[1] ?? "");
+    };
     readHash();
     window.addEventListener("hashchange", readHash);
     return () => window.removeEventListener("hashchange", readHash);
   }, []);
-  function selectLead(id: string) {
-    window.history.replaceState(window.history.state, "", id ? `#prospect-${id}` : "#outreach");
+  function changeView(next: typeof view) {
+    setView(next);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      next === "calendar" ? "#calendar" : "#outreach",
+    );
+  }
+  function selectLead(id: string, plan?: ScheduleDraft) {
+    setDraft(plan);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      id ? `#prospect-${id}` : isCalendar ? "#calendar" : "#outreach",
+    );
     setSelected(id);
   }
 
@@ -435,7 +476,7 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
     );
   });
   const toggle =
-    "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm";
+    "flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs sm:px-3 sm:text-sm font-medium text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm";
   const field = "h-10 min-w-0 rounded-lg border bg-card px-3 text-sm";
   return (
     <section id="outreach" aria-labelledby="outreach-title" className="scroll-mt-24 space-y-4">
@@ -451,27 +492,35 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
         <div
           role="group"
           aria-label="Outreach view"
-          className="flex rounded-lg border bg-muted p-1"
+          className="flex max-w-full flex-wrap rounded-lg border bg-muted p-1"
         >
           <button
             type="button"
             className={toggle}
-            aria-pressed={!board}
-            onClick={() => setBoard(false)}
+            aria-pressed={view === "table"}
+            onClick={() => changeView("table")}
           >
             <Table2 aria-hidden size={16} /> Table
           </button>
           <button
             type="button"
             className={toggle}
-            aria-pressed={board}
-            onClick={() => setBoard(true)}
+            aria-pressed={view === "kanban"}
+            onClick={() => changeView("kanban")}
           >
             <Columns3 aria-hidden size={16} /> Kanban
           </button>
+          <button
+            type="button"
+            className={toggle}
+            aria-pressed={isCalendar}
+            onClick={() => changeView("calendar")}
+          >
+            <CalendarDays aria-hidden size={16} /> Calendar
+          </button>
         </div>
       </header>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div hidden={isCalendar} className="grid gap-2 sm:grid-cols-2">
         <button
           type="button"
           aria-pressed={stage === (due ? "due" : "reviews")}
@@ -579,7 +628,11 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
             Clear filters
           </button>
         ) : (
-          <span>Open a prospect for the meeting brief, conversation and tracking.</span>
+          <span>
+            {isCalendar
+              ? "All dates and times are Eastern."
+              : "Open a prospect for the meeting brief, conversation and tracking."}
+          </span>
         )}
       </div>
       {!visible.length && (
@@ -587,14 +640,37 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
           {rows.length ? "No prospects match these filters." : "No outreach recorded yet."}
         </p>
       )}
-      {board ? (
+      {isCalendar ? (
+        <OutreachCalendar
+          scope={JSON.stringify([stage, channel, match])}
+          rows={visible}
+          today={today}
+          onOpen={selectLead}
+          filtered={filtered}
+          only={
+            stage === "scheduled"
+              ? "automatic"
+              : stage === "reviews" || stage === "due"
+                ? "review"
+                : undefined
+          }
+        />
+      ) : view === "kanban" ? (
         visible.length > 0 && (
           <Board rows={visible} today={today} filtered={filtered} onOpen={selectLead} />
         )
       ) : (
         <PipelineTable rows={visible} today={today} onOpen={selectLead} />
       )}
-      {lead && <LeadDialog key={lead.id} row={lead} today={today} onClose={() => selectLead("")} />}
+      {lead && (
+        <LeadDialog
+          key={lead.id}
+          row={lead}
+          today={today}
+          draft={draft?.revision === lead.revision ? draft : undefined}
+          onClose={() => selectLead("")}
+        />
+      )}
     </section>
   );
 }
