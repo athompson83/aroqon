@@ -112,3 +112,17 @@ it("withholds authorization after a rejected or uncertain write and never retrie
   expect(writeOutreach).toHaveBeenCalledTimes(2);
   expect(revalidatePath).not.toHaveBeenCalled();
 });
+
+it("reserves a confirmed invitation and saves its meeting in one write before any live wake", async () => {
+  vi.mocked(readOutreach).mockResolvedValueOnce([{ ...row, meeting: null }]);
+  vi.mocked(writeOutreach).mockResolvedValueOnce(1);
+  expect(await syncMeeting({ ...request, schedule: row.meeting })).toMatchObject({
+    ok: true,
+    data: expect.stringContaining("Reserved CREATE"),
+  });
+  expect(writeOutreach).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(writeOutreach).mock.calls[0][0][0]).toMatchObject({
+    meeting: row.meeting,
+    google: { pending: { target: baseline } },
+  });
+});

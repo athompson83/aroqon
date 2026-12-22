@@ -54,7 +54,7 @@ export const stage = z.enum([
 ]);
 // Store local Eastern dates and HH:mm times without a browser timezone conversion.
 const clock = z.iso.time({ precision: -1 });
-const meeting = z
+export const meeting = z
   .strictObject({ date: z.iso.date(), start: clock, end: clock.optional() })
   .refine(({ start, end }) => end === undefined || end > start);
 
@@ -181,6 +181,7 @@ export const edit = z.discriminatedUnion("mode", [
     ...meta,
     mode: z.literal("edit"),
     ...planning,
+    email: z.string().trim().pipe(z.email().max(254)).optional(),
     stage: stage.exclude(["sending"]),
     note: z.string().max(4000),
     due: z.iso.date().nullable(),
@@ -200,6 +201,10 @@ export function transition(
     p.due = null;
   } else if (change.mode === "edit") {
     if (row.stage === "opted_out" && change.stage !== "opted_out") return null;
+    if (change.email !== undefined) {
+      if (row.email || !editableStage(row.stage) || change.stage === "opted_out") return null;
+      p.email = change.email;
+    }
     p.stage = change.stage;
     p.note = change.note;
     if (change.meeting !== undefined) p.meeting = change.meeting;

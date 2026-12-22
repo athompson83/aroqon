@@ -5,6 +5,7 @@ import { easternMeeting, googleSlot } from "./meeting-time";
 type Slot = NonNullable<ReturnType<typeof googleSlot>>;
 type Link = NonNullable<Prospect["google"]>;
 const instant = z.iso.datetime({ offset: true });
+const address = z.string().trim().pipe(z.email().max(254));
 // Accept only the small, verified subset needed from the primary calendar.
 // Titles and participant addresses are for matching and are never persisted.
 const observation = z.strictObject({
@@ -17,7 +18,8 @@ const observation = z.strictObject({
   owned: z.boolean(),
   url: calendarUrl.optional(),
   summary: z.string().max(500).optional(),
-  contact: z.email().max(254).optional(),
+  contact: address.optional(),
+  participants: z.array(address).max(200).optional(),
   key: z.uuid().optional(),
 });
 type Event = z.infer<typeof observation>;
@@ -49,22 +51,28 @@ export function syncState(row: Prospect) {
 }
 
 const normalized = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
-function identifies(row: Prospect, event: Event, rows: Prospect[], local: Slot | null) {
+const mailbox = (s: string) => s.trim().toLowerCase();
+
+// The caller supplies non-self organizer and attendee emails only. Include
+// inactive prospects in ambiguity checks. Never infer aliases from dots or tags.
+export function matchedLeadIds(rows: Prospect[], addresses: string[]): string[] {
+  const emails = new Set(addresses.map(mailbox).filter(Boolean));
+  return rows.filter((r) => emails.has(mailbox(r.email))).map((r) => r.id);
+}
+
+function identifiesByTitle(row: Prospect, event: Event, rows: Prospect[], local: Slot | null) {
   const title = normalized(event.summary ?? "");
   const company = normalized(row.company);
-  const contact = event.contact?.toLowerCase();
-  const email = !!contact && row.email.toLowerCase() === contact;
-  if (contact && !email) return false;
   const tag = /^partnerships?\s*:\s*(.+)$/.exec(title);
   if (tag && tag[1] !== company) return false;
   const matches = rows.filter((r) => normalized(r.company) === (tag?.[1] ?? company));
   if (matches.length !== 1 || matches[0].id !== row.id) return false;
   if (tag && event.owned) return true;
-  // An exact contact or company & existing start can adopt a pre-existing invite.
+  // A company and existing start can still adopt a pre-existing invite.
   const named =
     title === company || title.startsWith(company + " ") || title.endsWith(" " + company);
   const scheduled = !!local && Date.parse(event.start) === Date.parse(local.start);
-  return (named && scheduled) || (email && (named || !!tag || scheduled));
+  return named && scheduled;
 }
 
 function reserve(
@@ -170,17 +178,27 @@ export function reconcile(rows: Prospect[], request: Request, now: Date, key: st
   const remote = meeting && googleSlot(meeting);
   if (!meeting || !remote || (!pending && Date.parse(remote.end) <= now.getTime()))
     return hold("Check the event date and Eastern time.");
+  const participants = event.participants ?? [];
+  const matches = matchedLeadIds(
+    rows,
+    event.contact ? [...participants, event.contact] : participants,
+  );
+  if (
+    (event.contact && mailbox(event.contact) !== mailbox(row.email)) ||
+    matches.length > 1 ||
+    (matches.length === 1 && matches[0] !== row.id)
+  )
+    return hold("Check the meeting participants. Another prospect matches this event.");
+  const emailMatch = matches.length === 1;
   if (pending) {
     if (
       !same(pending.target, remote) ||
       !same(target, remote) ||
-      (event.key
-        ? event.key !== pending.key
-        : !(event.contact && identifies(row, event, rows, target)))
+      (event.key ? event.key !== pending.key : !emailMatch)
     ) {
       return hold("Verify the reserved event and its exact time.");
     }
-  } else if (!identifies(row, event, rows, target)) {
+  } else if (!emailMatch && !identifiesByTitle(row, event, rows, target)) {
     return hold("Check the company name, verified participant and meeting time.");
   }
   if (
