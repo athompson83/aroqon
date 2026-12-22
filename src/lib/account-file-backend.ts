@@ -1,18 +1,25 @@
 import "server-only";
 import { BlobNotFoundError, BlobPreconditionFailedError, get, head, list, put } from "@vercel/blob";
 import { z } from "zod";
-import { fileChange, fileLocation, type AccountFile, type fileChanges } from "./account-files";
+import {
+  fileChange,
+  fileLocation,
+  folderEntry,
+  type AccountFile,
+  type organizationRequest,
+} from "./account-files";
 import { draftIndex } from "./compose-backend";
 import { readOutreach, readPartnerships } from "./hq";
 import { prefix } from "./lead-file-schema";
 
-// Only aliases live here. File IDs always point to the original private
-// object or mail attachment, even when the owner changes every label.
+// Only aliases and explicitly created folders live here. File IDs always
+// point to the original private object or mail attachment.
 const indexKey = "file-organization/index.json";
 const savedIndex = z.strictObject({
   overrides: z
     .array(fileChange)
     .refine((rows) => new Set(rows.map((r) => r.id)).size === rows.length),
+  folders: z.array(folderEntry).default([]),
 });
 export class FileConflict extends Error {}
 
@@ -23,7 +30,7 @@ async function readIndex() {
     if (err instanceof BlobNotFoundError) return null;
     throw err;
   });
-  if (!current) return { overrides: [], revision: "new" };
+  if (!current) return { overrides: [], folders: [], revision: "new" };
   if (!current.etag) throw new Error("Missing index version");
   const result = await get(indexKey, { access: "private", useCache: false });
   if (!result?.stream) throw new FileConflict();
@@ -31,14 +38,23 @@ async function readIndex() {
   return { ...index, revision: current.etag };
 }
 
-export async function saveFileChanges({ changes, revision }: z.infer<typeof fileChanges>) {
+export async function saveFileChanges(input: z.infer<typeof organizationRequest>) {
+  const { revision } = input;
   const current = await readIndex();
+  // A retry after a lost response can acknowledge a folder that already
+  // exists. Every change to stored metadata still requires a matching ETag.
+  if (
+    "create" in input &&
+    current.folders.some((f) => f.account === input.create.account && f.path === input.create.path)
+  )
+    return current;
   if (revision !== current.revision) throw new FileConflict();
   const labels = new Map(current.overrides.map((row) => [row.id, row]));
-  for (const change of changes) labels.set(change.id, change);
+  if ("changes" in input) for (const change of input.changes) labels.set(change.id, change);
   const overrides = Array.from(labels.values());
+  const folders = "create" in input ? [...current.folders, input.create] : current.folders;
   try {
-    const saved = await put(indexKey, JSON.stringify({ overrides }), {
+    const saved = await put(indexKey, JSON.stringify({ overrides, folders }), {
       access: "private",
       addRandomSuffix: false,
       contentType: "application/json",
@@ -47,7 +63,7 @@ export async function saveFileChanges({ changes, revision }: z.infer<typeof file
         : { allowOverwrite: true, ifMatch: current.revision }),
     });
     if (!saved.etag) throw new Error("Missing index version");
-    return { overrides, revision: saved.etag };
+    return { overrides, folders, revision: saved.etag };
   } catch (err) {
     if (err instanceof BlobPreconditionFailedError) throw new FileConflict();
     // Concurrent first creates may yield an ordinary "already exists" error.

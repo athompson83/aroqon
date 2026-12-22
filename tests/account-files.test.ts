@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { BlobNotFoundError, BlobPreconditionFailedError } from "@vercel/blob";
 import { GET, POST } from "@/app/api/account-files/route";
-import { catalog } from "@/lib/account-files";
+import { catalog, fileChange, folderPath } from "@/lib/account-files";
 
 const mock = vi.hoisted(() => ({
   owner: vi.fn(),
@@ -204,17 +204,21 @@ it("keeps valid files visible with warnings if a listing or context lookup fails
 });
 
 it("creates a private index without overwriting and merges labels using the HEAD version", async () => {
-  expect(await (await submit()).json()).toEqual({ revision: "v2", overrides: [change] });
+  expect(await (await submit()).json()).toEqual({
+    revision: "v2",
+    overrides: [change],
+    folders: [],
+  });
   expect(mock.put).toHaveBeenCalledExactlyOnceWith(
     index,
     expect.any(String),
     expect.objectContaining({ access: "private", allowOverwrite: false, addRandomSuffix: false }),
   );
-  expect(JSON.parse(mock.put.mock.calls[0][1])).toEqual({ overrides: [change] });
+  expect(JSON.parse(mock.put.mock.calls[0][1])).toEqual({ overrides: [change], folders: [] });
   existing();
   const mail = { ...change, id: "received:" + draft + ":" + inquiry };
   const response = await submit({ revision: "v1", changes: [mail] });
-  expect(await response.json()).toEqual({ revision: "v2", overrides: [change, mail] });
+  expect(await response.json()).toEqual({ revision: "v2", overrides: [change, mail], folders: [] });
   expect(mock.head.mock.invocationCallOrder[1]).toBeLessThan(mock.get.mock.invocationCallOrder[0]);
   expect(mock.get).toHaveBeenCalledWith(index, { access: "private", useCache: false });
   expect(mock.put).toHaveBeenLastCalledWith(
@@ -222,7 +226,7 @@ it("creates a private index without overwriting and merges labels using the HEAD
     expect.any(String),
     expect.objectContaining({ access: "private", ifMatch: "v1", allowOverwrite: true }),
   );
-  expect(JSON.parse(mock.put.mock.calls[1][1])).toEqual({ overrides: [change, mail] });
+  expect(JSON.parse(mock.put.mock.calls[1][1])).toEqual({ overrides: [change, mail], folders: [] });
 });
 
 it("detects concurrent creation even when storage returns a generic already-exists error", async () => {
@@ -246,4 +250,115 @@ it("rejects stale revisions, simultaneous writes and corrupt metadata without re
   expect(response.status).toBe(503);
   expect(await response.text()).not.toContain("private-data");
   expect(mock.put).toHaveBeenCalledTimes(1);
+});
+
+it("creates private nested folders on an empty account without creating blob directories", async () => {
+  const create = { account, path: "Proposals/2019/Archive" };
+  const response = await submit({ revision: "new", create });
+  expect(await response.json()).toEqual({ revision: "v2", folders: [create], overrides: [] });
+  expect(mock.put).toHaveBeenCalledExactlyOnceWith(
+    index,
+    expect.any(String),
+    expect.objectContaining({ access: "private", allowOverwrite: false, addRandomSuffix: false }),
+  );
+  const stored = JSON.parse(mock.put.mock.calls[0][1]);
+  expect(stored).toEqual({ folders: [create], overrides: [] });
+  existing(stored);
+  expect(catalog.parse(await (await read()).json())).toMatchObject({
+    files: [],
+    overrides: [],
+    folders: [create],
+  });
+});
+
+it("preserves older file labels and other accounts' folders on both types of edits", async () => {
+  const create = { account, path: "Partnerships/Example/Proposals" };
+  existing({ overrides: [change] });
+  expect((await (await read()).json()).folders).toEqual([]);
+  const saved = await (await submit({ create, revision: "v1" })).json();
+  expect(saved).toEqual({ folders: [create], revision: "v2", overrides: [change] });
+  existing({ overrides: [change], folders: saved.folders });
+  const next = { ...create, account: promotions };
+  const folders = [create, next];
+  expect(await (await submit({ create: next, revision: "v1" })).json()).toEqual({
+    revision: "v2",
+    folders,
+    overrides: [change],
+  });
+  existing({ overrides: [change], folders });
+  const moved = { ...change, folder: "Partnerships/Example/Proposals" };
+  expect(await (await submit({ changes: [moved], revision: "v1" })).json()).toEqual({
+    folders,
+    revision: "v2",
+    overrides: [moved],
+  });
+  expect(JSON.parse(mock.put.mock.calls[2][1])).toEqual({ overrides: [moved], folders });
+  expect(mock.put.mock.calls.every(([, , options]) => options.ifMatch === "v1")).toBe(true);
+});
+
+it("makes duplicate creates idempotent without permitting stale additions", async () => {
+  const item = { account, path: "Partners/ABC" };
+  existing({ overrides: [change], folders: [item] });
+  for (const revision of ["v1", "new"]) {
+    const response = await submit({ revision, create: { account, path: "Partners / ABC" } });
+    expect(await response.json()).toEqual({ revision: "v1", folders: [item], overrides: [change] });
+  }
+  expect(
+    (await submit({ revision: "new", create: { ...item, path: "Partners/DEF" } })).status,
+  ).toBe(409);
+  expect(mock.put).not.toHaveBeenCalled();
+  mock.put.mockRejectedValueOnce(new BlobPreconditionFailedError());
+  expect((await submit({ revision: "v1", create: { ...item, path: "Partners/GHI" } })).status).toBe(
+    409,
+  );
+});
+
+it("enforces safe nested paths, limits, and mandatory nonempty accounts for standalone folders", async () => {
+  const maxPath = Array(8).fill("a".repeat(80)).join("/");
+  expect(folderPath.parse(maxPath)).toBe(maxPath);
+  expect(fileChange.parse({ ...change, folder: "", account: "" })).toMatchObject({
+    folder: "",
+    account: "",
+  });
+  for (const path of [
+    "/a",
+    "a/",
+    "a//b",
+    "a/ /b",
+    "a/./b",
+    "a/../b",
+    "..",
+    "a/ . ",
+    "./a",
+    "a\\b",
+    "a/\tb",
+    "a\n",
+    "a/\u0000b",
+    "a/\u202eb",
+    "a/\u2028b",
+    "a".repeat(81),
+    Array(9).fill("a").join("/"),
+  ]) {
+    expect(folderPath.safeParse(path).success).toBe(false);
+    expect(fileChange.safeParse({ ...change, folder: path }).success).toBe(false);
+  }
+  const item = { account, path: "Partners/ABC" };
+  for (const create of [
+    { ...item, account: "" },
+    { ...item, account: "user@notriseswfl.com" },
+    { ...item, path: "" },
+    { ...item, path: "a//b" },
+    { ...item, unknown: 42 },
+  ]) {
+    expect((await submit({ revision: "new", create })).status).toBe(400);
+  }
+  expect((await submit({ ...body, create: item })).status).toBe(400);
+  expect(
+    (await submit({ revision: "new", create: item }, { origin: "https://elsewhere.example" }))
+      .status,
+  ).toBe(403);
+  mock.owner.mockResolvedValueOnce(false);
+  expect((await submit({ revision: "new", create: item })).status).toBe(401);
+  expect(mock.head).not.toHaveBeenCalled();
+  expect(mock.put).not.toHaveBeenCalled();
 });

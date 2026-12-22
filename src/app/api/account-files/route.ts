@@ -1,5 +1,5 @@
 import { isOwner } from "@/lib/auth";
-import { fileChanges } from "@/lib/account-files";
+import { organizationRequest } from "@/lib/account-files";
 import { FileConflict, listAccountFiles, saveFileChanges } from "@/lib/account-file-backend";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ async function handle(req: Request) {
       return failure(413, "Too many changes.");
     const body = await req.text();
     if (Buffer.byteLength(body) > 512000) return failure(413, "Too many changes.");
-    const input = fileChanges.safeParse(await new Response(body).json().catch(() => null));
+    const input = organizationRequest.safeParse(await new Response(body).json().catch(() => null));
     if (!input.success) return failure(400, "Check the file names, folders and accounts.");
     return Response.json(await saveFileChanges(input.data), { headers });
   } catch (err) {

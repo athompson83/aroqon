@@ -26,8 +26,7 @@ export function mailLocation(id: string) {
 const owner = z
   .email()
   .max(254)
-  .refine((v) => v === v.toLowerCase() && !!projectFor([v]))
-  .or(z.literal(""));
+  .refine((v) => v === v.toLowerCase() && !!projectFor([v]));
 const fileId = z
   .string()
   .max(550)
@@ -39,20 +38,34 @@ const label = z
   .max(255)
   .regex(/^[^\p{Cc}\p{Cf}\\/]+$/u)
   .refine((s) => s !== "." && s !== "..");
+// Folder names are private display metadata. They never participate in blob
+// paths. Validate controls before trimming so a newline cannot disappear.
+export const folderPath = z
+  .string()
+  .max(8 * 80 + 7)
+  .regex(/^[^\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]+$/u)
+  .transform((path) => path.split("/"))
+  .pipe(z.array(label.max(80)).min(1).max(8))
+  .transform((parts) => parts.join("/"));
+export const folderEntry = z.strictObject({ account: owner, path: folderPath });
+export type FolderEntry = z.infer<typeof folderEntry>;
+const revision = z.string().min(1).max(200);
+export const createFolder = z.strictObject({ revision, create: folderEntry });
 export const fileChange = z.strictObject({
   id: fileId,
-  account: owner,
-  folder: label.max(80).or(z.literal("")),
+  account: owner.or(z.literal("")),
+  folder: folderPath.or(z.literal("")),
   name: label,
 });
 export const fileChanges = z.strictObject({
-  revision: z.string().min(1).max(200),
+  revision,
   changes: z
     .array(fileChange)
     .min(1)
     .max(100)
     .refine((changes) => new Set(changes.map((c) => c.id)).size === changes.length),
 });
+export const organizationRequest = z.union([fileChanges, createFolder]);
 export const accountFile = z.object({
   id: fileId,
   account: z.string(),
@@ -67,6 +80,7 @@ export type AccountFile = z.infer<typeof accountFile>;
 export const catalog = z.object({
   files: z.array(accountFile),
   overrides: z.array(fileChange),
+  folders: z.array(folderEntry).default([]),
   revision: z.string(),
   warnings: z.array(z.string()),
 });
