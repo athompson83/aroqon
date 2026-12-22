@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowUpRight, Mail, Phone } from "lucide-react";
 import type { Prospect } from "@/lib/outreach";
 import { cn } from "@/lib/utils";
@@ -121,6 +122,14 @@ export function MeetingBrief({ row }: { row: Prospect }) {
         <p className="text-base leading-relaxed font-medium">{row.nextStep || row.topic}</p>
         {row.nextStep && <p className="mt-1 text-sm text-slate-300">{row.topic}</p>}
         <ContactDetails email={row.email} text={[row.brief, received?.body].join("\n")} />
+        {row.stage !== "opted_out" && (
+          <Link
+            href={"/mail/compose?lead=" + encodeURIComponent(row.id)}
+            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-teal-200 px-4 py-2 font-semibold text-slate-950 hover:bg-teal-100"
+          >
+            <Mail aria-hidden size={16} /> Compose email
+          </Link>
+        )}
       </section>
       {messages.map((event) => (
         <section key={event.id} className="rounded-xl border bg-muted/30 p-4">

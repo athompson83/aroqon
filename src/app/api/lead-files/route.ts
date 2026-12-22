@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { list, get, head, BlobNotFoundError } from "@vercel/blob";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { isOwner } from "@/lib/auth";
@@ -36,7 +37,12 @@ export async function POST(req: Request) {
   if (!input.success) return failure(400);
   const { lead, name, size } = input.data;
   try {
-    if (!lead.startsWith("inquiry:") && !(await readOutreach()).some((row) => row.id === lead))
+    const draftFolder = lead.startsWith("mail-") && z.uuid().safeParse(lead.slice(5)).success;
+    if (
+      !draftFolder &&
+      !lead.startsWith("inquiry:") &&
+      !(await readOutreach()).some((row) => row.id === lead)
+    )
       return failure(404);
     const token = await generateClientTokenFromReadWriteToken({
       pathname: prefix(lead) + name,

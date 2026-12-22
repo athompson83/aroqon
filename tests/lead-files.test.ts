@@ -217,3 +217,13 @@ it("rejects unsatisfiable or malformed ranges without reading the blob", async (
   }
   expect(mocks.get).not.toHaveBeenCalled();
 });
+
+it("only permits a valid draft UUID as an unlinked mail folder", async () => {
+  const lead = "mail-3b6546b1-2456-4e1c-9028-13a17be2216d";
+  const response = await submit({ ...input, lead });
+  expect(response.status).toBe(200);
+  expect(mocks.grant).toHaveBeenCalledWith(
+    expect.objectContaining({ pathname: "leads/" + lead + "/Spot.mp4", allowOverwrite: false }),
+  );
+  expect((await submit({ ...input, lead: "mail-random" })).status).toBe(404);
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import * as React from "react";
 import {
   AlertCircle,
@@ -9,6 +10,7 @@ import {
   Inbox,
   KeyRound,
   Search,
+  SquarePen,
   Send,
   Shapes,
   Siren,
@@ -89,14 +91,16 @@ export function Mail({ mails, navCollapsedSize }: MailProps) {
           onExpand={() => setIsCollapsed(false)}
           className={cn(isCollapsed && "min-w-[50px] transition-all duration-300 ease-in-out")}
         >
-          <div
-            className={cn("flex h-[52px] items-center", isCollapsed ? "justify-center" : "px-4")}
-          >
-            {isCollapsed ? (
-              <Send className="h-4 w-4" />
-            ) : (
-              <span className="text-sm font-semibold">Resend mail</span>
-            )}
+          <div className="p-2">
+            <Link
+              href="/mail/compose"
+              aria-label="Compose email and view drafts"
+              title="Compose email and view drafts"
+              className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-teal-800 px-2 text-sm font-semibold text-white hover:bg-teal-900 dark:bg-teal-200 dark:text-slate-950"
+            >
+              <SquarePen size={16} className="shrink-0" aria-hidden />
+              {!isCollapsed && <span className="truncate">Compose &amp; drafts</span>}
+            </Link>
           </div>
           <Separator />
           <Nav
