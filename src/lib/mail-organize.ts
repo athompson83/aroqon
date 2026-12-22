@@ -15,6 +15,8 @@ export interface MailItem {
   to: string[];
   subject: string;
   date: string;
+  forwarded?: boolean;
+  recipients?: string[];
   deliveryStatus: string | null;
   category: string;
   priority: "urgent" | "normal" | "low";
@@ -32,12 +34,15 @@ export interface RawMail {
   to: string[];
   subject: string;
   created_at: string;
+  received_for?: string[];
   last_event?: string | null;
 }
 
 // Sending/receiving domains → portfolio project. Longest suffix wins.
 const PROJECT_DOMAINS: [string, string][] = [
   ["captivate.axtevi.com", "captivate"],
+  ["kynomy.axtevi.com", "kynomy"],
+  ["genisys.aroqon.com", "genisys"],
   ["axtevi.com", "captivate"],
   ["proviciency.com", "proficiencyai"],
   ["proficiencyai.net", "proficiencyai"],
@@ -79,7 +84,8 @@ export function projectFor(addresses: string[]): string | null {
 const has = (text: string, words: RegExp) => words.test(text.toLowerCase());
 
 const ALERT = /\b(alert|failure|failed|missed[- ]run|error|down|outage|incident|backup)\b/;
-const BILLING = /\b(invoice|receipt|payment|payout|charge|subscription|refund|billing|stripe)\b/;
+const BILLING =
+  /\b(invoice|receipt|payments?|payouts?|charges?|subscriptions?|refunds?|billing|stripe)\b/;
 const AUTH =
   /\b(reset your password|password reset|verify|verification|confirm your|sign[- ]in link|magic link|one-time code|otp)\b/;
 
@@ -109,6 +115,12 @@ export function organize(mails: RawMail[], triage: Triage[]): MailItem[] {
     .map((m) => {
       const t = byId.get(m.id);
       const auto = classify(m);
+      const forwarded = m.direction === "sent" && addressOf(m.from) === "forwarding@riseswfl.com";
+      const original = forwarded ? m.subject?.match(/^\[([^\s\[\]@]+@[^\s\[\]@]+)\]/)?.[1] : null;
+      const recipients = (m.received_for?.length ? m.received_for : m.to).map(addressOf);
+      const project = forwarded
+        ? projectFor(original ? [original] : [])
+        : projectFor(m.direction === "sent" ? [m.from] : recipients);
       return {
         id: m.id,
         direction: m.direction,
@@ -120,7 +132,9 @@ export function organize(mails: RawMail[], triage: Triage[]): MailItem[] {
         deliveryStatus: m.last_event ?? null,
         category: t?.category ?? auto.category,
         priority: t?.priority ?? auto.priority,
-        project: projectFor([m.from, ...m.to]),
+        project,
+        recipients,
+        forwarded,
         handled: t?.handled ?? false,
         summary: t?.summary ?? null,
         action: t?.action ?? null,
@@ -163,7 +177,7 @@ export function mailStats(items: MailItem[]): MailStats {
   }
   return {
     received: items.filter((m) => m.direction === "received").length,
-    sent: items.filter((m) => m.direction === "sent").length,
+    sent: items.filter((m) => m.direction === "sent" && !m.forwarded).length,
     needsAttention,
     urgent,
     deliveryProblems,

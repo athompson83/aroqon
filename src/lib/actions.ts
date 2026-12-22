@@ -7,7 +7,7 @@ import { isOwner } from "./auth";
 import { env } from "./env";
 import { saveTask, saveTriage, setSignalStatus } from "./hq";
 import { TaskInput, type Task } from "./hq-types";
-import { projectFor } from "./mail-organize";
+import { replyHeaders } from "./compose-backend";
 import { fetchBody, sendReply, sendSignInLink, type MailBody } from "./resend";
 import { newNonce, SESSION_COOKIE, signToken, SIGNIN_TTL_MS } from "./session";
 
@@ -89,7 +89,7 @@ export async function triageAction(input: unknown): Promise<Result<null>> {
 export async function mailBodyAction(input: unknown): Promise<Result<MailBody>> {
   if (!(await isOwner())) return NOT_SIGNED_IN;
   const parsed = z
-    .object({ id: z.string().min(1).max(100), direction: z.enum(["received", "sent"]) })
+    .object({ id: z.uuid(), direction: z.enum(["received", "sent"]) })
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "Unknown email" };
   try {
@@ -99,24 +99,28 @@ export async function mailBodyAction(input: unknown): Promise<Result<MailBody>> 
   }
 }
 
-const ReplyInput = z.object({
+const ReplyInput = z.strictObject({
+  id: z.uuid(),
+  requestId: z.uuid(),
   from: z.email(),
   to: z.email(),
-  subject: z.string().max(500),
+  subject: z
+    .string()
+    .max(500)
+    .regex(/^[^\r\n\u2028\u2029]*$/),
   text: z.string().trim().min(1).max(20_000),
-  inReplyTo: z.string().max(500).nullable(),
 });
 
 export async function replyAction(input: unknown): Promise<Result<string>> {
   if (!(await isOwner())) return NOT_SIGNED_IN;
   const parsed = ReplyInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "The reply needs a message" };
-  // Only ever send as one of our own domains.
-  if (!projectFor([parsed.data.from])) {
-    return { ok: false, error: `Cannot send as ${parsed.data.from}` };
-  }
   try {
-    return { ok: true, data: await sendReply(parsed.data) };
+    const { id, ...reply } = parsed.data;
+    const headers = await replyHeaders(id, reply.from, reply.to);
+    const sent = await sendReply({ ...reply, headers });
+    revalidatePath("/mail");
+    return { ok: true, data: sent };
   } catch (e) {
     return fail(e);
   }

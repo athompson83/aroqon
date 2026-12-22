@@ -12,10 +12,10 @@ function resend() {
 export interface MailFetch {
   mails: RawMail[];
   error: string | null;
+  cursors: { received: string | null; sent: string | null };
 }
 
-// The newest 100 in each direction. Older mail stays in Resend; HQ is for
-// what needs doing now, not an archive.
+// Start with the newest page in each direction. Mail history uses the original page cursors.
 export async function fetchMail(): Promise<MailFetch> {
   const [received, sent] = await Promise.all([
     resend().emails.receiving.list({ limit: 100 }),
@@ -31,6 +31,7 @@ export async function fetchMail(): Promise<MailFetch> {
         direction: "received",
         from: m.from,
         to: m.to,
+        received_for: m.received_for,
         subject: m.subject,
         created_at: m.created_at,
       });
@@ -46,7 +47,14 @@ export async function fetchMail(): Promise<MailFetch> {
         created_at: m.created_at,
         last_event: m.last_event,
       });
-  return { mails, error: errors.length ? errors.join("; ") : null };
+  return {
+    mails,
+    cursors: {
+      received: received.data?.has_more ? (received.data.data.at(-1)?.id ?? null) : null,
+      sent: sent.data?.has_more ? (sent.data.data.at(-1)?.id ?? null) : null,
+    },
+    error: errors.length ? errors.join("; ") : null,
+  };
 }
 
 export interface MailBody {
@@ -82,17 +90,19 @@ export async function sendReply(opts: {
   to: string;
   subject: string;
   text: string;
-  inReplyTo: string | null;
+  requestId: string;
+  headers: Record<string, string> | undefined;
 }) {
-  const r = await resend().emails.send({
-    from: opts.from,
-    to: opts.to,
-    subject: /^re:/i.test(opts.subject) ? opts.subject : `Re: ${opts.subject}`,
-    text: opts.text,
-    headers: opts.inReplyTo
-      ? { "In-Reply-To": opts.inReplyTo, References: opts.inReplyTo }
-      : undefined,
-  });
+  const r = await resend().emails.send(
+    {
+      from: opts.from,
+      to: opts.to,
+      subject: /^re:/i.test(opts.subject) ? opts.subject : `Re: ${opts.subject}`,
+      text: opts.text,
+      headers: opts.headers,
+    },
+    { idempotencyKey: "hq-reply-" + opts.requestId },
+  );
   if (r.error) throw new Error(r.error.message);
   return r.data.id;
 }

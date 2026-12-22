@@ -138,7 +138,23 @@ from the Mail view, by re-filing a message or marking it handled.
 | Product   | Automated mail from our own domains.                                                                                          |
 | Other     | Everything else.                                                                                                              |
 
-Our domains map to projects in `PROJECT_DOMAINS`.
+Our domains map to projects in `PROJECT_DOMAINS`. The business switcher uses
+`/mail?brand=rise`, `proficiencyai`, `axtevi` or `certivo`. The Axtevi view includes
+both Captivate and Kynomy. Each product keeps its own reply identity. Compose
+uses the addresses in `src/lib/mail-brands.ts` plus any configured
+`HQ_MAIL_SENDERS`. ProficiencyAI sends from `mail.proviciency.com`.
+
+The received envelope determines the reply project. A billing notice
+addressed to Rise can also appear in a related business view, but that
+does not change its reply address. Forwarding copies appear separately.
+The first page covers up to 100 messages in each direction. Load older
+pages to expand search and folder counts. A task created in Mail stores
+a relative message link in its detail for navigation. Re-file and mark
+handled in Mail independently of task status.
+
+Operations shows dated HQ snapshots where available. The external owner
+console links use their own authentication. Mail does not change billing,
+import separate support databases or read personal Gmail.
 
 ## Dashboard environment (Vercel project `aroqon`)
 

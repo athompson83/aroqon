@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronRight, X } from "lucide-react";
 import { Dot, Sparkline } from "./ui";
 import { formatValue } from "@/lib/analytics";
+import { brandForProject } from "@/lib/mail-brands";
 import type { ProjectDetail } from "@/lib/project-detail";
 import { currentReading, type ProjectStatus } from "@/lib/status";
 import { cn } from "@/lib/utils";
@@ -154,6 +155,7 @@ export function ProjectDrawer({
   const dialog = useRef<HTMLDialogElement>(null);
   const [opened, setOpened] = useState(false);
   const { issues, tasks, histories } = project;
+  const brand = brandForProject(project.slug);
   return (
     <>
       <button
@@ -222,13 +224,22 @@ export function ProjectDrawer({
                 {stamp(project.updated_at)}
               </p>
             </section>
-            {analyticsHref && (
-              <Link
-                href={analyticsHref}
-                className={cn(accent, "block font-medium hover:underline")}
-              >
-                View site traffic and conversions →
-              </Link>
+            {(brand || analyticsHref) && (
+              <div className={cn(accent, "flex flex-wrap gap-x-5 gap-y-2 font-medium")}>
+                {brand && (
+                  <Link
+                    href={"/mail?brand=" + encodeURIComponent(brand)}
+                    className="hover:underline"
+                  >
+                    {brand === "axtevi" ? "View Axtevi mail" : "View project mail"} →
+                  </Link>
+                )}
+                {analyticsHref && (
+                  <Link href={analyticsHref} className="hover:underline">
+                    View site traffic and conversions →
+                  </Link>
+                )}
+              </div>
             )}
             <section>
               <h3 className="font-semibold">Open issues · {issues.length}</h3>

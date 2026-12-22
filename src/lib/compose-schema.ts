@@ -7,6 +7,7 @@ export const maxAttachmentBytes = 24 * 1024 * 1024;
 const header = z.string().regex(/^[^\r\n\u2028\u2029]*$/);
 export const mailDraft = z.strictObject({
   id: z.uuid(),
+  replyId: z.uuid().optional(),
   from: z.email().or(z.literal("")),
   to: header.max(5000),
   subject: header.max(500),
