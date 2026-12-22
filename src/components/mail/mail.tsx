@@ -10,6 +10,7 @@ import {
   Boxes,
   CheckCheck,
   Forward,
+  FolderOpen,
   Inbox,
   KeyRound,
   Search,
@@ -257,6 +258,17 @@ export function Mail({ mails, senders, summaries, cursors }: MailProps) {
               </option>
             ))}
           </select>
+          <Link
+            href={"/files" + (brand ? "?brand=" + brand : "")}
+            onClick={(event) => {
+              if (!canLeave()) event.preventDefault();
+            }}
+            aria-label="Account files"
+            className="flex h-9 items-center gap-2 rounded-md border px-2 text-sm font-medium hover:bg-muted"
+          >
+            <FolderOpen size={16} />
+            <span className="hidden sm:inline">Files</span>
+          </Link>
           <Link
             onClick={(event) => {
               if (!canLeave()) event.preventDefault();

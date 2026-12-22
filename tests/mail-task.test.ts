@@ -1,10 +1,24 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { mailTaskAction } from "@/lib/mail-task";
+import { mailTaskAction } from "@/lib/actions";
 
-const mock = vi.hoisted(() => ({ owner: vi.fn(), load: vi.fn(), save: vi.fn() }));
+const mock = vi.hoisted(() => ({
+  owner: vi.fn(),
+  load: vi.fn(),
+  save: vi.fn(),
+  get: vi.fn(),
+  put: vi.fn(),
+}));
 vi.mock("@/lib/auth", () => ({ isOwner: mock.owner }));
-vi.mock("@/lib/hq", () => ({ loadDashboard: mock.load }));
-vi.mock("@/lib/actions", () => ({ saveTaskAction: mock.save }));
+vi.mock("@/lib/hq", () => ({ loadDashboard: mock.load, saveTask: mock.save }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@vercel/blob", () => ({
+  get: mock.get,
+  put: mock.put,
+  BlobNotFoundError: class extends Error {},
+  head: vi.fn(),
+  list: vi.fn(),
+  BlobPreconditionFailedError: class extends Error {},
+}));
 
 const mail = { id: "01964149-0871-7e58-9a19-e28bfc53eb58", direction: "received" };
 const taskId = "1509a78e-17d2-4166-bd4d-dd5861292719";
@@ -19,7 +33,9 @@ beforeEach(() => {
   vi.resetAllMocks();
   mock.owner.mockResolvedValue(true);
   mock.load.mockResolvedValue(dashboard);
-  mock.save.mockResolvedValue({ ok: true, data: { id: taskId } });
+  mock.save.mockResolvedValue({ id: taskId });
+  mock.get.mockResolvedValue(null);
+  mock.put.mockResolvedValue({});
 });
 
 it("requires the owner and rejects malformed inputs or extra task fields before reading HQ", async () => {
@@ -92,9 +108,21 @@ it("does not create a task if the lookup fails or expose internal errors", async
     error: expect.not.stringContaining("private"),
   });
   expect(mock.save).not.toHaveBeenCalled();
-  mock.save.mockResolvedValueOnce({ ok: false, error: "private" });
+  mock.save.mockRejectedValueOnce(new Error("private"));
   expect(await mailTaskAction({ ...mail, task })).toEqual({
     ok: false,
     error: expect.not.stringContaining("private"),
   });
+});
+
+it("remembers an archived email task even after it leaves the dashboard", async () => {
+  await mailTaskAction({ ...mail, task });
+  expect(mock.put).toHaveBeenCalledWith(
+    "mail-task-links/received/" + mail.id + ".json",
+    JSON.stringify({ taskId }),
+    expect.objectContaining({ access: "private", allowOverwrite: false }),
+  );
+  mock.get.mockResolvedValue({ stream: new Response(JSON.stringify({ taskId })).body });
+  expect(await mailTaskAction({ ...mail, task })).toEqual({ ok: true, data: { kind: "archived" } });
+  expect(mock.save).toHaveBeenCalledOnce();
 });

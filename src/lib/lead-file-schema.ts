@@ -35,15 +35,28 @@ export const filename = z
   .max(180)
   .regex(/^[\p{L}\p{N}_()-][\p{L}\p{M}\p{N} _.,()'\-]*\.[a-zA-Z0-9]+$/u)
   .refine((name) => !name.includes("..") && !!fileType(name));
+
+// A mailbox is one canonical storage segment. In particular, reject URL
+// escapes rather than allowing two spellings of the same object path.
+const mailbox = z
+  .email()
+  .max(254)
+  .regex(/^[a-z0-9_.'+-]+@[a-z0-9.-]+$/);
+export function accountEmail(lead: string) {
+  return lead.startsWith("account:") ? lead.slice("account:".length) : null;
+}
 export const folder = z.union([
   z.string().regex(/^[a-z0-9-]{1,80}$/),
   z
     .string()
     .startsWith("inquiry:")
     .refine((v) => z.uuid().safeParse(v.slice(8)).success),
+  z.string().refine((v) => mailbox.safeParse(accountEmail(v)).success),
 ]);
 export function prefix(lead: string) {
   const value = folder.parse(lead);
+  const email = accountEmail(value);
+  if (email) return "accounts/" + email + "/";
   return value.startsWith("inquiry:")
     ? "inquiries/" + value.slice(8) + "/"
     : "leads/" + value + "/";

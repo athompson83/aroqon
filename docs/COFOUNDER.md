@@ -190,3 +190,22 @@ under a different filename. Keep campaign assets out of Git.
 To open the Files tab directly, append `/files` to the prospect fragment,
 for example `/partnerships#prospect-example/files`. The link requires HQ login.
 Adding files does not send email or change the lead's stage, notes or schedule.
+
+## Account files
+
+`/files` combines private HQ uploads, partnership files, email drafts and
+available Resend attachments. The `brand` query matches Mail. Files are
+grouped by business and individual mailbox. The owner can upload multiple
+files, select up to 100 at a time, assign an account and a folder, and edit
+an individual display name. Files with unresolved ownership are in Needs
+review. A display name or folder change never breaks an existing lead,
+draft or attachment link. File IDs refer to the original object. Changes
+to account labels do not grant access to another person.
+
+Account uploads use `accounts/<sender>/<filename>`. They use the same private
+single-path grants as lead files. Mail attachments are listed by metadata.
+Sent mail scans use private checkpoints in `file-organization/sent.json` and
+resume while Files is open. Automatic forwarding copies are skipped. Email
+attachments remain subject to provider retention. The Email file action
+creates a draft with a blank recipient. Only attached files within the
+24 MB compose limit qualify. The original object stays in place.

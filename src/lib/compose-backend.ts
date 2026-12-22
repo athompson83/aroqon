@@ -20,8 +20,8 @@ const readOptions = { access: "private", useCache: false } as const;
 const state = z.discriminatedUnion("status", [
   z.object({ status: z.literal("open"), draft: mailDraft }),
   z.object({ status: z.literal("sending"), draft: mailDraft }),
-  z.object({ status: z.literal("sent") }),
-  z.object({ status: z.literal("discarded") }),
+  z.object({ status: z.literal("sent"), account: z.email().optional() }),
+  z.object({ status: z.literal("discarded"), account: z.email().optional() }),
 ]);
 type Stored = z.infer<typeof state>;
 
@@ -92,7 +92,8 @@ async function write(id: string, saved: Stored, etag?: string) {
     throw err;
   }
 }
-export async function draftsList() {
+export async function draftIndex() {
+  const accounts: Record<string, string> = {};
   const drafts: MailDraft[] = [];
   let cursor: string | undefined;
   do {
@@ -103,11 +104,22 @@ export async function draftsList() {
       .filter((id) => z.uuid().safeParse(id).success);
     for (let i = 0; i < ids.length; i += 8) {
       const rows = await Promise.all(ids.slice(i, i + 8).map((id) => read(id)));
-      for (const row of rows) if (row?.saved.status === "open") drafts.push(row.saved.draft);
+      rows.forEach((row, j) => {
+        if (!row) return;
+        if (row.saved.status === "open") drafts.push(row.saved.draft);
+        const account = "draft" in row.saved ? row.saved.draft.from : row.saved.account;
+        if (account) accounts[ids[i + j]] = account;
+      });
     }
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
-  return drafts.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return { drafts: drafts.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), accounts };
+}
+export async function draftsList() {
+  return (await draftIndex()).drafts;
+}
+export async function draftAccounts() {
+  return (await draftIndex()).accounts;
 }
 
 async function filesFor(draft: MailDraft, download: boolean) {
@@ -155,7 +167,15 @@ export async function editDraft({ action, draft }: z.infer<typeof composeRequest
     conflict();
 
   if (action === "discard") {
-    await write(id, { status: "discarded" }, current?.etag);
+    await write(
+      id,
+      {
+        status: "discarded",
+        account:
+          current?.saved.status === "open" ? current.saved.draft.from || undefined : undefined,
+      },
+      current?.etag,
+    );
     return { discarded: true };
   }
   if ((draft.from || action !== "save") && !senderList().includes(draft.from))
@@ -217,7 +237,7 @@ export async function editDraft({ action, draft }: z.infer<typeof composeRequest
   }
   if (!result.data?.id) throw unknown;
   // An accepted email stays locked even when final housekeeping fails.
-  await write(id, { status: "sent" }, reservation.etag).catch(() => undefined);
+  await write(id, { status: "sent", account: draft.from }, reservation.etag).catch(() => undefined);
   return { sent: true };
 }
 

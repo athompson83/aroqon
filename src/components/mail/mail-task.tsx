@@ -7,7 +7,7 @@ import { ListPlus, SquareCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { MailItem } from "@/lib/mail-organize";
-import { mailTaskAction } from "@/lib/mail-task";
+import { mailTaskAction } from "@/lib/actions";
 
 type TaskState = Extract<Awaited<ReturnType<typeof mailTaskAction>>, { ok: true }>["data"];
 

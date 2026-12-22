@@ -14,6 +14,7 @@ const NAV = [
   { href: "/partnerships", label: "Partnerships" },
   { href: "/todo", label: "To-do" },
   { href: "/mail", label: "Mail" },
+  { href: "/files", label: "Files" },
 ];
 
 export function NavLinks() {

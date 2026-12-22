@@ -1,9 +1,8 @@
-"use server";
+import "server-only";
+import { get, put, BlobNotFoundError } from "@vercel/blob";
 
 import { z } from "zod";
 
-import { saveTaskAction } from "./actions";
-import { isOwner } from "./auth";
 import { loadDashboard } from "./hq";
 import { TaskInput } from "./hq-types";
 
@@ -24,9 +23,13 @@ type Result =
 
 // Opening the form is read-only. Check again on save in case a task was
 // created while the owner was editing. Never store the body or recipients.
-export async function mailTaskAction(input: unknown): Promise<Result> {
+export async function linkMailTask(
+  input: unknown,
+  saveTaskAction: (
+    input: unknown,
+  ) => Promise<{ ok: true; data: { id: string } } | { ok: false; error: string }>,
+): Promise<Result> {
   try {
-    if (!(await isOwner())) return { ok: false, error: "Not signed in" };
     const parsed = MailTaskInput.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Check the message and task details." };
     const { id, direction, task } = parsed.data;
@@ -44,6 +47,21 @@ export async function mailTaskAction(input: unknown): Promise<Result> {
       return { ok: true, data: { kind: "linked", taskId: existing.id, existing: true } };
     }
     if (linked) return { ok: true, data: { kind: "archived" } };
+    // Keep a private, immutable association after HQ archives the task.
+    const key = "mail-task-links/" + direction + "/" + id + ".json";
+    const record = await get(key, { access: "private", useCache: false }).catch((e) => {
+      if (e instanceof BlobNotFoundError) return null;
+      throw e;
+    });
+    if (record) {
+      if (!record.stream) throw new Error();
+      const { taskId } = z
+        .object({ taskId: z.uuid() })
+        .parse(await new Response(record.stream).json());
+      const present = tasks.find((t) => t.id === taskId);
+      if (present) return { ok: true, data: { kind: "linked", taskId, existing: true } };
+      return { ok: true, data: { kind: "archived" } };
+    }
     if (!task) {
       return {
         ok: true,
@@ -56,6 +74,12 @@ export async function mailTaskAction(input: unknown): Promise<Result> {
 
     const result = await saveTaskAction({ ...task, owner: "owner", detail });
     if (!result.ok) return { ok: false, error: "Could not save the task. Please try again." };
+    await put(key, JSON.stringify({ taskId: result.data.id }), {
+      access: "private",
+      addRandomSuffix: false,
+      allowOverwrite: false,
+      contentType: "application/json",
+    }).catch(() => undefined);
     return { ok: true, data: { kind: "linked", taskId: result.data.id, existing: false } };
   } catch {
     return { ok: false, error: "Could not check tasks. Please try again." };

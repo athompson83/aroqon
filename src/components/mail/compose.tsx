@@ -339,6 +339,7 @@ export default function Compose({ leads }: { leads: Lead[] }) {
     );
   const locked = !!busy;
   const brand = senderBrand(draft.from);
+  const accountStorage = draft.lead.startsWith("account:");
   const visibleDrafts = drafts.filter((row) => !filter || senderBrand(row.from) === filter);
   const available = draft.replyId ? replySenders([draft.from], senders) : senders;
   return (
@@ -460,7 +461,23 @@ export default function Compose({ leads }: { leads: Lead[] }) {
                   <select
                     className={selectStyle}
                     value={draft.from}
-                    onChange={(e) => edit({ from: e.target.value })}
+                    onChange={(e) => {
+                      if (accountStorage && e.target.value !== draft.from) {
+                        if (
+                          attached.length &&
+                          !window.confirm(
+                            "Changing senders will detach the current account’s files. Continue?",
+                          )
+                        )
+                          return;
+                        edit({
+                          from: e.target.value,
+                          attachments: [],
+                          lead: "account:" + e.target.value,
+                        });
+                        setPicker(false);
+                      } else edit({ from: e.target.value });
+                    }}
                   >
                     {!senders.includes(draft.from) && (
                       <option value={draft.from}>Choose a sender</option>
@@ -479,7 +496,7 @@ export default function Compose({ leads }: { leads: Lead[] }) {
                   </select>
                 </label>
                 <label className="min-w-0">
-                  <span className={caption}>Partnership lead</span>
+                  <span className={caption}>Attachment folder</span>
                   <select
                     className={selectStyle}
                     disabled={!!draft.replyId}
@@ -487,7 +504,12 @@ export default function Compose({ leads }: { leads: Lead[] }) {
                     onChange={(e) => changeLead(e.target.value)}
                   >
                     <option value="">No linked lead</option>
-                    {draft.lead && !lead && <option value={draft.lead}>{draft.lead}</option>}
+                    {senders.includes(draft.from) && (
+                      <option value={"account:" + draft.from}>Files · {draft.from}</option>
+                    )}
+                    {draft.lead && !lead && draft.lead !== "account:" + draft.from && (
+                      <option value={draft.lead}>{draft.lead}</option>
+                    )}
                     {leads.map((l) => (
                       <option key={l.id} value={l.id}>
                         {l.name}
@@ -545,7 +567,7 @@ export default function Compose({ leads }: { leads: Lead[] }) {
                     onClick={() => setPicker(!picker)}
                   >
                     <FolderOpen />
-                    {draft.lead ? "Lead files" : "Draft files"}
+                    {accountStorage ? "Account files" : draft.lead ? "Lead files" : "Draft files"}
                   </Button>
                   <input
                     type="file"
@@ -651,7 +673,7 @@ export default function Compose({ leads }: { leads: Lead[] }) {
             )}
             {!review && draft.lead && (
               <p className="text-xs text-muted-foreground">
-                Uploads stay in this lead’s private Files tab. Only attached files go to recipients.
+                Uploads stay in this private folder. Only selected files go to recipients.
               </p>
             )}
           </div>

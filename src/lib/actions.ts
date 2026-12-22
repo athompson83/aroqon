@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { linkMailTask } from "./mail-task";
 import { isOwner } from "./auth";
 import { env } from "./env";
 import { saveTask, saveTriage, setSignalStatus } from "./hq";
@@ -205,4 +206,9 @@ export async function recordYouTube(input: unknown): Promise<Result<string>> {
   } catch {
     return { ok: false, error: "Save could not be confirmed. Refresh before retrying." };
   }
+}
+
+export async function mailTaskAction(input: unknown): ReturnType<typeof linkMailTask> {
+  if (!(await isOwner())) return NOT_SIGNED_IN;
+  return linkMailTask(input, saveTaskAction);
 }
