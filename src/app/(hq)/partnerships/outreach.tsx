@@ -6,13 +6,16 @@ import {
   Bell,
   Columns3,
   ChevronRight,
-  List,
+  Table2,
+  FileText,
   X,
   CalendarClock,
-  ChevronDown,
   Paperclip,
   Search,
 } from "lucide-react";
+import * as Tabs from "@radix-ui/react-tabs";
+import { MeetingBrief } from "./meeting-brief";
+import { PipelineTable } from "./pipeline-table";
 import type { Prospect } from "@/lib/outreach";
 import { cn } from "@/lib/utils";
 import { OutreachControls } from "./outreach-controls";
@@ -21,6 +24,8 @@ type Entry = Prospect["events"][number];
 const stages: Record<Prospect["stage"], string> = {
   contacted: "Contacted",
   proposal: "Proposal",
+  meeting: "Meeting set",
+  negotiating: "Negotiating",
   replied: "Replied",
   paused: "Paused",
   declined: "Declined",
@@ -161,9 +166,9 @@ function Stage({ row }: { row: Prospect }) {
     <span
       className={cn(
         "inline-flex rounded-full px-2.5 py-1 text-xs font-medium",
-        row.stage === "booked" || row.stage === "replied"
+        row.stage === "booked" || row.stage === "replied" || row.stage === "meeting"
           ? "bg-teal-500/15 text-teal-800 dark:text-teal-200"
-          : row.stage === "proposal"
+          : row.stage === "proposal" || row.stage === "negotiating"
             ? "bg-sky-500/15 text-sky-800 dark:text-sky-200"
             : row.stage === "paused" || row.stage === "sending"
               ? "bg-amber-500/15 text-amber-800 dark:text-amber-200"
@@ -176,48 +181,12 @@ function Stage({ row }: { row: Prospect }) {
   );
 }
 
-function ProspectRow({ row, today }: LeadProps) {
-  return (
-    <details
-      id={`prospect-${row.id}`}
-      className="group/prospect scroll-mt-24 bg-card [overflow-wrap:anywhere] open:ring-1 open:ring-inset open:ring-teal-600/50"
-    >
-      <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 p-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:grid-cols-[minmax(0,1fr)_10rem_10rem_1rem] [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold">{row.company}</span>
-          <span className="mt-0.5 block text-xs text-muted-foreground">{row.topic}</span>
-          {row.nextStep && (
-            <span className="mt-1 line-clamp-2 text-xs font-medium">{row.nextStep}</span>
-          )}
-        </span>
-        <span className="col-start-1 row-start-2 text-xs sm:col-auto sm:row-auto">
-          <span className="block font-medium">{row.name || row.email}</span>
-          <span className="mt-0.5 block text-muted-foreground">{sources(row)}</span>
-        </span>
-        <span className="col-start-2 row-start-1 text-right sm:col-auto sm:row-auto">
-          <Stage row={row} />
-          <span className="mt-1 block">
-            <Dates row={row} today={today} />
-          </span>
-        </span>
-        <ChevronDown
-          aria-hidden
-          className="justify-self-end text-muted-foreground group-open/prospect:rotate-180"
-          size={16}
-        />
-      </summary>
-      <div className="space-y-5 border-t border-dashed p-4 sm:p-6">
-        {row.note && (
-          <p className="rounded-lg bg-muted/70 p-3 text-sm whitespace-pre-wrap">{row.note}</p>
-        )}
-        {row.events.length > 0 && <Timeline row={row} />}
-        <OutreachControls row={row} />
-      </div>
-    </details>
-  );
-}
-
-function LeadDialog({ row, onClose }: { row: Prospect; onClose: () => void }) {
+function LeadDialog({ row, today, onClose }: LeadProps & { onClose: () => void }) {
+  const [view, setView] = useState(row.brief?.trim() ? "brief" : "tracking");
+  const tabStyle =
+    "min-h-11 rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-teal-600 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:px-4 sm:text-sm";
+  const panelStyle =
+    "min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 focus-visible:outline-2 focus-visible:-outline-offset-2";
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const panel = dialog.current!;
@@ -241,35 +210,73 @@ function LeadDialog({ row, onClose }: { row: Prospect; onClose: () => void }) {
         dismiss();
       }}
     >
-      <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b bg-card p-4 sm:px-6">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="line-clamp-2 text-lg font-semibold" id="lead-title">
-              {row.company}
-            </h3>
-            <Stage row={row} />
+      <Tabs.Root value={view} onValueChange={setView} className="flex max-h-[90dvh] flex-col">
+        <header className="shrink-0 border-b bg-card p-3 sm:px-6 sm:py-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="line-clamp-2 text-lg font-semibold" id="lead-title">
+                  {row.company}
+                </h3>
+                <Stage row={row} />
+              </div>
+              <p className="mt-1 line-clamp-2 text-sm">
+                {row.name || row.email} · {sources(row)}
+              </p>
+              <p className="mt-1 hidden text-xs text-muted-foreground sm:line-clamp-2">
+                {row.topic}
+              </p>
+            </div>
+            <div className="ml-auto hidden text-right sm:block">
+              <Dates row={row} today={today} />
+            </div>
+            <button
+              type="button"
+              aria-label="Close prospect"
+              className="shrink-0 rounded-lg border p-2.5 hover:bg-muted"
+              onClick={dismiss}
+            >
+              <X size={18} aria-hidden />
+            </button>
           </div>
-          <p className="mt-1 line-clamp-2 text-sm">
-            {row.name || row.email} · {sources(row)}
-          </p>
-          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{row.topic}</p>
-        </div>
-        <button
-          type="button"
-          aria-label="Close prospect"
-          className="rounded-lg border p-2.5 hover:bg-muted"
-          onClick={dismiss}
+          <div className="mt-2 sm:hidden">
+            <Dates row={row} today={today} />
+          </div>
+          <Tabs.List
+            aria-label="Prospect details"
+            className="mt-3 grid grid-cols-[1fr_auto_1fr] rounded-xl bg-muted p-1 sm:grid-cols-3"
+          >
+            <Tabs.Trigger value="brief" className={tabStyle}>
+              Brief
+            </Tabs.Trigger>
+            <Tabs.Trigger value="conversation" className={tabStyle}>
+              Conversation ({row.events.length})
+            </Tabs.Trigger>
+            <Tabs.Trigger value="tracking" className={tabStyle}>
+              Tracking
+            </Tabs.Trigger>
+          </Tabs.List>
+        </header>
+        <Tabs.Content forceMount value="brief" hidden={view !== "brief"} className={panelStyle}>
+          <MeetingBrief row={row} />
+        </Tabs.Content>
+        <Tabs.Content
+          forceMount
+          value="conversation"
+          hidden={view !== "conversation"}
+          className={panelStyle}
         >
-          <X size={18} aria-hidden />
-        </button>
-      </header>
-      <div className="grid items-start gap-6 p-4 sm:p-6 lg:grid-cols-2">
-        <div className="min-w-0 space-y-3">
-          <h4 className="text-sm font-semibold">Edit tracking</h4>
+          <Timeline row={row} />
+        </Tabs.Content>
+        <Tabs.Content
+          forceMount
+          value="tracking"
+          hidden={view !== "tracking"}
+          className={panelStyle}
+        >
           <OutreachControls row={row} />
-        </div>
-        <Timeline row={row} />
-      </div>
+        </Tabs.Content>
+      </Tabs.Root>
     </dialog>
   );
 }
@@ -307,6 +314,11 @@ function Lane({ title, dot, rows, today, onOpen }: BoardProps & { title: string;
             <span className="block text-xs">{row.name || row.email}</span>
             <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               {sources(row)}
+              {row.brief?.trim() && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-teal-500/10 px-2 py-1 text-xs font-medium text-teal-800 dark:text-teal-200">
+                  <FileText size={13} aria-hidden /> Brief ready
+                </span>
+              )}
               {(row.stage === "sending" || row.amount !== null || title === "Closed") && (
                 <Stage row={row} />
               )}
@@ -340,13 +352,22 @@ function Board({ rows, today, onOpen, filtered }: BoardProps & { filtered: boole
     if (!matches.length && filtered) return null;
     return <Lane title={title} dot={dot} rows={matches} today={today} onOpen={onOpen} />;
   }
+  const meeting = lane("Meeting set", "bg-cyan-500", "meeting");
+  const proposal = lane("Proposal", "bg-sky-500", "proposal");
+  const negotiating = lane("Negotiating", "bg-purple-500", "negotiating");
   const booked = lane("Booked", "bg-emerald-600", "booked");
   const paused = lane("Paused", "bg-amber-500", "paused");
   const closed = lane("Closed", "bg-slate-500", "closed", "declined", "opted_out");
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-start gap-3">
       {lane("Replied", "bg-teal-500", "replied")}
-      {lane("Proposal", "bg-sky-500", "proposal")}
+      {(meeting || proposal || negotiating) && (
+        <div className="min-w-0 space-y-3">
+          {meeting}
+          {proposal}
+          {negotiating}
+        </div>
+      )}
       {lane("Contacted", "bg-indigo-500", "contacted", "sending")}
       {(booked || paused || closed) && (
         <div className="min-w-0 space-y-3">
@@ -363,7 +384,7 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState("");
   const [channel, setChannel] = useState("");
-  const [board, setBoard] = useState(true);
+  const [board, setBoard] = useState(false);
   const [selected, setSelected] = useState("");
   const lead = rows.find((row) => row.id === selected);
   useEffect(() => {
@@ -392,7 +413,9 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
   const match = query.trim().toLowerCase();
   const filtered = Boolean(stage || channel || match);
   const visible = ordered.filter((row) => {
-    if (stage === "reviews") {
+    if (stage === "briefs") {
+      if (!row.brief?.trim()) return false;
+    } else if (stage === "reviews") {
       if (!row.review) return false;
     } else if (stage === "due") {
       if (!row.review || row.review > today) return false;
@@ -407,6 +430,7 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
         row.topic,
         row.note,
         row.nextStep ?? "",
+        row.brief ?? "",
         ...row.events.map((e) => `${e.subject ?? ""} ${e.body}`),
       ].some((text) => text.toLowerCase().includes(match))
     );
@@ -433,18 +457,18 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
           <button
             type="button"
             className={toggle}
-            aria-pressed={board}
-            onClick={() => setBoard(true)}
+            aria-pressed={!board}
+            onClick={() => setBoard(false)}
           >
-            <Columns3 aria-hidden size={16} /> Board
+            <Table2 aria-hidden size={16} /> Table
           </button>
           <button
             type="button"
             className={toggle}
-            aria-pressed={!board}
-            onClick={() => setBoard(false)}
+            aria-pressed={board}
+            onClick={() => setBoard(true)}
           >
-            <List aria-hidden size={16} /> List
+            <Columns3 aria-hidden size={16} /> Kanban
           </button>
         </div>
       </header>
@@ -515,6 +539,7 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
           onChange={(e) => setStage(e.target.value)}
         >
           <option value="">All stages</option>
+          <option value="briefs">Meeting briefs</option>
           <option value="due">Due for review</option>
           <option value="reviews">Personal reminders</option>
           <option value="scheduled">Scheduled follow-ups</option>
@@ -555,7 +580,7 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
             Clear filters
           </button>
         ) : (
-          <span>Open a prospect to change stage, plan a review or log a message.</span>
+          <span>Open a prospect for the meeting brief, conversation and tracking.</span>
         )}
       </div>
       {!visible.length ? (
@@ -565,13 +590,9 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
       ) : board ? (
         <Board rows={visible} today={today} filtered={filtered} onOpen={selectLead} />
       ) : (
-        <div className="divide-y overflow-hidden rounded-xl border bg-card">
-          {visible.map((row) => (
-            <ProspectRow row={row} today={today} key={row.id} />
-          ))}
-        </div>
+        <PipelineTable rows={visible} today={today} onOpen={selectLead} />
       )}
-      {lead && <LeadDialog key={lead.id} row={lead} onClose={() => selectLead("")} />}
+      {lead && <LeadDialog key={lead.id} row={lead} today={today} onClose={() => selectLead("")} />}
     </section>
   );
 }

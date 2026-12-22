@@ -223,6 +223,7 @@ function TrackingForm({
             due: automatic ? f.get("due") || null : null,
             review: finished(stage) ? null : f.get("review") || null,
             nextStep: f.get("nextStep"),
+            brief: f.get("brief"),
             note: f.get("note"),
           },
           () => "Tracking updated.",
@@ -242,6 +243,8 @@ function TrackingForm({
               <option value="contacted">Contacted</option>
               <option value="proposal">Proposal</option>
               <option value="replied">Replied</option>
+              <option value="meeting">Meeting set</option>
+              <option value="negotiating">Negotiating</option>
               <option value="paused">Paused</option>
               <option value="booked">Booked</option>
               <option value="declined">Declined</option>
@@ -301,6 +304,23 @@ function TrackingForm({
         Private notes
         <textarea className={field} rows={2} maxLength={4000} name="note" defaultValue={row.note} />
       </label>
+      <details className="rounded-lg border bg-muted/30 p-3 sm:col-span-2">
+        <summary className="cursor-pointer font-medium">Edit meeting brief</summary>
+        <label className="mt-2 block">
+          Research and talking points
+          <textarea
+            className={field}
+            name="brief"
+            rows={10}
+            maxLength={6500}
+            defaultValue={row.brief ?? ""}
+          />
+        </label>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Use a separate line for each point. Start headings with ## and put each source URL on its
+          own line.
+        </p>
+      </details>
       <button
         className="min-h-10 justify-self-start rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
         disabled={busy}

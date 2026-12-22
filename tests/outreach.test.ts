@@ -172,3 +172,56 @@ it("accepts legacy rows and preserves a proposal schedule when only the reminder
   expect(canReserve(updated, "2026-12-23")).toBe(false);
   expect(canReserve(updated, "2026-12-29")).toBe(true);
 });
+
+it.each(["meeting", "negotiating"] as const)(
+  "retains the %s stage, brief and owner tools after an acknowledgment",
+  (stage) => {
+    const planned = transition(
+      base,
+      {
+        ...key,
+        mode: "edit",
+        stage,
+        note: "Notes",
+        due: base.due,
+        review: "2027-01-05",
+        nextStep: "Ask for timing",
+        brief: "## Questions\nWho will review the pilot?",
+      },
+      date,
+    )!;
+    expect(planned.due).toBeNull();
+    expect(canReserve(planned, "2027-01-05")).toBe(false);
+    const updated = transition(
+      planned,
+      { ...key, mode: "log", event: { ...touched, kind: "ack" } },
+      date,
+    )!;
+    expect(updated).toMatchObject({
+      stage,
+      review: planned.review,
+      nextStep: planned.nextStep,
+      brief: planned.brief,
+      due: null,
+    });
+    const inline = transition(
+      updated,
+      { ...key, mode: "edit", stage: "booked", due: null, note: updated.note },
+      date,
+    )!;
+    expect(inline).toMatchObject({
+      stage: "booked",
+      note: planned.note,
+      brief: planned.brief,
+      review: planned.review,
+      nextStep: planned.nextStep,
+    });
+    expect(
+      transition(
+        updated,
+        { ...key, mode: "log", event: { ...touched, id: "stop", kind: "opt_out" } },
+        date,
+      ),
+    ).toMatchObject({ stage: "opted_out", review: null, due: null });
+  },
+);
