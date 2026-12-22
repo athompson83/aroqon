@@ -20,7 +20,11 @@ vi.mock("@vercel/blob", () => {
   return {
     BlobPreconditionFailedError,
     BlobNotFoundError: class extends Error {},
-    head: mock.head,
+    head: async (path: string) => {
+      if (!path.startsWith("mail-drafts/")) return mock.head(path);
+      const row = mock.blobs.get(path);
+      return row ? { size: row.value.length, etag: row.etag } : null;
+    },
     list: async ({ prefix }: { prefix: string }) => ({
       blobs: [...mock.blobs]
         .filter(([name]) => name.startsWith(prefix))
@@ -30,7 +34,10 @@ vi.mock("@vercel/blob", () => {
       expect(access).toBe("private");
       const row = mock.blobs.get(path);
       return row
-        ? { stream: new Response(row.value).body, blob: { size: row.value.length, etag: row.etag } }
+        ? {
+            stream: new Response(row.value).body,
+            blob: { size: row.value.length, etag: 'W/"' + row.etag + '"' },
+          }
         : null;
     },
     put: async (
@@ -109,6 +116,23 @@ describe("HQ compose", () => {
     }
     mock.head.mockResolvedValue({ size: maxAttachmentBytes + 1 });
     expect((await post("send", { attachments: ["video.mp4"] })).status).toBe(413);
+    expect(mock.send).not.toHaveBeenCalled();
+  });
+  it("edits a reopened draft using the storage version and verifies files without sending", async () => {
+    mock.blobs.set("leads/mail-" + draft.id + "/demo.mp4", { value: "abc", etag: "f" });
+    const { draft: saved } = await (await post("save", { attachments: ["demo.mp4"] })).json();
+    const [reopened] = (await (await GET(new Request(url))).json()).drafts;
+    expect(reopened).toEqual(saved);
+    const { draft: edited } = await (await post("save", { ...reopened, body: "Revised" })).json();
+    expect(edited.body).toBe("Revised");
+    expect(edited.id).toBe(saved.id);
+    expect((await post("save", saved)).status).toBe(409);
+    expect(await (await post("review", edited)).json()).toEqual({ verified: true });
+    expect((await (await GET(new Request(url))).json()).drafts).toEqual([edited]);
+    mock.head
+      .mockResolvedValueOnce({ size: 3, etag: "f" })
+      .mockResolvedValueOnce({ size: 3, etag: "changed" });
+    expect((await post("review", edited)).status).toBe(409);
     expect(mock.send).not.toHaveBeenCalled();
   });
   it("checks actual file size and etag before sending a saved message", async () => {

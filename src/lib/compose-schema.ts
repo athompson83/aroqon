@@ -21,7 +21,7 @@ export const mailDraft = z.strictObject({
 export type MailDraft = z.infer<typeof mailDraft>;
 
 export const composeRequest = z.strictObject({
-  action: z.enum(["save", "send", "discard"]),
+  action: z.enum(["save", "review", "send", "discard"]),
   draft: mailDraft,
 });
 
