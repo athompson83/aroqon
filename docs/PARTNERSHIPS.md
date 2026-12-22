@@ -68,3 +68,18 @@ Any reply, opt-out or failed delivery cancels the due date. If a send is
 uncertain leave it reserved or paused for manual reconciliation. Do not
 restart an uncertain send. Updates use the last read revision to prevent
 two agents from reserving the same record.
+
+### Working a lead
+
+The private Partnerships page opens in Board view. Choose a card to update its
+stage, next step, private notes and personal reminder. List view uses the same
+records. A link ending in `#prospect-<id>` opens that lead for the owner.
+Use Personal reminders or Due for review to see what needs attention in
+Eastern time. Clear the reminder when the task is complete or move it to a
+new date. Declining, closing or opting out removes the reminder.
+
+The optional `review` and `nextStep` fields live in the existing private
+record. A personal reminder is independent of `due`, the automated follow-up
+date. It never reserves or sends a message. Recording a reply stops automatic
+outreach and keeps any personal reminder for review. The automation must
+only use the automatic follow-up field and the normal eligibility checks.

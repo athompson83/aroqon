@@ -112,3 +112,63 @@ it("validates private inserts and refuses malformed source links and duplicate e
   ).toBe(false);
   expect(prospect.safeParse({ ...base, events: [pitch, pitch] }).success).toBe(false);
 });
+
+it("keeps personal reminders separate from any permission to send", () => {
+  const plan = {
+    ...key,
+    mode: "edit",
+    stage: "replied",
+    review: "2026-12-23",
+    nextStep: "Confirm the time",
+    note: "Keep this note",
+    due: null,
+  } as const;
+  const row = transition(base, plan, date)!;
+  expect(row).toMatchObject({ review: plan.review, nextStep: plan.nextStep, due: null });
+  expect(canReserve(row, "2027-01-01")).toBe(false);
+  const reply = { ...touched, kind: "reply" as const };
+  const replied = transition(row, { ...key, mode: "log", event: reply }, date)!;
+  expect(replied).toMatchObject({
+    review: plan.review,
+    nextStep: plan.nextStep,
+    note: plan.note,
+    due: null,
+  });
+  expect(transition(replied, { ...plan, stage: "proposal", due: plan.review }, date)).toBeNull();
+  expect(transition(replied, { ...plan, revision: 42 }, date)).toBeNull();
+  expect(transition(replied, { ...plan, review: null }, date)?.review).toBeNull();
+  expect(transition(replied, { ...plan, review: "2027-02-31" }, date)).toBeNull();
+});
+
+it("clears reminders on closing or opting out and preserves notes", () => {
+  const row = { ...base, review: "2026-12-23", nextStep: "Review brief" };
+  for (const stage of ["declined", "closed", "opted_out"] as const) {
+    const updated = transition(
+      row,
+      { ...key, mode: "edit", stage, due: base.due, note: "Retain" },
+      date,
+    );
+    expect(updated).toMatchObject({ stage, due: null, review: null, note: "Retain" });
+  }
+  const stopped = transition(
+    row,
+    { ...key, mode: "log", event: { ...touched, kind: "opt_out" } },
+    date,
+  )!;
+  expect(stopped.review).toBeNull();
+  expect(
+    transition(stopped, { ...key, mode: "edit", stage: "contacted", due: null, note: "" }, date),
+  ).toBeNull();
+});
+
+it("accepts legacy rows and preserves a proposal schedule when only the reminder changes", () => {
+  expect(prospect.parse(base)).toEqual(base);
+  const updated = transition(
+    base,
+    { ...key, mode: "edit", stage: "proposal", due: base.due, review: "2026-12-23", note: "" },
+    date,
+  )!;
+  expect(updated.due).toBe(base.due);
+  expect(canReserve(updated, "2026-12-23")).toBe(false);
+  expect(canReserve(updated, "2026-12-29")).toBe(true);
+});

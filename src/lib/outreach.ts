@@ -50,7 +50,15 @@ export const stage = z.enum([
   "opted_out",
   "sending",
 ]);
+// Private planning fields never participate in eligibility or reservations.
+const planning = {
+  review: z.iso.date().nullable().optional(),
+  nextStep: z.string().trim().max(600).optional(),
+};
+export const finished = (value: z.infer<typeof stage>) =>
+  ["declined", "closed", "opted_out"].includes(value);
 const base = z.strictObject({
+  ...planning,
   id: slug,
   company: z.string().trim().min(1).max(160),
   name: z.string().max(160),
@@ -96,6 +104,7 @@ export const prospect = base.refine((p) => {
   if (new Set(p.events.map((e) => e.id)).size !== p.events.length) return false;
   if (p.events.some((e) => e.kind === "opt_out") && p.stage !== "opted_out") return false;
   if (p.stage === "sending" && !eligible(p)) return false;
+  if (finished(p.stage) && p.review) return false;
   if (p.due && (!eligible(p) || !["contacted", "proposal"].includes(p.stage))) return false;
   return true;
 });
@@ -109,6 +118,7 @@ export const edit = z.discriminatedUnion("mode", [
   z.strictObject({
     ...meta,
     mode: z.literal("edit"),
+    ...planning,
     stage: stage.exclude(["sending"]),
     note: z.string().max(4000),
     due: z.iso.date().nullable(),
@@ -130,6 +140,8 @@ export function transition(
     if (row.stage === "opted_out" && change.stage !== "opted_out") return null;
     p.stage = change.stage;
     p.note = change.note;
+    if (change.review !== undefined) p.review = change.review;
+    if (change.nextStep !== undefined) p.nextStep = change.nextStep;
     p.due = ["contacted", "proposal"].includes(p.stage) ? change.due : null;
     if (p.due && (!eligible(p) || row.stage === "sending")) return null;
   } else {
@@ -157,6 +169,7 @@ export function transition(
         p.stage = e.kind === "reply" || e.kind === "ack" ? "replied" : "paused";
     }
   }
+  if (finished(p.stage)) p.review = null;
   const checked = prospect.safeParse(p);
   return checked.success ? checked.data : null;
 }

@@ -52,7 +52,7 @@ export default async function PartnershipsPage({
     typeof q.update === "string" && Object.hasOwn(feedback, q.update) ? feedback[q.update] : null;
 
   return (
-    <section className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+    <section className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-[#092332] p-7 text-white sm:p-9">
         <div>
           <p className="mb-3 text-xs font-semibold uppercase tracking-[.16em] text-teal-200">
