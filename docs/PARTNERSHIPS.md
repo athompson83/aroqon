@@ -96,3 +96,17 @@ Use Edit meeting brief under Tracking to record sourced preparation in the
 owner-only record. Start section headings with `## ` and place individual HTTPS
 links on separate lines. Confirm business identity, record the research date
 and distinguish public claims, messages and proposed next steps.
+
+### Updating several prospects
+
+Select rows individually, use the checkbox beside an expanded group, or use
+Select visible for all editable rows in the expanded groups. Filtering,
+collapsing a group or receiving a newer revision drops affected rows from the
+selection. Opted-out and in-progress prospects are locked.
+
+Use Edit selected to change stage, personal reminder or next step for up to
+500 prospects. Review the selected companies and any changes to existing
+schedules before applying. The editor never starts outreach. Moving away
+from Contacted or Proposal cancels automatic follow-ups. Closing or declining
+a prospect clears personal reminders. Each save checks the original revision
+independently. Review any skipped or unconfirmed companies before retrying.

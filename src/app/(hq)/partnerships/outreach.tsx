@@ -583,12 +583,15 @@ export function Outreach({ rows }: { rows: Prospect[] }) {
           <span>Open a prospect for the meeting brief, conversation and tracking.</span>
         )}
       </div>
-      {!visible.length ? (
+      {!visible.length && (
         <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
           {rows.length ? "No prospects match these filters." : "No outreach recorded yet."}
         </p>
-      ) : board ? (
-        <Board rows={visible} today={today} filtered={filtered} onOpen={selectLead} />
+      )}
+      {board ? (
+        visible.length > 0 && (
+          <Board rows={visible} today={today} filtered={filtered} onOpen={selectLead} />
+        )
       ) : (
         <PipelineTable rows={visible} today={today} onOpen={selectLead} />
       )}

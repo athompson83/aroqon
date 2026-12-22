@@ -116,6 +116,27 @@ export const seed = z
   .min(1)
   .max(50);
 const meta = { id: slug, revision: z.number().int().positive() };
+
+const tableStage = stage.exclude(["sending", "opted_out"]);
+export function editableStage(value: Prospect["stage"]): value is z.infer<typeof tableStage> {
+  return value !== "sending" && value !== "opted_out";
+}
+export const bulkEdit = z.strictObject({
+  rows: z
+    .array(z.strictObject(meta))
+    .min(1)
+    .max(500)
+    .refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length),
+  changes: z
+    .strictObject({
+      stage: tableStage.optional(),
+      review: planning.review,
+      nextStep: planning.nextStep,
+    })
+    .refine((changes) => Object.values(changes).some((value) => value !== undefined)),
+});
+export type BulkChanges = z.infer<typeof bulkEdit>["changes"];
+
 export const edit = z.discriminatedUnion("mode", [
   z.strictObject({ ...meta, mode: z.literal("reserve") }),
   z.strictObject({
