@@ -7,7 +7,7 @@ import { trafficDetail } from "@/lib/traffic-detail";
 import { TrafficExplorer } from "./traffic-explorer";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
-const siteIcons = [Globe, HeartPulse, Asterisk];
+const siteIcons = [Globe, HeartPulse, Asterisk, HeartPulse];
 
 export function Human({
   data,
@@ -29,11 +29,11 @@ export function Human({
     ref.find((r) => r.label === k + " · prior " + (days === 1 ? "day" : "7 days"))?.value;
   return (
     <section className="space-y-4 scroll-mt-28" id="human">
-      <nav aria-label="Website" className="grid gap-2 md:grid-cols-3 md:gap-4">
+      <nav aria-label="Website" className="grid gap-2 md:grid-cols-2 xl:grid-cols-4 md:gap-4">
         {Object.entries(properties).map(([slug, name], i) => {
           const active = slug === site;
           const q = active ? m : summarize(data.reports, slug, end, span);
-          const Icon = siteIcons[i];
+          const Icon = siteIcons[i] ?? Globe;
           const State = active ? CircleCheck : Circle;
           return (
             <Link
