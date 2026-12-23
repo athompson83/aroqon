@@ -37,6 +37,7 @@ for (const [project, hosts] of Object.entries({
   masteringcardiology: ["masteringcardiology.com", "masteringcardiogy.com"],
   "master-the-nremt": ["masterthenremt.com", "certivoems.com"],
   "the-resuscitationist": ["theresuscitationist.com"],
+  "scrubs-and-shears": ["scrubsandshears.com"],
   captivate: ["captivate.axtevi.com", "axtevi.com"],
   rise: ["riseswfl.com", "hvac.riseswfl.com"],
   certivo: ["certivo.tools", "ems.certivo.tools", "nursing.certivo.tools"],
@@ -76,6 +77,9 @@ export const pulse = z
       "download",
       "pricing",
       "study",
+      "quiz_start",
+      "quiz_complete",
+      "referral_click",
     ]),
   })
   .strict();
