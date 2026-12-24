@@ -1,3 +1,4 @@
+import {Delivery} from "./delivery";
 import { Human } from "./human";
 import { Metricool } from "./metricool";
 import { ShowClicks } from "./show-clicks";
@@ -110,6 +111,7 @@ export default async function Analytics({
         <Episodes rows={data.reports} today={today} end={end} days={span} live={live} />
       </section>
       <Publishers rows={reports} today={today} />
+      <Delivery />
       <Infrastructure
         web={web}
         trend={trend}
