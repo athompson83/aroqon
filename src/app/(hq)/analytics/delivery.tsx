@@ -1,3 +1,4 @@
+import {countAudience} from "@/lib/audience-counter";
 import {readReach} from "@/lib/hq";
 import {sourceFor,prefix} from "@/lib/human";
 import {history,run} from "@/lib/newsletter-delivery";
@@ -9,6 +10,12 @@ async function check(test:boolean){
  await run(test,false);
  revalidatePath("/analytics");
 }
+async function verifyCounters(){
+ "use server";
+ if(!await isOwner()||process.env.VERCEL_ENV!=="production")throw Error("Unauthorized");
+ for(const site of ["the-239","the-ai-signal"])await countAudience(site,["synthetic.qa"]);
+ revalidatePath("/analytics");
+}
 export async function Delivery(){
  if(!await isOwner())return null;
  const metrics=await readReach(28).catch(()=>null);
@@ -18,7 +25,7 @@ export async function Delivery(){
  <p>The 239 and The AI Signal · Daily at 15:00 UTC · Latest issue published today or yesterday after Dec 24, 2026. Separate subscriber lists. Review locked attempts in Resend before intervening.</p>
  <div style={{display:"flex",gap:18,marginBlock:16}}><form action={check.bind(null,false)}><button style={{textDecoration:"underline"}}>Check new issues</button></form><form action={check.bind(null,true)}><button style={{textDecoration:"underline"}}>Send private tests</button></form></div>
  {rows.length?rows.filter((r,i)=>i<6||i>=rows.length-6).map((r,i)=><div key={i}>{r}</div>):"No checks recorded."}
- <h2>Publication referrals · last 28 days</h2>
+ <h2>Publication referrals · last 28 days</h2><form action={verifyCounters}><button style={{textDecoration:"underline"}}>Test counters with synthetic data</button></form>
  <p>Observed visits and clicks, not unique subscribers. QA traffic excluded. <a href="/partnerships" style={{textDecoration:"underline"}}>Review sponsor inquiries by source →</a></p>
  {["the-239","the-ai-signal"].map(site=>{
  const sums:Record<string,number>={}; let qa=0;
