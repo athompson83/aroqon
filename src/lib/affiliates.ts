@@ -1,27 +1,53 @@
 import { z } from "zod";
 
+export const rollover: Record<string, string> = {
+  "ecgtools-20": "arqecgtools-20",
+  "ecglabbooks-20": "arqecgbooks-20",
+  "nremtkit-20": "arqnremtkit-20",
+  "nremtbooks-20": "arqnremtbooks-20",
+  "resusgear-20": "arqresusgear-20",
+  "resusbooks-20": "arqresusbooks-20",
+  "resusstudyyt-20": "arqstudyyt-20",
+  "resusecgvideo-20": "arqstudyyt-20",
+  "resushome-20": "arqresusgear-20"
+};
+export const currentTags = (tags: string[]) => [...new Set(tags.map(t => rollover[t] ?? t))];
 export const channels: Record<string, string> = {
-  "ecgtools-20": "Mastering Cardiology · Paper practice",
-  "nremtkit-20": "Master the NREMT · Student kit",
-  "resusstudyyt-20": "YouTube · Study tools",
-  "resushome-20": "Resuscitationist · Home",
-  "resusbooks-20": "Resuscitationist · Books",
-  "resusgear-20": "Resuscitationist · Field Kit",
-  "nremtbooks-20": "Master the NREMT",
-  "ecglabbooks-20": "Mastering Cardiology",
-  "theresuscitat-20": "Original links · mixed sources",
-  "resusecgvideo-20": "YouTube · ECG pilot",
-  "resusinsta-20": "Instagram",
-  "resusletter-20": "Resuscitationist · Newsletter",
-  "groundexact-20": "GroundExact",
-  "captivatehq-20": "Captivate",
-  "bjjflow-20": "BJJ Flow",
-  "the239guide-20": "The 239",
-  "aisignalhq-20": "The AI Signal",
-  "riseswfl-20": "Rise SWFL",
-  "authorhubhq-20": "AuthorHub",
+  "arqecgtools-20": "Mastering Cardiology · Paper practice",
+  "arqecgbooks-20": "Mastering Cardiology",
+  "arqnremtkit-20": "Master the NREMT · Student kit",
+  "arqnremtbooks-20": "Master the NREMT",
+  "arqresusgear-20": "Resuscitationist · Field Kit",
+  "arqresusbooks-20": "Resuscitationist · Books",
+  "arqstudyyt-20": "YouTube · Books and study tools",
+  "ecgtools-20": "Historical · Mastering Cardiology · Paper practice",
+  "nremtkit-20": "Historical · Master the NREMT · Student kit",
+  "resusstudyyt-20": "Historical · YouTube · Study tools",
+  "resushome-20": "Historical · Resuscitationist · Home",
+  "resusbooks-20": "Historical · Resuscitationist · Books",
+  "resusgear-20": "Historical · Resuscitationist · Field Kit",
+  "nremtbooks-20": "Historical · Master the NREMT",
+  "ecglabbooks-20": "Historical · Mastering Cardiology",
+  "theresuscitat-20": "Historical · Original links · mixed sources",
+  "resusecgvideo-20": "Historical · YouTube · ECG pilot",
+  "resusinsta-20": "Historical · Instagram",
+  "resusletter-20": "Historical · Resuscitationist · Newsletter",
+  "groundexact-20": "Historical · GroundExact",
+  "captivatehq-20": "Historical · Captivate",
+  "bjjflow-20": "Historical · BJJ Flow",
+  "the239guide-20": "Historical · The 239",
+  "aisignalhq-20": "Historical · The AI Signal",
+  "riseswfl-20": "Historical · Rise SWFL",
+  "authorhubhq-20": "Historical · AuthorHub",
 };
 export const placements: Record<string, string> = {
+  "arqecgtools-20": "https://www.masteringcardiology.com/books/",
+  "arqecgbooks-20": "https://www.masteringcardiology.com/books/",
+  "arqnremtkit-20": "https://masterthenremt.com/#student-resources",
+  "arqnremtbooks-20": "https://masterthenremt.com/#books",
+  "arqresusgear-20": "https://www.theresuscitationist.com/",
+  "arqresusbooks-20": "https://www.theresuscitationist.com/books/",
+  "arqstudyyt-20": "https://www.theresuscitationist.com/study-tools/?from=youtube",
   "ecgtools-20": "https://www.masteringcardiology.com/books/",
   "nremtkit-20": "https://masterthenremt.com/#student-resources",
   "resusstudyyt-20": "https://www.theresuscitationist.com/study-tools/?from=youtube",
@@ -93,7 +119,7 @@ export function audit(value: string, t: string, products: Product[]) {
       ? "Outside catalog"
       : p.retired
         ? "Retired product"
-        : !p.tags.includes(t)
+        : !p.tags.includes(t) && !currentTags(p.tags).includes(t)
           ? "Review channel fit"
           : "Matches • " + p.title;
   } catch {
