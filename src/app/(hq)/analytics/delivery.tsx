@@ -21,15 +21,19 @@ export async function Delivery(){
  <h2>Publication referrals · last 28 days</h2>
  <p>Observed visits and clicks, not unique subscribers. QA traffic excluded. <a href="/partnerships" style={{textDecoration:"underline"}}>Review sponsor inquiries by source →</a></p>
  {["the-239","the-ai-signal"].map(site=>{
- const sums:Record<string,number>={};
+ const sums:Record<string,number>={}; let qa=0;
  for(const r of metrics?.reports||[]){
  if(r.source!==sourceFor(site)||!r.label.startsWith(prefix(r.day)))continue;
  const k=r.label.slice(prefix(r.day).length);
- if(k.endsWith(".qa"))continue;
+ if(k.endsWith(".qa")){qa+=r.value;continue;}
  sums[k]=(sums[k]||0)+r.value;
  }
  return <div key={site} style={{marginBlock:14}}><strong>{site==="the-239"?"The 239":"The AI Signal"}</strong>
  {Object.entries(sums).map(([k,n])=><div key={k}>{k.replaceAll("_"," ").replace("."," · ")} — {n}</div>)}
- {!metrics?" Metrics unavailable":!Object.keys(sums).length?" Awaiting traffic":null}</div>})}
+ {!metrics?" Metrics unavailable":!Object.keys(sums).length?" Awaiting traffic":null}<details><summary>Tracking checks and sponsorship prospects</summary>
+ <p>Excluded QA events in this window — {qa}</p>
+ <p>Uncontacted prospects based on the Dec 24 edition. No sponsor interest or revenue assumed.</p>
+ {site==="the-239"?<ul><li>Savour Coffee · Test a weekend coffee stop with a tracked menu link.</li><li>Florida Everblades · Propose a game-night listing with ticket clicks measured separately.</li><li>Naples Art · Explore an event calendar exchange to attract readers.</li></ul>:<ul><li>Mistral · Explore a labeled Discovery workflow demo for readers comparing research tools.</li><li>Anthropic · Assess workshop sponsorship for reproducible AI experiments.</li></ul>}
+ <p>Start with a no-cost reader exchange. Before pitching paid placements, document opt-ins and measured clicks. Keep paid material separate from editorial coverage.</p></details></div>})}
  </section>
 }
