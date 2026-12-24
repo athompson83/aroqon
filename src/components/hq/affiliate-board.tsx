@@ -2,6 +2,7 @@
 import { sites, type Activity } from "@/lib/affiliate-events";
 import { useState } from "react";
 import {
+  currentTags,
   channels,
   pilotVideos,
   drafts,
@@ -61,7 +62,8 @@ export function AffiliateBoard({
     [table, setTable] = useState(""),
     [csv, typeCsv] = useState("");
 
-  const { products, reports } = data;
+  const { reports } = data;
+  const products = data.products.map(p => ({ ...p, tags: currentTags(p.tags) }));
   const months = [
     ...new Set([
       ...reports.map((r) => r.month),
@@ -614,8 +616,7 @@ export function AffiliateBoard({
         <section className={card}>
           <h2 className="text-lg font-semibold">Tracking IDs</h2>
           <p>
-            Register each publishing URL with Amazon before using a reserved ID. Five ECG lessons
-            use the pilot ID. Earlier descriptions outside this test retain the legacy ID.
+            Use the seven arq IDs for current links. Historical IDs remain available for reporting only.
           </p>
           {tags
             .filter((k) => !channel || channel === k)
@@ -652,8 +653,8 @@ export function AffiliateBoard({
                     )}
                   </p>
                 </div>
-                <button className={btn} onClick={() => copy(k)}>
-                  {k} · Copy
+                <button disabled={!k.startsWith("arq")} className={btn} onClick={() => copy(k)}>
+                  {k} · {k.startsWith("arq") ? "Copy" : "Archive"}
                 </button>
               </div>
             ))}
@@ -691,7 +692,7 @@ export function AffiliateBoard({
                 e.preventDefault();
                 void save({
                   ...data,
-                  products: [draft, ...products.filter((p) => p.asin !== editing)],
+                  products: [draft, ...data.products.filter((p) => p.asin !== editing)],
                 });
               }}
             >
@@ -781,7 +782,7 @@ export function AffiliateBoard({
                 {!p.retired && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {p.tags
-                      .filter((t) => !channel || channel === t)
+                      .filter((t) => t.startsWith("arq") && (!channel || channel === t))
                       .map((t) => (
                         <button
                           className={btn}
