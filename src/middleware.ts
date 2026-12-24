@@ -12,6 +12,7 @@ export async function middleware(req: NextRequest) {
   if (
     [
       "/api/newsletter-signup",
+      "/api/publication",
       "/api/reach",
       "/api/affiliate-events",
       "/api/practice-events",
