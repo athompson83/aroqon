@@ -3,6 +3,7 @@ import { SESSION_COOKIE, verifyToken } from "./lib/session";
 
 // Public POSTs to the write-only counter are validated inside its handler.
 export async function middleware(req: NextRequest) {
+  if(req.method==="GET" && req.nextUrl.pathname==="/api/newsletter-delivery")return NextResponse.next();
   if (
     req.nextUrl.pathname.startsWith("/partner/") ||
     req.nextUrl.pathname === "/Resuscitationist-Partner-Kit.pdf"
