@@ -81,6 +81,23 @@ export default async function Overview() {
     ...sources.filter((row) => row.stale).map((row) => row.label),
     ...missing.map(sourceLabel),
   ];
+  const freshness = [
+    ...sources.map((row) => ({
+      source: row.source,
+      label: row.label,
+      lastReported: row.latest.created_at,
+      state: row.stale ? "Overdue" : "Current",
+      windowHours: SOURCES[row.source]?.staleAfterHours ?? 48,
+    })),
+    ...missing.map((source) => ({
+      source,
+      label: sourceLabel(source),
+      lastReported: null,
+      state: "Missing",
+      windowHours: SOURCES[source].staleAfterHours,
+    })),
+  ].sort((a, b) => Number(a.state === "Current") - Number(b.state === "Current"));
+  const freshSources = freshness.filter((row) => row.state === "Current").length;
   const sourceLabels = Object.fromEntries(
     [...new Set([...data.signals.map((s) => s.source), ...sources.map((s) => s.source)])].map(
       (s) => [s, sourceLabel(s)],
@@ -99,7 +116,15 @@ export default async function Overview() {
   const portfolioSeries = series.filter((s) => !s.project || !MATRIX_METRICS.has(s.metric));
 
   const progress = projectProgress(data.tasks);
-  const nextUp = data.tasks.filter((t) => t.status !== "done" && t.status !== "dropped");
+  const nextUp = data.tasks
+    .filter((t) => t.status !== "done" && t.status !== "dropped")
+    .sort(
+      (a, b) =>
+        a.priority.localeCompare(b.priority) ||
+        Number(b.status === "blocked") - Number(a.status === "blocked") ||
+        (a.due_on ?? "9999-12-31").localeCompare(b.due_on ?? "9999-12-31") ||
+        a.updated_at.localeCompare(b.updated_at),
+    );
   const hk = data.housekeeping;
 
   return (
@@ -121,6 +146,53 @@ export default async function Overview() {
           </Link>
         </nav>
       </header>
+      <Panel
+        title="Data freshness"
+        action={
+          <Link href="/reports" className="hover:text-foreground">
+            Review source reports →
+          </Link>
+        }
+      >
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span
+            className={cn(
+              "text-xl font-semibold tabular-nums",
+              overdue.length ? "text-warn" : "text-good",
+            )}
+          >
+            {freshSources}/{freshness.length} reporting sources current
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {overdue.length} overdue or missing · evaluated{" "}
+            {new Date(nowMs).toLocaleString("en-US", {
+              timeZone: "America/New_York",
+              timeZoneName: "short",
+            })}
+          </span>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {freshness.map((row) => (
+            <div key={row.source} className="rounded-lg border px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">{row.label}</span>
+                <span
+                  className={cn(
+                    "shrink-0 rounded px-1.5 py-0.5 text-xs font-medium",
+                    row.state === "Current" ? "bg-good/15 text-good" : "bg-warn/15 text-warn",
+                  )}
+                >
+                  {row.state}
+                </span>
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {row.lastReported ? ageLabel(row.lastReported, nowMs) + " ago" : "No report received"}{" "}
+                · expected within {row.windowHours}h
+              </div>
+            </div>
+          ))}
+        </div>
+      </Panel>
       <Panel
         title={open.length ? `Attention · ${open.length} open` : "Attention"}
         action={
@@ -166,8 +238,8 @@ export default async function Overview() {
           label="Agents on track"
           value={`${agents.on_track}/${data.agents.length}`}
           hint={
-            agents.drifting + agents.blocked + agents.idle
-              ? `${agents.drifting} drifting · ${agents.blocked} blocked · ${agents.idle} idle`
+            agents.drifting + agents.blocked + agents.idle + agents.unknown
+              ? `${agents.drifting} drifting · ${agents.blocked} blocked · ${agents.idle} idle · ${agents.unknown} unknown`
               : undefined
           }
           tone={agents.drifting + agents.blocked + agents.idle + agents.unknown ? "warn" : "good"}
@@ -188,7 +260,7 @@ export default async function Overview() {
               All reports →
             </Link>
           }
-          className="xl:col-span-7"
+          className="order-2 min-w-0 xl:col-span-12"
         >
           <ReportsPanel
             tabs={sources.map((s) => ({
@@ -206,11 +278,11 @@ export default async function Overview() {
         <Panel
           title="Portfolio"
           action="Select a project for details"
-          className="min-w-0 xl:col-span-5"
+          className="order-1 min-w-0 xl:col-span-12"
         >
           <div id="portfolio" className="scroll-mt-44 overflow-x-auto">
             <p className="mb-2 text-xs text-muted-foreground">
-              Readings older than 72 hours are marked stale.
+              Readings older than 72 hours are marked stale. Missing readings are not zero.
             </p>
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-muted-foreground">
@@ -225,8 +297,8 @@ export default async function Overview() {
               </thead>
               <tbody className="divide-y">
                 {statuses.map(({ project: p, status }) => (
-                  <tr key={p.slug} className="align-top">
-                    <td className="min-w-44 py-2 pr-3">
+                  <tr key={p.slug} className="align-top transition-colors hover:bg-muted/40">
+                    <td className="min-w-52 py-2 pr-3">
                       <div className="flex items-center gap-2">
                         <Dot status={status.health} />
                         <ProjectDrawer
@@ -284,7 +356,9 @@ export default async function Overview() {
                           }
                         >
                           {stale ? (
-                            <span className="text-xs">Stale</span>
+                            <span className="text-xs font-medium text-warn">
+                              Stale · {ageLabel(s.asOf, nowMs)}
+                            </span>
                           ) : s ? (
                             c.format ? (
                               c.format(s.latest)
@@ -399,7 +473,10 @@ export default async function Overview() {
         </Panel>
 
         <div className="space-y-6 xl:col-span-4">
-          <Panel title="Business">
+          <Panel
+            title="Business"
+            action={`${portfolioSeries.filter((s) => !currentReading(s.asOf, nowMs)).length} stale readings`}
+          >
             {portfolioSeries.length ? (
               <ul className="divide-y text-sm">
                 {portfolioSeries.map((s) => (
@@ -441,8 +518,9 @@ export default async function Overview() {
                 ))}
             </ul>
             <p className="mt-3 text-xs text-muted-foreground">
-              {m.needsAttention} need you · {m.deliveryProblems} delivery problems in the last{" "}
-              {m.sent} sent
+              {mail.error
+                ? "Mail totals may be incomplete until the source reconnects."
+                : `${m.needsAttention} need you · ${m.deliveryProblems} delivery problems in the last ${m.sent} sent`}
             </p>
           </Panel>
         </div>
@@ -479,11 +557,19 @@ function MetricRow({
           )}
         </span>
       </span>
-      <Sparkline points={s.points} />
-      <span className="w-20 text-right tabular-nums">{formatValue(s.latest, s.unit)}</span>
-      <span className="w-14 text-right text-xs tabular-nums text-muted-foreground">
-        {delta ? `${delta > 0 ? "+" : ""}${formatValue(delta, s.unit)}` : ""}
-      </span>
+      {currentReading(s.asOf, nowMs) ? (
+        <>
+          <Sparkline points={s.points} />
+          <span className="w-20 text-right tabular-nums">{formatValue(s.latest, s.unit)}</span>
+          <span className="w-14 text-right text-xs tabular-nums text-muted-foreground">
+            {delta ? `${delta > 0 ? "+" : ""}${formatValue(delta, s.unit)}` : ""}
+          </span>
+        </>
+      ) : (
+        <span className="shrink-0 text-right text-xs text-muted-foreground">
+          Last known: {formatValue(s.latest, s.unit)}
+        </span>
+      )}
     </li>
   );
 }
