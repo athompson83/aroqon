@@ -9,7 +9,7 @@ export async function history(){
  const r=await list({prefix:root+p.key+"/",limit:40});
  return r.blobs.map(b=>p.name+" · "+b.uploadedAt.toISOString().slice(0,16)+" UTC · "+b.pathname.split("/").pop()?.slice(14).replaceAll("_"," "));
  }));
- return rows.flat();
+ return rows.flatMap(group=>group.slice(0,6));
 }
 async function api(path:string,body?:object,key?:string){
  const result=await fetch("https://api.resend.com/"+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json",...(key?{"Idempotency-Key":key}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store",signal:AbortSignal.timeout(8000)});
@@ -21,7 +21,7 @@ async function page(url:string){
  if(!r.ok)throw Error("site_unavailable");
  return r.text();
 }
-export async function run(test=false){
+export async function run(test=false,scheduled=true){
  if(process.env.VERCEL_ENV!=="production")throw Error("Production only");
  const sample=(await list({limit:1})).blobs[0];
  const access=sample?.url.includes(".public.blob.")?"public":"private";
@@ -38,7 +38,7 @@ export async function run(test=false){
  issue=String(Number(number));
  const today=new Date().toLocaleDateString("sv-SE",{timeZone:"America/New_York"});
  const url=origin+path;
- const html='<div style="max-width:580px;margin:auto;padding:28px;font:18px/1.6 Arial;color:#113f40"><strong>'+p.name+' · '+date+'</strong><h1 style="font:36px Georgia">'+title+'</h1><p>'+desc+'</p><p><a style="background:#104742;color:white;display:inline-block;padding:12px 20px;border-radius:25px" href="'+url+'?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign='+p.key+'-'+issue+'">Read the full edition →</a></p>';
+ const html='<div style="max-width:580px;margin:auto;padding:28px;font:18px/1.6 Arial;color:#113f40"><strong>'+p.name+' · '+date+'</strong><h1 style="font:36px Georgia">'+title+'</h1><p>'+desc+'</p><p><a style="background:#104742;color:white;display:inline-block;padding:12px 20px;border-radius:25px" href="'+url+'?utm_source='+(test?"qa":"newsletter")+'&amp;utm_medium=email&amp;utm_campaign='+p.key+'-'+issue+'">Read the full edition →</a></p>';
  const from=p.name+" <newsletters@aroqon.com>";
  const id=p.key+"-"+issue;
  const subject=p.name+" | "+title.replaceAll("&amp;","&").replaceAll("&#39;","'");
@@ -70,7 +70,7 @@ export async function run(test=false){
  }
  status+="_"+count+"_eligible";
  }catch(e){const msg=e instanceof Error?e.message:"";status="review_"+(/^[a-zA-Z0-9_]{1,50}$/.test(msg)?msg:"connection_or_lock")}
- const label=(test?"QA":"Daily")+"_issue_"+issue+"_"+status;
+ const label=(test?"QA":scheduled?"Scheduled":"Manual")+"_issue_"+issue+"_"+status;
  result.push(p.key+" "+label);
  await write(p.key+"/"+(9999999999999-Date.now())+"-"+label);
  }
