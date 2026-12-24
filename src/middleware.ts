@@ -10,6 +10,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   if (
     [
+      "/api/newsletter-signup",
       "/api/reach",
       "/api/affiliate-events",
       "/api/practice-events",
