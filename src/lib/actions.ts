@@ -212,3 +212,23 @@ export async function mailTaskAction(input: unknown): ReturnType<typeof linkMail
   if (!(await isOwner())) return NOT_SIGNED_IN;
   return linkMailTask(input, saveTaskAction);
 }
+
+export async function saveAppReading(text: string): Promise<Result<number>> {
+  try {
+    if (!(await isOwner())) return NOT_SIGNED_IN;
+    if (typeof text !== "string" || text.length > 300000)
+      return { ok: false, error: "Import up to 300,000 characters at a time." };
+    let input: unknown;
+    try {
+      input = JSON.parse(text);
+    } catch {
+      return { ok: false, error: "Enter valid JSON. No readings have been changed." };
+    }
+    const { importApps } = await import("./app-storage");
+    const result = await importApps(input);
+    if (result.ok) revalidatePath("/apps");
+    return result;
+  } catch {
+    return { ok: false, error: "Save unconfirmed. Refresh to check for newer readings before retrying." };
+  }
+}

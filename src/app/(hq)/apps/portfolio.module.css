@@ -1,0 +1,191 @@
+.shell {
+  max-width: 1472px;
+  margin: 0 auto;
+  padding: clamp(20px, 2vw, 32px) clamp(16px, 3vw, 40px);
+  --teal: light-dark(#086c64, #69dfcd);
+  --subtle: light-dark(#edf8f6, #15322f);
+  --amber: light-dark(#964b0a, #ffd191);
+}
+.shell :is(button, summary) { cursor: pointer; }
+.shell button:disabled { cursor: default; }
+.shell :is(button, a):focus-visible,
+.shell label:focus-within:has(input[type="search"]) {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  margin: 24px 0;
+  gap: 4px;
+}
+.filters button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  text-align: left;
+  padding: 12px clamp(12px, 1.35vw, 24px);
+  border-radius: 9px;
+  line-height: 1.25;
+}
+.filters strong {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  font-weight: 600;
+}
+.filters button:hover, .appleLink:hover, .close:hover { background: var(--muted); }
+.filters button[aria-pressed="true"] {
+  color: var(--teal);
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teal) 25%, transparent);
+}
+.filters button[aria-pressed="true"] strong { color: inherit; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  padding: 20px 22px 15px;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 4px #0f233008;
+  border-radius: 16px;
+}
+.icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  border-radius: 12px;
+  background-image: linear-gradient(145deg,#ffffff38 0%, transparent 58%,#0002);
+  color: white;
+  box-shadow: inset 0 1px 1px #ffffff40, inset 0 -1px 1px #0001;
+}
+.status {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 100px;
+  gap: 7px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.status::before {
+  content: "";
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: currentColor;
+}
+.review { background: light-dark(#eaf2ff, #172f53); color: light-dark(#2656a1, #a7ceff); }
+.release { background: var(--subtle); color: var(--teal); }
+.warning { background: light-dark(#fde9e8, #4a2124); color: light-dark(#a52724, #ffa5aa); }
+.preparing { background: light-dark(#fff3de, #3c2d1d); color: var(--amber); }
+.caution { color: var(--amber); font-weight: 550; }
+.numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr;
+  margin: 14px 0;
+  padding: 12px 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--muted) 67%, var(--card));
+}
+.numbers > div {
+  text-align: center;
+  padding: 0 2px;
+  overflow-wrap: anywhere;
+}
+.numbers > div + div { border-left: 1px solid var(--border); }
+.numbers dt { font-size: 12px; color: var(--muted-foreground); }
+.numbers dd { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.action, .appleLink, .textLink, .manage {
+  font-weight: 550;
+  font-size: 14px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  line-height: 1.4;
+}
+.action, .appleLink { padding: 9px 14px; border: 1px solid var(--border); background: var(--card); }
+.action { background: #0b7169; border-color: #0b7169; color: white; }
+.action:hover { background: #075d56; }
+.textLink, .manage { color: var(--teal); }
+.textLink:hover { text-decoration: underline; }
+.manage { padding: 7px 10px 7px 14px; background: var(--subtle); }
+.manage:hover { box-shadow: inset 0 0 0 1px var(--teal); }
+.dialog {
+  position: fixed;
+  margin: auto;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  max-width: min(900px, calc(100% - 24px));
+  width: 100%;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 72px #05162333;
+}
+.dialog::backdrop { background: #08182b73; }
+.dialog .appleLink { padding: 7px 10px; font-size: 13px; }
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  border-radius: 50%;
+  padding: 9px;
+  border: 1px solid var(--border);
+}
+.history { font-size: 13px; width: 100%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.history :is(td, th) { padding: 9px 12px; text-align: right; }
+.history tr > :nth-child(-n+2) { text-align: left; }
+.history small { display: block; font-weight: 400; font-size: 12px; color: var(--muted-foreground); }
+.history tr + tr, .history tbody { border-top: 1px solid var(--border); }
+.history thead { background: var(--muted); font-size: 12px; }
+.history tbody tr:first-child { background: var(--subtle); }
+.history tr > :first-child { position: sticky; left: 0; background: var(--card); border-right: 1px solid var(--border); }
+@media (max-width: 1000px) {
+  .filters button { flex-direction: column-reverse; padding: 8px 4px; text-align: center; justify-content: flex-end; font-size: 12px; }
+}
+@media (max-width: 840px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: 16px; }
+}
+@media (max-width: 540px) {
+  .shell { padding: 18px 12px; }
+  .filters { margin: 18px 0; gap: 1px; padding: 3px; }
+  .filters button { font-size: 11px; overflow-wrap: anywhere; padding-inline: 1px; }
+  .filters strong { font-size: 18px; }
+  .card { padding: 14px 12px 10px; }
+  .numbers dt { font-size: 11px; }
+  .numbers dd { font-size: 18px; }
+  .action, .appleLink { padding: 9px; font-size: 13px; }
+  .icon { width: 42px; height: 42px; font-size: 16px; }
+  .status { font-size: 11px; }
+}
+@media (max-width: 365px) {
+  .numbers dt, .filters button { font-size: 10px; }
+  .numbers { grid-template-columns: 1fr 1fr 1.1fr 1fr 1.1fr; }
+}
