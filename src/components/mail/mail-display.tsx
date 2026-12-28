@@ -243,7 +243,7 @@ export function MailDisplay({ mail, senders, onTriage, onDirty, onHistory }: Mai
               sandbox="allow-popups allow-popups-to-escape-sandbox"
               referrerPolicy="no-referrer"
               srcDoc={withLinkTargets(loaded.html)}
-              className="h-full min-h-[400px] w-full rounded-md border bg-white"
+              className="h-full min-h-[400px] w-full rounded-md border bg-white [color-scheme:light]"
             />
           ) : (
             <p className="text-muted-foreground">This email has no body.</p>

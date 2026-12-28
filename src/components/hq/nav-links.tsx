@@ -2,44 +2,107 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import {
+  ChartNoAxesCombined,
+  ClipboardCheck,
+  FileText,
+  FolderOpen,
+  Handshake,
+  LayoutDashboard,
+  Link2,
+  Mail,
+  Menu,
+  Smartphone,
+  X,
+  SquarePlay,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Overview" },
-  { href: "/analytics", label: "Analytics" },
-  { href: "/apps", label: "Apps" },
-  { href: "/reports", label: "Reports" },
-  { href: "/youtube", label: "YouTube" },
-  { href: "/affiliates", label: "Affiliates" },
-  { href: "/partnerships", label: "Partnerships" },
-  { href: "/todo", label: "To-do" },
-  { href: "/mail", label: "Mail" },
-  { href: "/files", label: "Files" },
+  { href: "/", label: "Overview", Icon: LayoutDashboard },
+  { href: "/analytics", label: "Analytics", Icon: ChartNoAxesCombined },
+  { href: "/apps", label: "Apps", Icon: Smartphone },
+  { href: "/reports", label: "Reports", Icon: FileText },
+  { href: "/youtube", label: "YouTube", Icon: SquarePlay },
+  { href: "/affiliates", label: "Affiliates", Icon: Link2 },
+  { href: "/partnerships", label: "Partnerships", Icon: Handshake },
+  { href: "/todo", label: "To-do", Icon: ClipboardCheck },
+  { href: "/mail", label: "Mail", Icon: Mail },
+  { href: "/files", label: "Files", Icon: FolderOpen },
 ];
 
 export function NavLinks() {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const group = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (!group.current?.contains(e.target as Node)) setOpen(false);
+    };
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("focusin", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("focusin", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
   return (
-    <nav className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden whitespace-nowrap text-sm max-lg:order-last max-lg:w-full">
-      {NAV.map((n) => {
-        const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
-        return (
-          <Link
-            key={n.href}
-            href={n.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "border-b-2 px-2.5 py-2 transition-colors",
-              active
-                ? "border-teal-600 font-semibold text-teal-700 dark:border-teal-300 dark:text-teal-300"
-                : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-            )}
-          >
-            {n.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <div ref={group} className="max-xl:order-first">
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={open ? "Close navigation" : "Open navigation"}
+        aria-expanded={open}
+        aria-controls="hq-nav"
+        className="grid size-9 place-items-center rounded-lg hover:bg-accent xl:hidden"
+        onClick={() => setOpen(!open)}
+      >
+        {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
+      </button>
+      <nav
+        id="hq-nav"
+        aria-label="Main"
+        className={cn(
+          "gap-1 text-sm font-medium xl:flex",
+          "max-xl:absolute max-xl:top-full max-xl:left-2 max-xl:max-h-[calc(100dvh-5rem)] max-xl:w-[min(24rem,calc(100%-1rem))] max-xl:grid-cols-2 max-xl:overflow-y-auto max-xl:rounded-xl max-xl:border max-xl:bg-popover max-xl:p-2 max-xl:shadow-xl",
+          open ? "grid" : "hidden",
+        )}
+      >
+        {NAV.map(({ href, label, Icon }) => {
+          const active = pathname === href || pathname.startsWith(href + "/");
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              onClick={() => setOpen(false)}
+              className={cn(
+                "flex min-h-11 items-center gap-2 rounded-[10px] px-2.5 transition-colors xl:min-h-9 xl:px-2 2xl:px-3",
+                active
+                  ? "bg-accent font-semibold text-primary"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Icon className="size-4 shrink-0 xl:hidden min-[104rem]:block" aria-hidden />
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

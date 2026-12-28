@@ -59,9 +59,7 @@ export function Episodes({
                   · {apple.text}
                 </span>
                 <span
-                  className={
-                    apple.stale ? "text-xs text-amber-600" : "text-xs text-muted-foreground"
-                  }
+                  className={apple.stale ? "text-xs text-warn" : "text-xs text-muted-foreground"}
                 >
                   Checked {apple.day}
                   {apple.stale ? " · Needs refresh" : ""}
@@ -91,7 +89,7 @@ export function Episodes({
               return (
                 <details key={ep.code} open={i === 0} className="border-t py-2">
                   <summary className="cursor-pointer py-1 font-medium">
-                    <span className="mr-2 text-sm font-semibold text-teal-600">{ep.code}</span>
+                    <span className="mr-2 text-sm font-semibold text-primary">{ep.code}</span>
                     {ep.title}
                   </summary>
                   <p className={note}>Published {ep.published}</p>
@@ -130,7 +128,7 @@ export function Episodes({
                             <td className="whitespace-nowrap text-muted-foreground">
                               {r.day}
                               {epoch(today) - epoch(r.day) > 2 && (
-                                <span className="block text-amber-600">Needs refresh</span>
+                                <span className="block text-warn">Needs refresh</span>
                               )}
                             </td>
                           </tr>

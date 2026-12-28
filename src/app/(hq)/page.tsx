@@ -1,5 +1,16 @@
 import Link from "next/link";
-import { ChartNoAxesCombined } from "lucide-react";
+import { Banner } from "@/components/hq/banner";
+import { Freshness } from "@/components/hq/freshness";
+import {
+  ArrowDown,
+  Bot,
+  CalendarClock,
+  ChartNoAxesCombined,
+  CircleAlert,
+  Flag,
+  ListChecks,
+  MailOpen,
+} from "lucide-react";
 
 import { ProjectDrawer } from "@/components/hq/project-drawer";
 import { properties } from "@/lib/human";
@@ -77,10 +88,6 @@ export default async function Overview() {
 
   const sources = latestBySource(data.briefs, nowMs);
   const missing = Object.keys(SOURCES).filter((key) => !sources.some((row) => row.source === key));
-  const overdue = [
-    ...sources.filter((row) => row.stale).map((row) => row.label),
-    ...missing.map(sourceLabel),
-  ];
   const freshness = [
     ...sources.map((row) => ({
       source: row.source,
@@ -97,7 +104,7 @@ export default async function Overview() {
       windowHours: SOURCES[source].staleAfterHours,
     })),
   ].sort((a, b) => Number(a.state === "Current") - Number(b.state === "Current"));
-  const freshSources = freshness.filter((row) => row.state === "Current").length;
+  const incomplete = freshness.some((row) => row.state !== "Current");
   const sourceLabels = Object.fromEntries(
     [...new Set([...data.signals.map((s) => s.source), ...sources.map((s) => s.source)])].map(
       (s) => [s, sourceLabel(s)],
@@ -128,113 +135,68 @@ export default async function Overview() {
   const hk = data.housekeeping;
 
   return (
-    <div className="mx-auto w-full max-w-[2400px] space-y-6 p-4 sm:p-6 2xl:px-10">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Portfolio overview</h1>
+    <div className="mx-auto w-full max-w-[1920px] space-y-5 p-4 sm:p-6 2xl:px-10">
+      <Banner>
+        <div>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-[.14em] text-teal-200">
+            {new Date(nowMs).toLocaleDateString("en-US", {
+              timeZone: "America/New_York",
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })}
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-[2rem]">
+            Portfolio overview
+          </h1>
+        </div>
         <nav
           aria-label="Overview shortcuts"
-          className="flex flex-wrap items-center gap-4 text-sm font-medium"
+          className="flex flex-wrap items-center gap-3 text-sm font-semibold"
         >
-          <a href="#portfolio" className="text-muted-foreground hover:text-foreground">
-            {statuses.length} projects ↓
+          <a
+            href="#portfolio"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-slate-950/20 px-3 py-2.5 text-white hover:bg-white/15"
+          >
+            {statuses.length} projects <ArrowDown size={15} aria-hidden />
           </a>
           <Link
             href="/analytics"
-            className="inline-flex items-center gap-2 rounded-lg border border-teal-600/40 bg-teal-500/10 px-3 py-2 text-teal-700 hover:bg-teal-500/20 dark:text-teal-300"
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-200 px-3 py-2.5 text-slate-950 hover:bg-teal-100"
           >
             <ChartNoAxesCombined className="size-4" aria-hidden /> Audience &amp; sales
           </Link>
         </nav>
-      </header>
-      <Panel
-        title="Data freshness"
-        action={
-          <Link href="/reports" className="hover:text-foreground">
-            Review source reports →
-          </Link>
-        }
-      >
-        <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span
-            className={cn(
-              "text-xl font-semibold tabular-nums",
-              overdue.length ? "text-warn" : "text-good",
-            )}
-          >
-            {freshSources}/{freshness.length} reporting sources current
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {overdue.length} overdue or missing · evaluated{" "}
-            {new Date(nowMs).toLocaleString("en-US", {
-              timeZone: "America/New_York",
-              timeZoneName: "short",
-            })}
-          </span>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-          {freshness.map((row) => (
-            <div key={row.source} className="rounded-lg border px-3 py-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium">{row.label}</span>
-                <span
-                  className={cn(
-                    "shrink-0 rounded px-1.5 py-0.5 text-xs font-medium",
-                    row.state === "Current" ? "bg-good/15 text-good" : "bg-warn/15 text-warn",
-                  )}
-                >
-                  {row.state}
-                </span>
-              </div>
-              <div className="mt-1 text-xs text-muted-foreground">
-                {row.lastReported ? ageLabel(row.lastReported, nowMs) + " ago" : "No report received"}{" "}
-                · expected within {row.windowHours}h
-              </div>
-            </div>
-          ))}
-        </div>
-      </Panel>
-      <Panel
-        title={open.length ? `Attention · ${open.length} open` : "Attention"}
-        action={
-          <>
-            {resolvedThisWeek} resolved this week
-            {hk && ` · auto-cleaned ${ageLabel(hk.ran_at, nowMs)} ago`}
-          </>
-        }
-      >
-        {overdue.length > 0 && (
-          <p className="mb-3 text-sm text-warn" role="status">
-            Incomplete coverage. Overdue or missing reports from {overdue.join(", ")}.
-          </p>
-        )}
-        <Attention
-          signals={open}
-          projectNames={projectName}
-          sourceLabels={sourceLabels}
-          ages={Object.fromEntries(open.map((s) => [s.id, ageLabel(s.last_seen, nowMs)]))}
-        />
-      </Panel>
-
+      </Banner>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <Stat
+          icon={CircleAlert}
           label="Open issues"
           value={String(open.length)}
           hint={critical ? `${critical} critical` : undefined}
-          tone={critical ? "bad" : open.length || overdue.length ? "warn" : "good"}
+          tone={critical ? "bad" : open.length || incomplete ? "warn" : "good"}
         />
         <Stat
-          label="Your open to-dos"
+          icon={ListChecks}
+          label="Your to-dos"
           value={String(tasks.mine)}
           hint={`${tasks.open} open in total`}
         />
-        <Stat label="P0" value={String(tasks.p0)} tone={tasks.p0 ? "bad" : "good"} />
         <Stat
+          icon={Flag}
+          label="P0 tasks"
+          value={String(tasks.p0)}
+          tone={tasks.p0 ? "bad" : "good"}
+        />
+        <Stat
+          icon={CalendarClock}
           label="Overdue · stale"
           value={`${tasks.overdue} · ${staleCount}`}
-          hint="stale = untouched 14 days"
+          hint="Stale after 14 days"
           tone={tasks.overdue || staleCount ? "warn" : "good"}
         />
         <Stat
+          icon={Bot}
           label="Agents on track"
           value={`${agents.on_track}/${data.agents.length}`}
           hint={
@@ -245,11 +207,32 @@ export default async function Overview() {
           tone={agents.drifting + agents.blocked + agents.idle + agents.unknown ? "warn" : "good"}
         />
         <Stat
-          label="Mail needing you"
+          icon={MailOpen}
+          label="Mail to review"
           value={mail.error ? "—" : String(m.needsAttention)}
           hint={mail.error ? "Mail sync incomplete" : m.urgent ? `${m.urgent} urgent` : undefined}
           tone={mail.error ? "warn" : m.urgent ? "bad" : undefined}
         />
+      </div>
+
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(21rem,1fr)]">
+        <Panel
+          title={open.length ? `Attention · ${open.length} open` : "Attention"}
+          action={
+            <>
+              {resolvedThisWeek} resolved this week
+              {hk && ` · auto-cleaned ${ageLabel(hk.ran_at, nowMs)} ago`}
+            </>
+          }
+        >
+          <Attention
+            signals={open}
+            projectNames={projectName}
+            sourceLabels={sourceLabels}
+            ages={Object.fromEntries(open.map((s) => [s.id, ageLabel(s.last_seen, nowMs)]))}
+          />
+        </Panel>
+        <Freshness rows={freshness} now={nowMs} />
       </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-12">
@@ -392,7 +375,7 @@ export default async function Overview() {
           {nextUp.length ? (
             <ul className="max-h-[60vh] divide-y overflow-y-auto pr-1">
               {nextUp.map((t) => (
-                <li key={t.id} className="flex items-baseline gap-3 py-2 text-sm">
+                <li key={t.id} className="flex flex-wrap items-baseline gap-3 py-2 text-sm">
                   <span className="w-7 shrink-0 font-mono text-xs uppercase text-muted-foreground">
                     {t.priority}
                   </span>
@@ -415,7 +398,7 @@ export default async function Overview() {
                       </span>
                     )}
                   </span>
-                  <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground max-sm:w-full">
                     <StatusChip status={t.status} />
                     {t.owner === "owner" && isStaleTask(t, nowMs) && (
                       <span className="rounded bg-warn/15 px-1.5 py-0.5 text-[11px] text-warn">

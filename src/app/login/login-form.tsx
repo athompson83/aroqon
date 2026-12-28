@@ -23,6 +23,7 @@ export function LoginForm() {
     >
       <Input
         type="email"
+        aria-label="Email address"
         required
         autoComplete="email"
         placeholder="you@example.com"

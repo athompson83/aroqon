@@ -33,11 +33,16 @@ export function LiveRefresh() {
 
   return (
     <span
-      className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex"
+      className="hidden items-center gap-2 text-xs text-muted-foreground tabular-nums sm:flex"
       title="HQ refreshes itself every 20 seconds while this tab is open"
     >
-      <span className={cn("h-2 w-2 rounded-full bg-good", pending && "animate-pulse")} />
-      Live{updatedAt && ` · ${updatedAt}`}
+      <span
+        className={cn(
+          "h-2 w-2 rounded-full bg-good ring-4 ring-good/10",
+          pending && "animate-pulse",
+        )}
+      />
+      Live{updatedAt && <span className="xl:max-[85rem]:hidden">· {updatedAt}</span>}
     </span>
   );
 }

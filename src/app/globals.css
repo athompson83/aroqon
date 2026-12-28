@@ -1,55 +1,53 @@
 @import "tailwindcss";
 
-:root {
-  --background: oklch(0.985 0.002 250);
-  --foreground: oklch(0.2 0.02 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.02 260);
-  --primary: oklch(0.42 0.14 265);
-  --primary-foreground: oklch(0.98 0.01 265);
-  --secondary: oklch(0.95 0.01 260);
-  --secondary-foreground: oklch(0.25 0.02 260);
-  --muted: oklch(0.955 0.006 260);
-  --muted-foreground: oklch(0.5 0.02 260);
-  --accent: oklch(0.94 0.012 260);
-  --accent-foreground: oklch(0.22 0.02 260);
-  --destructive: oklch(0.58 0.2 27);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.91 0.008 260);
-  --input: oklch(0.91 0.008 260);
-  --ring: oklch(0.42 0.14 265);
-  --good: oklch(0.62 0.15 150);
-  --warn: oklch(0.75 0.15 75);
-  --bad: oklch(0.6 0.2 27);
-  --radius: 0.6rem;
+/* Match Tailwind utilities, native inputs and light-dark() to the same choice. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(html:not([data-theme]), html:not([data-theme]) *) {
+      @slot;
+    }
+  }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --background: oklch(0.17 0.015 260);
-    --foreground: oklch(0.95 0.005 260);
-    --card: oklch(0.21 0.015 260);
-    --card-foreground: oklch(0.95 0.005 260);
-    --popover: oklch(0.21 0.015 260);
-    --popover-foreground: oklch(0.95 0.005 260);
-    --primary: oklch(0.72 0.12 265);
-    --primary-foreground: oklch(0.18 0.02 265);
-    --secondary: oklch(0.26 0.015 260);
-    --secondary-foreground: oklch(0.95 0.005 260);
-    --muted: oklch(0.25 0.012 260);
-    --muted-foreground: oklch(0.7 0.015 260);
-    --accent: oklch(0.28 0.015 260);
-    --accent-foreground: oklch(0.95 0.005 260);
-    --border: oklch(0.3 0.012 260);
-    --input: oklch(0.3 0.012 260);
-    --ring: oklch(0.72 0.12 265);
-    --good: oklch(0.72 0.15 150);
-    --warn: oklch(0.8 0.14 75);
-    --bad: oklch(0.7 0.18 27);
-  }
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f3f6fa, #09121d);
+  --foreground: light-dark(#152439, #eef4fc);
+  --card: light-dark(#ffffff, #111f2d);
+  --card-foreground: var(--foreground);
+  --popover: light-dark(#ffffff, #172938);
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(#066961, #61dfcc);
+  --primary-foreground: light-dark(#ffffff, #052a2b);
+  --secondary: light-dark(#e9eff5, #203446);
+  --secondary-foreground: var(--foreground);
+  --muted: light-dark(#eef3f7, #1a2c3c);
+  --muted-foreground: light-dark(#52657a, #a6bbce);
+  --accent: light-dark(#dcf4ef, #163d40);
+  --accent-foreground: light-dark(#0b574f, #a5f6e8);
+  --destructive: light-dark(#b01e3d, #ff92a0);
+  --destructive-foreground: light-dark(#ffffff, #370711);
+  --border: light-dark(#dce4ed, #293c4d);
+  --input: light-dark(#bccad8, #445e72);
+  --ring: light-dark(#00796e, #64eedb);
+  --good: light-dark(#09623e, #62dfad);
+  --warn: light-dark(#874600, #ffc675);
+  --bad: light-dark(#af1c36, #ff96a2);
+  --radius: 0.75rem;
+  --hq-header: 4rem;
+  --panel-shadow:
+    0 1px 2px light-dark(#172d4406, #0002), 0 5px 20px light-dark(#263b5105, #0000000d);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -120,4 +118,76 @@
 #outreach dialog textarea {
   field-sizing: content;
   min-height: calc(2lh + 1rem + 2px);
+}
+
+/* Paint the selection correctly even before React hydrates the radios. */
+:root[data-theme="light"] .hq-themes [value="light"] + span,
+:root[data-theme="dark"] .hq-themes [value="dark"] + span,
+:root:not([data-theme]) .hq-themes [value="system"] + span {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  box-shadow: 0 1px 3px #0002;
+}
+
+.hq-workspace {
+  background-image: radial-gradient(
+    ellipse 90% 24rem at 15% 0,
+    light-dark(#dbefef9c, #11323487),
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 32rem;
+}
+
+.hq-panel,
+.hq-workspace :where(section, article).bg-card.rounded-xl {
+  box-shadow: var(--panel-shadow);
+}
+
+.hq-workspace :is(button:enabled, summary, select:enabled) {
+  cursor: pointer;
+}
+
+.hq-workspace :is(a, button, summary, select, input, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.hq-workspace :where(input, textarea)::placeholder {
+  color: var(--muted-foreground);
+}
+
+.hq-workspace ::selection {
+  background-color: light-dark(#b0ece3, #19635f);
+}
+
+.hq-workspace :is(dialog, [role="dialog"]) {
+  color: var(--foreground);
+}
+
+.hq-workspace dialog::backdrop {
+  background-color: light-dark(#08192970, #02070ec2);
+  backdrop-filter: blur(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hq-workspace :is(a, button, summary) {
+    transition: none;
+  }
+  .hq-workspace .animate-pulse {
+    animation: none;
+  }
+}
+
+.hq-banner {
+  background:
+    radial-gradient(ellipse 64% 180% at 85% 118%, #0a665f 0%, transparent 85%),
+    linear-gradient(112deg, #0c2238, #10384b 75%, #093239);
+  box-shadow:
+    inset 0 0 0 1px #77eadd24,
+    var(--panel-shadow);
+}
+
+.hq-wave {
+  mask-image: linear-gradient(90deg, transparent, #000 35%, #0009 80%);
 }

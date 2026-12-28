@@ -1,46 +1,46 @@
 import Link from "next/link";
+import { LogOut } from "lucide-react";
 
+import { Brand } from "@/components/hq/brand";
 import { LiveRefresh } from "@/components/hq/live-refresh";
 import { NavLinks } from "@/components/hq/nav-links";
+import { ThemeSwitch } from "@/components/hq/theme-switch";
 import { signOutAction } from "@/lib/actions";
 
 export default function HqLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 border-b bg-card">
-        <div className="mx-auto flex min-h-14 max-w-[1760px] flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2 sm:px-8 2xl:px-10">
-          <Link
-            href="/"
-            className="flex items-center gap-2 font-semibold tracking-tight sm:text-lg"
-          >
-            <svg
-              aria-hidden
-              viewBox="0 0 32 32"
-              className="size-7 text-teal-700 dark:text-teal-300"
-              fill="none"
-            >
-              <path
-                d="M3 28 15 4h2l12 24"
-                stroke="currentColor"
-                strokeWidth="4"
-                strokeLinejoin="round"
-              />
-              <circle cx="16" cy="22" r="3" fill="currentColor" />
-            </svg>
-            Aroqon HQ
+    <div className="hq-workspace flex min-h-screen flex-col">
+      <a
+        href="#workspace"
+        className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:rounded-lg focus:bg-card focus:p-3"
+      >
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-20 h-(--hq-header) border-b bg-card/95 backdrop-blur-xl">
+        <div className="relative mx-auto flex h-full max-w-[1920px] items-center gap-1.5 px-2 sm:gap-4 sm:px-6 xl:gap-5 2xl:px-10">
+          <Link href="/" aria-label="Aroqon HQ" className="shrink-0 rounded-lg">
+            <Brand />
           </Link>
           <NavLinks />
-          <div className="ml-auto flex items-center gap-4">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
             <LiveRefresh />
+            <ThemeSwitch />
             <form action={signOutAction}>
-              <button className="text-sm text-muted-foreground hover:text-foreground">
-                Sign out
+              <button
+                aria-label="Sign out"
+                title="Sign out"
+                className="flex h-9 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <LogOut size={17} aria-hidden />
+                <span className="hidden md:inline">Sign out</span>
               </button>
             </form>
           </div>
         </div>
       </header>
-      <main className="flex-1">{children}</main>
+      <main id="workspace" className="min-w-0 flex-1">
+        {children}
+      </main>
     </div>
   );
 }
