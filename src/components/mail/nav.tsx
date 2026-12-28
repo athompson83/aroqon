@@ -24,7 +24,7 @@ export function Nav({ links, isCollapsed, active, onSelect }: NavProps) {
       data-collapsed={isCollapsed}
       className="group flex flex-col gap-4 py-2 data-[collapsed=true]:py-2"
     >
-      <nav className="grid gap-1 px-2 group-[[data-collapsed=true]]:justify-center group-[[data-collapsed=true]]:px-2">
+      <nav className="grid grid-cols-1 gap-1 px-2 group-data-[collapsed=true]:justify-items-center group-data-[collapsed=true]:px-1">
         {links.map((link) => {
           const variant = link.key === active ? "default" : "ghost";
           return isCollapsed ? (
@@ -49,9 +49,12 @@ export function Nav({ links, isCollapsed, active, onSelect }: NavProps) {
               type="button"
               key={link.key}
               onClick={() => onSelect(link.key)}
-              className={cn(buttonVariants({ variant, size: "sm" }), "justify-start")}
+              className={cn(
+                buttonVariants({ variant, size: "sm" }),
+                "h-auto min-h-8 justify-start py-1 text-left whitespace-normal",
+              )}
             >
-              <link.icon className="mr-2 h-4 w-4" />
+              <link.icon className="h-4 w-4" />
               {link.title}
               {link.label && (
                 <span className={cn("ml-auto", variant === "default" && "text-primary-foreground")}>

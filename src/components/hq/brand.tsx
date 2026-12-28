@@ -16,7 +16,7 @@ export function Brand() {
         />
         <circle cx="18" cy="22.5" r="2.5" fill="currentColor" />
       </svg>
-      <span>
+      <span className="max-[340px]:sr-only">
         Aroqon<span className="ml-1 hidden text-primary min-[360px]:inline">HQ</span>
       </span>
     </span>

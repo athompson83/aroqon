@@ -1,4 +1,4 @@
-import {Delivery} from "./delivery";
+import { Delivery } from "./delivery";
 import { Human } from "./human";
 import { Metricool } from "./metricool";
 import { ShowClicks } from "./show-clicks";
@@ -65,7 +65,7 @@ export default async function Analytics({
     ["import", "Import"],
   ];
   return (
-    <div className="mx-auto max-w-[1760px] space-y-6 px-4 py-5 sm:px-8 2xl:px-10">
+    <div className="hq-page space-y-6 py-5">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Audience &amp; sales</h1>
         <nav
@@ -107,8 +107,10 @@ export default async function Analytics({
             Episode performance ↓
           </a>
         </div>
-        <ShowClicks rows={data.reports} end={end} days={span} live={live} />
-        <Episodes rows={data.reports} today={today} end={end} days={span} live={live} />
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] [&>section]:min-w-0">
+          <ShowClicks rows={data.reports} end={end} days={span} live={live} />
+          <Episodes rows={data.reports} today={today} end={end} days={span} live={live} />
+        </div>
       </section>
       <Publishers rows={reports} today={today} />
       <Delivery />
@@ -124,7 +126,7 @@ export default async function Analytics({
       />
       <details id="import" className={panel + " scroll-mt-28"}>
         <summary className="cursor-pointer font-medium">Import daily totals</summary>
-        <p className={note}>
+        <p className={note + " max-w-prose"}>
           Paste JSON with web and reports arrays. Web rows use date, project, requests, home,
           Google, OpenAI, Bing, Perplexity. Report rows use date, source, metric, value. Dates use
           YYYY-MM-DD. Re-importing a key replaces that reading. For verified daily attribution use

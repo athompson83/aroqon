@@ -35,8 +35,8 @@ export default async function Page() {
   const comparison: Field[] = [...core, "ctr", "stayed", "regular"];
   const colors = ["bg-teal-500", "bg-blue-500", "bg-amber-500"];
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-7 md:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="hq-page grid grid-cols-1 gap-5 py-6 min-[112rem]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <header className="col-span-full flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             YouTube · The Resuscitationist
@@ -58,23 +58,28 @@ export default async function Page() {
       </header>
       {last && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="col-span-full grid grid-cols-2 gap-3 lg:grid-cols-4">
             {core.map((k) => (
-              <div key={k} className="rounded-xl border bg-card p-4">
+              <div
+                key={k}
+                className="min-w-0 rounded-xl border bg-card p-3 [overflow-wrap:anywhere] sm:p-4"
+              >
                 <div className="text-sm text-muted-foreground">{labels[k]}</div>
-                <p className="my-2 text-2xl font-semibold tabular-nums">{display(k, last[k])}</p>
+                <p className="my-2 text-xl font-semibold tabular-nums sm:text-2xl">
+                  {display(k, last[k])}
+                </p>
                 <span className="text-xs text-muted-foreground">
                   {prev ? "Previous · " + display(k, prev[k]) : "First snapshot"}
                 </span>
               </div>
             ))}
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
             <section className="rounded-xl border bg-card p-5">
               <h2 className="mb-4 font-semibold">YouTube revenue mix</h2>
               {revenueFields.map((k, i) => (
                 <div key={k} className="mb-4 text-sm">
-                  <div className="mb-1 flex justify-between">
+                  <div className="mb-1 flex flex-wrap justify-between gap-2">
                     <span>{labels[k]}</span>
                     <strong>{display(k, last[k])}</strong>
                   </div>
@@ -99,7 +104,7 @@ export default async function Page() {
             <section className="rounded-xl border bg-card p-5">
               <h2 className="mb-4 font-semibold">Website conversions from YouTube</h2>
               {conversion.map((k) => (
-                <div key={k} className="flex justify-between border-b py-2 text-sm">
+                <div key={k} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm">
                   <span>{labels[k]}</span>
                   <strong>{display(k, last[k])}</strong>
                 </div>
@@ -110,7 +115,7 @@ export default async function Page() {
               </p>
             </section>
           </div>
-          <section className="overflow-x-auto rounded-xl border bg-card p-5">
+          <section className="min-w-0 overflow-x-auto rounded-xl border bg-card p-5">
             <h2 className="mb-1 font-semibold">Rolling 28-day results</h2>
             <p className="mb-4 text-xs text-muted-foreground">
               Overlapping periods · Last 90 days of snapshots
@@ -146,7 +151,7 @@ export default async function Page() {
         </>
       )}
       <section className="rounded-xl border bg-card p-5">
-        <div className="flex justify-between gap-2">
+        <div className="flex flex-wrap justify-between gap-2">
           <h2 className="font-semibold">YouTube affiliate placements · {month}</h2>
           <Link className="text-sm text-primary underline" href="/affiliates">
             Affiliate ledger
@@ -157,7 +162,7 @@ export default async function Page() {
           const events = activity?.filter((v) => v.tag === tag && v.month === month);
           return (
             <div
-              className="mt-4 flex flex-wrap justify-between gap-3 border-t pt-3 text-sm"
+              className="mt-4 grid gap-2 border-t pt-3 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-4"
               key={tag}
             >
               <strong>{channels[tag]}</strong>
@@ -171,7 +176,7 @@ export default async function Page() {
         })}
         {(!aff || !activity) && <p>Some affiliate data is unavailable.</p>}
       </section>
-      <section className="space-y-3 rounded-xl border bg-card p-5">
+      <section className="min-w-0 space-y-3 rounded-xl border bg-card p-5">
         <h2 className="text-lg font-semibold">Practice traffic · 28 days</h2>
         <p className="text-sm text-muted-foreground">
           Today and 27 preceding days, Eastern time. The comparison covers the previous 28 days.
@@ -232,7 +237,10 @@ export default async function Page() {
       </section>
       <YouTubeEntry />
       {reviews.map((r) => (
-        <details className="rounded-xl border bg-card p-5" key={r.id}>
+        <details
+          className="col-span-full min-w-0 rounded-xl border bg-card p-5 [overflow-wrap:anywhere]"
+          key={r.id}
+        >
           <summary className="cursor-pointer text-sm font-semibold">{r.headline}</summary>
           <Markdown source={r.body_md} />
         </details>

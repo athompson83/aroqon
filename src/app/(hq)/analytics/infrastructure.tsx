@@ -132,7 +132,10 @@ function DailyRequests({ today, trend, days }: Pick<Props, "today" | "trend" | "
         </p>
       </div>
       <div ref={chartRef} className="mt-3 overflow-x-auto">
-        <div className="flex h-28 gap-1" style={{ minWidth: dates.length * 28 }}>
+        <div
+          className="flex h-[clamp(7rem,8vw,12rem)] gap-1"
+          style={{ minWidth: dates.length * 28 }}
+        >
           {dates.map(({ day, reading }) => (
             <button
               key={day}
@@ -148,7 +151,7 @@ function DailyRequests({ today, trend, days }: Pick<Props, "today" | "trend" | "
               onClick={() => setPicked(day)}
               className="group flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 rounded-md px-0.5 pt-1 text-xs tabular-nums hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 aria-pressed:bg-teal-500/10"
             >
-              <span className="flex w-full max-w-16 flex-1 items-end justify-center border-b">
+              <span className="flex w-full max-w-[clamp(4rem,6vw,9rem)] flex-1 items-end justify-center border-b">
                 {reading ? (
                   <span
                     className={cn(
@@ -280,8 +283,12 @@ export function Infrastructure({ web, trend, events, days, site, live, excluded,
   const partial = web.filter((p) => p.days < days).length;
   const active = new Set(events.map((e) => e.site));
   return (
-    <section id="infrastructure" aria-labelledby="infra-title" className="scroll-mt-28 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section
+      id="infrastructure"
+      aria-labelledby="infra-title"
+      className="grid grid-cols-1 scroll-mt-28 gap-4 min-[136rem]:grid-cols-2"
+    >
+      <div className="col-span-full flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="infra-title" className="text-xl font-semibold tracking-tight">
             Infrastructure &amp; crawler traffic
@@ -316,7 +323,7 @@ export function Infrastructure({ web, trend, events, days, site, live, excluded,
         </nav>
       </div>
       {(trend.length < days || partial > 0) && (
-        <p className="text-sm text-amber-700 dark:text-amber-300">
+        <p className="col-span-full text-sm text-amber-700 dark:text-amber-300">
           Partial coverage.{" "}
           {partial > 0 &&
             partial +
@@ -326,7 +333,7 @@ export function Infrastructure({ web, trend, events, days, site, live, excluded,
           Missing days are excluded.
         </p>
       )}
-      <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
+      <div className="col-span-full grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <dl className="grid grid-cols-2 gap-3">
           {(
             [
@@ -338,7 +345,7 @@ export function Infrastructure({ web, trend, events, days, site, live, excluded,
           ).map(([label, k]) => (
             <div className="rounded-xl border bg-card px-4 py-3" key={k}>
               <dt className={note}>{label}</dt>
-              <dd className="mt-0.5 text-2xl font-semibold tabular-nums">
+              <dd className="mt-0.5 text-xl font-semibold tabular-nums [overflow-wrap:anywhere] sm:text-2xl">
                 {web.length ? fmt(sum(k)) : "—"}
               </dd>
             </div>
@@ -348,7 +355,7 @@ export function Infrastructure({ web, trend, events, days, site, live, excluded,
       </div>
       <div className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="inline-flex items-center gap-2 font-semibold">
+          <h3 className="inline-flex flex-wrap items-center gap-2 font-semibold">
             <ChartNoAxesColumn aria-hidden className={cn("size-5", accent)} />
             Sites &amp; search crawlers{" "}
             <span className={note} aria-live="polite">

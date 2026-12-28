@@ -13,7 +13,12 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={cn("hq-panel rounded-2xl border bg-card p-4 sm:p-5", className)}>
+    <section
+      className={cn(
+        "hq-panel min-w-0 rounded-2xl border bg-card p-4 [overflow-wrap:anywhere] sm:p-5",
+        className,
+      )}
+    >
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h2 className="text-base font-semibold tracking-tight">{title}</h2>
         {action && <div className="ml-auto text-xs text-muted-foreground">{action}</div>}
@@ -92,7 +97,11 @@ export function Sparkline({ points }: { points: { value: number }[] }) {
     .map((v, i) => `${(i / (values.length - 1)) * 100},${28 - ((v - min) / span) * 26}`)
     .join(" ");
   return (
-    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-8 w-24 text-primary">
+    <svg
+      viewBox="0 0 100 30"
+      preserveAspectRatio="none"
+      className="h-8 w-24 max-w-full text-primary"
+    >
       <polygon points={`0,30 ${d} 100,30`} fill="currentColor" fillOpacity=".09" />
       <polyline
         points={d}

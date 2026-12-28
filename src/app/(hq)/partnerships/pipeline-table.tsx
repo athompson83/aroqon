@@ -58,7 +58,7 @@ function bucket(r: Prospect, today: string) {
 }
 type Props = { rows: Prospect[]; today: string; onOpen: (id: string) => void };
 const layout =
-  "grid grid-cols-[minmax(0,1fr)_8.75rem] items-stretch lg:grid-cols-[minmax(13rem,1.45fr)_8.25rem_minmax(11rem,1.5fr)_9.5rem_6.5rem_6rem]";
+  "grid grid-cols-[minmax(0,1fr)_8.75rem] items-stretch lg:grid-cols-[minmax(13rem,1fr)_clamp(8.25rem,11vw,13rem)_minmax(11rem,1.5fr)_clamp(9.5rem,13vw,17rem)_clamp(6.5rem,9vw,13rem)_clamp(6rem,8vw,12rem)]";
 const choice = "flex min-h-9 items-center gap-2 rounded-lg border bg-card px-2.5 text-xs";
 
 function SelectionBox({
@@ -471,7 +471,7 @@ export function PipelineTable({ rows, today, onOpen }: Props) {
         );
       })}
       {selected.length > 0 && (
-        <div className="sticky bottom-3 z-[5] mx-auto flex w-fit max-w-full items-center gap-3 rounded-2xl border border-teal-700 bg-[#092332] py-2 pr-2 pl-4 text-sm text-white shadow-xl sm:gap-5">
+        <div className="sticky bottom-3 z-[5] mx-auto flex w-fit max-w-full flex-wrap items-center gap-3 rounded-2xl border border-teal-700 bg-[#092332] py-2 pr-2 pl-4 text-sm text-white shadow-xl sm:gap-5">
           <span role="status" className="font-semibold tabular-nums">
             {selected.length} selected
           </span>

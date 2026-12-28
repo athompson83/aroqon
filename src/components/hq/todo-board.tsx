@@ -9,7 +9,7 @@ import { dropTasksAction, saveTaskAction } from "@/lib/actions";
 import type { Task } from "@/lib/hq-types";
 import { cn } from "@/lib/utils";
 
-const selectClass = "h-9 rounded-md border bg-background px-2 text-sm";
+const selectClass = "h-9 min-w-0 max-w-full rounded-md border bg-background px-2 text-sm";
 const mailDetail =
   /^\/mail\?message=[\da-fA-F]{8}(?:-[\da-fA-F]{4}){3}-[\da-fA-F]{12}&folder=(?:inbox|sent)$/;
 
@@ -78,7 +78,7 @@ export function TodoBoard({
   return (
     <div className="space-y-6">
       <form
-        className="flex flex-wrap gap-2 rounded-xl border bg-card p-3"
+        className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-xl border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:grid-cols-[minmax(0,1fr)_24%_auto_auto_auto]"
         onSubmit={(e) => {
           e.preventDefault();
           save(
@@ -94,7 +94,7 @@ export function TodoBoard({
         }}
       >
         <Input
-          className="min-w-[14rem] flex-1"
+          className="col-span-full min-w-0 lg:col-auto"
           placeholder="Add a to-do…"
           value={draft.title}
           onChange={(e) => setDraft({ ...draft, title: e.target.value })}
@@ -124,7 +124,7 @@ export function TodoBoard({
         </select>
         <Input
           type="date"
-          className="w-40"
+          className="min-w-0 sm:w-40"
           value={draft.due_on}
           onChange={(e) => setDraft({ ...draft, due_on: e.target.value })}
           aria-label="Due date"
@@ -135,12 +135,18 @@ export function TodoBoard({
       </form>
       {error && <p className="text-sm text-bad">{error}</p>}
 
-      <div className="space-y-6 xl:grid xl:grid-cols-3 xl:items-start xl:gap-6 xl:space-y-0 min-[1800px]:grid-cols-6">
+      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 lg:grid-cols-3 min-[112rem]:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
         {groups(stale).map((g) => {
           const rows = shown.filter(g.match);
           if (g.key === "stale" && !rows.length) return null;
           return (
-            <section key={g.key} className={cn(!rows.length && "max-xl:hidden")}>
+            <section
+              key={g.key}
+              className={cn(
+                "@container min-w-0 [overflow-wrap:anywhere]",
+                !rows.length && "max-xl:hidden",
+              )}
+            >
               <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 <span className={cn(g.key === "stale" && "text-warn")}>{g.title}</span>
                 <span className="font-normal text-muted-foreground">{rows.length}</span>
@@ -175,7 +181,7 @@ export function TodoBoard({
                       id={"task-" + t.id}
                       className="scroll-mt-20 px-3 py-2.5 target:bg-accent"
                     >
-                      <div className="flex items-start gap-3">
+                      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 @[24rem]:grid-cols-[auto_minmax(0,1fr)_auto]">
                         <input
                           type="checkbox"
                           className="mt-1 h-4 w-4 accent-[var(--primary)]"
@@ -185,7 +191,7 @@ export function TodoBoard({
                         />
                         <button
                           type="button"
-                          className="min-w-0 flex-1 text-left text-sm"
+                          className="min-w-0 text-left text-sm"
                           onClick={() => setOpenId(openId === t.id ? null : t.id)}
                         >
                           <span className={cn(done && "text-muted-foreground line-through")}>
@@ -211,7 +217,10 @@ export function TodoBoard({
                           )}
                         </button>
                         <select
-                          className={cn(selectClass, "h-8")}
+                          className={cn(
+                            selectClass,
+                            "col-start-2 h-8 justify-self-start @[24rem]:col-auto",
+                          )}
                           value={t.status}
                           onChange={(e) => save({ id: t.id, status: e.target.value })}
                           aria-label="Status"

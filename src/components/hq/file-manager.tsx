@@ -499,7 +499,7 @@ export function FileManager({ senders }: { senders: string[] }) {
   const uploadOptions = senders.filter(canUpload);
   const creationOptions = available.filter(canUpload);
   return (
-    <div className="mx-auto max-w-[1680px] space-y-4 p-4 sm:px-8 sm:py-6">
+    <div className="hq-page space-y-4 py-4 [overflow-wrap:anywhere] sm:py-6">
       <header className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
           <h1 className="text-2xl font-semibold tracking-tight">Files</h1>
@@ -519,8 +519,8 @@ export function FileManager({ senders }: { senders: string[] }) {
           Mail
         </Link>
       </header>
-      <div className="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="space-y-4">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[clamp(14rem,16vw,21rem)_minmax(0,1fr)]">
+        <aside className="min-w-0 space-y-4">
           <nav
             aria-label="File accounts"
             className="flex gap-1 overflow-x-auto rounded-xl border bg-card p-2 lg:flex-col"
@@ -554,7 +554,7 @@ export function FileManager({ senders }: { senders: string[] }) {
               })}
           </nav>
           {uploadOptions.length > 0 && (
-            <div className="grid gap-2 rounded-xl border bg-card p-3">
+            <div className="grid grid-cols-1 gap-2 rounded-xl border bg-card p-3">
               <label htmlFor="file-account" className="text-sm font-semibold">
                 Upload to account
               </label>
@@ -626,7 +626,7 @@ export function FileManager({ senders }: { senders: string[] }) {
                 {(filtering ? rows.length : tree.within.length) === 1 ? "file" : "files"}
               </span>
             </h2>
-            <div className="relative min-w-44 flex-1 sm:max-w-xs">
+            <div className="relative min-w-44 flex-1 sm:max-w-sm 2xl:max-w-lg">
               <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
               <Input
                 aria-label="Search files"
@@ -738,7 +738,7 @@ export function FileManager({ senders }: { senders: string[] }) {
           {chosen.length > 0 && (
             <fieldset
               disabled={!!busy || !ready}
-              className="grid gap-2 rounded-xl border border-teal-600/30 bg-card p-4"
+              className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-teal-600/30 bg-card p-4"
             >
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <FolderInput size={17} />
@@ -747,7 +747,7 @@ export function FileManager({ senders }: { senders: string[] }) {
                   Cancel
                 </button>
               </div>
-              <div className="grid gap-2 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
                 <label className="grid min-w-0 gap-1 text-xs">
                   Account
                   <select
@@ -891,7 +891,7 @@ export function FileManager({ senders }: { senders: string[] }) {
                       <div className="hidden shrink-0 rounded-lg bg-muted p-2 sm:block">
                         <Icon className="size-5 text-teal-700 dark:text-teal-300" />
                       </div>
-                      <div className="grid min-w-0 flex-1 gap-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] xl:items-center">
+                      <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] xl:items-center">
                         <div className="min-w-0">
                           <a
                             className="block truncate text-sm font-semibold hover:underline"

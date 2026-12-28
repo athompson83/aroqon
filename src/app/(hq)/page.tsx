@@ -135,7 +135,7 @@ export default async function Overview() {
   const hk = data.housekeeping;
 
   return (
-    <div className="mx-auto w-full max-w-[1920px] space-y-5 p-4 sm:p-6 2xl:px-10">
+    <div className="hq-page space-y-5 py-4 sm:py-6">
       <Banner>
         <div>
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-[.14em] text-teal-200">
@@ -215,7 +215,7 @@ export default async function Overview() {
         />
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(21rem,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(21rem,1fr)]">
         <Panel
           title={open.length ? `Attention · ${open.length} open` : "Attention"}
           action={
@@ -235,7 +235,7 @@ export default async function Overview() {
         <Freshness rows={freshness} now={nowMs} />
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         <Panel
           title="Reports"
           action={
@@ -243,7 +243,7 @@ export default async function Overview() {
               All reports →
             </Link>
           }
-          className="order-2 min-w-0 xl:col-span-12"
+          className="order-2 xl:col-span-12 min-[112rem]:col-span-5"
         >
           <ReportsPanel
             tabs={sources.map((s) => ({
@@ -261,14 +261,14 @@ export default async function Overview() {
         <Panel
           title="Portfolio"
           action="Select a project for details"
-          className="order-1 min-w-0 xl:col-span-12"
+          className="order-1 xl:col-span-12 min-[112rem]:col-span-7"
         >
-          <div id="portfolio" className="scroll-mt-44 overflow-x-auto">
+          <div id="portfolio" className="scroll-mt-24 overflow-x-auto min-[112rem]:max-h-[70dvh]">
             <p className="mb-2 text-xs text-muted-foreground">
               Readings older than 72 hours are marked stale. Missing readings are not zero.
             </p>
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-muted-foreground">
+            <table className="w-full text-sm [overflow-wrap:normal]">
+              <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="py-2 pr-3 font-normal">Project</th>
                   {MATRIX.map((c) => (
@@ -362,7 +362,7 @@ export default async function Overview() {
         </Panel>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         <Panel
           title="Next up"
           action={
@@ -422,7 +422,7 @@ export default async function Overview() {
               <li key={a.id} className="flex gap-3 py-2.5 text-sm">
                 <Dot status={a.status} />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex flex-wrap items-baseline gap-2">
                     <span className="font-medium">{a.name}</span>
                     <span className="text-xs text-muted-foreground">
                       {a.status.replace("_", " ")}
@@ -455,7 +455,7 @@ export default async function Overview() {
           </ul>
         </Panel>
 
-        <div className="space-y-6 xl:col-span-4">
+        <div className="min-w-0 space-y-6 xl:col-span-4">
           <Panel
             title="Business"
             action={`${portfolioSeries.filter((s) => !currentReading(s.asOf, nowMs)).length} stale readings`}
@@ -528,10 +528,10 @@ function MetricRow({
   const delta = s.previous === null ? null : s.latest - s.previous;
   return (
     <li
-      className="flex items-center gap-3 py-2"
+      className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 py-2"
       title={`${s.source} · ${ageLabel(s.asOf, nowMs)} ago`}
     >
-      <span className="min-w-0 flex-1">
+      <span className="col-span-3 min-w-0">
         {s.metric.replace(/^vercel\./, "").replace(/_/g, " ")}
         <span className="ml-2 text-xs text-muted-foreground">
           {s.project ? (projectName[s.project] ?? s.project) : "Portfolio"}
@@ -542,14 +542,16 @@ function MetricRow({
       </span>
       {currentReading(s.asOf, nowMs) ? (
         <>
-          <Sparkline points={s.points} />
+          <span className="min-w-0">
+            <Sparkline points={s.points} />
+          </span>
           <span className="w-20 text-right tabular-nums">{formatValue(s.latest, s.unit)}</span>
           <span className="w-14 text-right text-xs tabular-nums text-muted-foreground">
             {delta ? `${delta > 0 ? "+" : ""}${formatValue(delta, s.unit)}` : ""}
           </span>
         </>
       ) : (
-        <span className="shrink-0 text-right text-xs text-muted-foreground">
+        <span className="col-span-3 text-xs text-muted-foreground">
           Last known: {formatValue(s.latest, s.unit)}
         </span>
       )}

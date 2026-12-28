@@ -35,8 +35,8 @@ export default async function ReportsPage({
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-[2400px] gap-6 p-4 sm:p-6 lg:grid-cols-[16rem_22rem_1fr] 2xl:px-10">
-      <aside className="space-y-1">
+    <div className="hq-page grid grid-cols-1 items-start gap-5 py-4 [overflow-wrap:anywhere] sm:py-6 md:grid-cols-[minmax(13rem,1fr)_minmax(0,2fr)] xl:grid-cols-[clamp(14rem,16vw,22rem)_clamp(18rem,22vw,32rem)_minmax(0,1fr)] 2xl:gap-6">
+      <aside className="max-h-[28dvh] min-w-0 space-y-1 overflow-y-auto md:max-h-[40dvh] xl:sticky xl:top-20 xl:max-h-[calc(100dvh-7rem)]">
         <h2 className="mb-2 text-sm font-semibold">Sources</h2>
         <Link
           href={href({})}
@@ -68,7 +68,7 @@ export default async function ReportsPage({
         </p>
       </aside>
 
-      <ul className="max-h-[calc(100vh-7rem)] space-y-1 overflow-y-auto lg:sticky lg:top-20">
+      <ul className="max-h-[32dvh] min-w-0 space-y-1 overflow-y-auto md:max-h-[40dvh] xl:sticky xl:top-20 xl:max-h-[calc(100dvh-7rem)]">
         {list.map((b) => (
           <li key={b.id}>
             <Link
@@ -91,7 +91,7 @@ export default async function ReportsPage({
         {!list.length && <li className="text-sm text-muted-foreground">No reports.</li>}
       </ul>
 
-      <article className="min-w-0 rounded-xl border bg-card p-5 sm:p-8">
+      <article className="min-w-0 rounded-xl border bg-card p-4 sm:p-6 md:col-span-2 xl:col-span-1 2xl:p-8">
         {selected ? (
           <>
             <p className="text-xs text-muted-foreground">
@@ -99,7 +99,10 @@ export default async function ReportsPage({
               {format(new Date(selected.created_at), "PPpp")}
             </p>
             <h1 className="mb-4 mt-1 text-xl font-semibold leading-snug">{selected.headline}</h1>
-            <Markdown source={selected.body_md} className="max-w-none text-[15px]" />
+            <Markdown
+              source={selected.body_md}
+              className="text-[15px] [&>blockquote]:max-w-[90ch] [&>ol]:max-w-[90ch] [&>p]:max-w-[90ch] [&>ul]:max-w-[90ch]"
+            />
           </>
         ) : (
           <p className="text-sm text-muted-foreground">Nothing to show.</p>

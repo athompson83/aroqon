@@ -9,7 +9,7 @@ export function YouTubeEntry() {
     [status, setStatus] = useState("");
   const router = useRouter();
   return (
-    <details className="rounded-xl border bg-card p-5">
+    <details className="col-span-full min-w-0 rounded-xl border bg-card p-5">
       <summary className="cursor-pointer font-semibold">Record a Studio review</summary>
       <p className="mt-3 text-sm text-muted-foreground">
         Use the same completed 28 days for every field. Enter percentages on a scale of 0 to 100.
@@ -45,7 +45,7 @@ export function YouTubeEntry() {
           }
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <label className="text-sm">
             Period ending
             <input

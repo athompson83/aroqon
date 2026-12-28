@@ -140,7 +140,7 @@ export function MailDisplay({ mail, senders, onTriage, onDirty, onHistory }: Mai
   }
 
   return (
-    <div className="flex h-full min-w-0 flex-col">
+    <div className="@container/reader flex h-full min-w-0 flex-col">
       <div className="flex flex-wrap items-center gap-2 p-2">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -173,7 +173,9 @@ export function MailDisplay({ mail, senders, onTriage, onDirty, onHistory }: Mai
         {notice && <span className="ml-auto text-xs text-muted-foreground">{notice}</span>}
       </div>
       <Separator />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {/* Size the reply column against the draggable pane, not the viewport.
+          With no reply form the implicit second column disappears. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @min-[60rem]/reader:grid @min-[60rem]/reader:grid-cols-[minmax(0,1fr)] @min-[60rem]/reader:grid-rows-[auto_auto_auto_minmax(9rem,1fr)] @min-[60rem]/reader:auto-cols-[clamp(20rem,34cqi,40rem)]">
         <div className="flex flex-wrap items-start gap-2 p-4 pb-2 [overflow-wrap:anywhere]">
           <div className="grid gap-1 text-sm">
             <div className="font-semibold">{mail.fromName}</div>
@@ -218,7 +220,7 @@ export function MailDisplay({ mail, senders, onTriage, onDirty, onHistory }: Mai
           ) : typeof loaded === "string" ? (
             <p className="text-bad">Could not load this email: {loaded}</p>
           ) : loaded.text ? (
-            <div className="whitespace-pre-wrap break-words">
+            <div className="max-w-[90ch] whitespace-pre-wrap break-words leading-relaxed">
               {linkify(loaded.text).map((seg, i) =>
                 seg.kind === "link" ? (
                   <a
@@ -251,9 +253,9 @@ export function MailDisplay({ mail, senders, onTriage, onDirty, onHistory }: Mai
         </div>
         {mail.direction === "received" && replyFrom && replyTo && (
           <>
-            <Separator className="mt-auto" />
+            <Separator className="mt-auto @min-[60rem]/reader:hidden" />
             <form
-              className="grid min-w-0 gap-2 p-3"
+              className="grid min-w-0 grid-cols-1 gap-2 p-3 @min-[60rem]/reader:col-start-2 @min-[60rem]/reader:row-start-1 @min-[60rem]/reader:row-end-5 @min-[60rem]/reader:grid-rows-[auto_minmax(9rem,1fr)_auto] @min-[60rem]/reader:border-l @min-[60rem]/reader:bg-muted/30 @min-[60rem]/reader:p-4"
               onSubmit={(e) => {
                 e.preventDefault();
                 send();
@@ -279,7 +281,7 @@ export function MailDisplay({ mail, senders, onTriage, onDirty, onHistory }: Mai
                 <span className="break-all">To {replyTo}</span>
               </div>
               <Textarea
-                className="p-2"
+                className="p-2 @min-[60rem]/reader:h-full @min-[60rem]/reader:resize-none @min-[60rem]/reader:bg-card"
                 disabled={pending}
                 maxLength={20000}
                 placeholder={`Reply to ${replyTo} as ${replyFrom}…`}
@@ -290,7 +292,7 @@ export function MailDisplay({ mail, senders, onTriage, onDirty, onHistory }: Mai
                   setRequestId(crypto.randomUUID());
                 }}
               />
-              <div className="flex items-center">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   size="sm"

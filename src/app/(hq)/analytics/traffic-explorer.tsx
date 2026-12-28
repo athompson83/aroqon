@@ -232,7 +232,7 @@ export function TrafficExplorer({ detail, site }: { detail: TrafficDetail; site:
               />
               <span className="min-w-0">
                 <span className="block text-sm font-medium">{labels[field]}</span>
-                <strong className="my-1 block text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+                <strong className="my-1 block text-2xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">
                   {fmt(reading(totals, { field }))}
                 </strong>
                 <span className="block text-xs text-muted-foreground">
@@ -244,7 +244,7 @@ export function TrafficExplorer({ detail, site }: { detail: TrafficDetail; site:
         })}
       </div>
       <div
-        className="grid scroll-mt-28 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(330px,1fr)]"
+        className="grid grid-cols-1 scroll-mt-28 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(330px,1fr)]"
         id="daily-traffic"
       >
         <section className={panel}>
@@ -329,11 +329,11 @@ export function TrafficExplorer({ detail, site }: { detail: TrafficDetail; site:
                     aria-label={description}
                     className="group relative flex min-w-0 flex-1 cursor-pointer flex-col items-center rounded-md outline-offset-[-2px] hover:bg-teal-500/5"
                   >
-                    <span className="relative flex h-36 w-full items-end justify-center">
+                    <span className="relative flex h-[clamp(9rem,11vw,16rem)] w-full items-end justify-center">
                       <span
                         style={{ height: ((value ?? 0) / max) * 100 + "%" }}
                         className={
-                          "relative w-4/5 max-w-[104px] rounded-t-md transition-colors group-hover:bg-teal-500 " +
+                          "relative w-4/5 max-w-[clamp(6.5rem,8vw,12rem)] rounded-t-md transition-colors group-hover:bg-teal-500 " +
                           (value === null
                             ? ""
                             : chosen
@@ -417,7 +417,7 @@ export function TrafficExplorer({ detail, site }: { detail: TrafficDetail; site:
               </div>
             );
           })}
-          <dl className="mt-4 grid grid-cols-3 gap-2 border-t pt-3 text-xs text-muted-foreground">
+          <dl className="mt-4 grid grid-cols-3 gap-2 border-t pt-3 text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {[
               ["Visitors", fmt(reading(current, { field: "visitors" }))],
               ["Views", fmt(reading(current, { field: "views" }))],

@@ -38,6 +38,7 @@
   --bad: light-dark(#af1c36, #ff96a2);
   --radius: 0.75rem;
   --hq-header: 4rem;
+  --hq-gutter: 1rem;
   --panel-shadow:
     0 1px 2px light-dark(#172d4406, #0002), 0 5px 20px light-dark(#263b5105, #0000000d);
 }
@@ -137,6 +138,25 @@
   );
   background-repeat: no-repeat;
   background-size: 100% 32rem;
+}
+
+/* Share the same content edges on every dashboard, including ultrawide displays. */
+@media (min-width: 40rem) {
+  :root {
+    --hq-gutter: 1.5rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --hq-gutter: clamp(2rem, 2.35vw, 4rem);
+  }
+}
+
+.hq-page {
+  width: 100%;
+  min-width: 0;
+  padding-inline: var(--hq-gutter);
 }
 
 .hq-panel,
