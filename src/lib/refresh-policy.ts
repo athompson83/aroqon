@@ -1,7 +1,8 @@
 // Interactive queues need fast handoffs. Reports and snapshots rarely change
 // while open. A returning user can still refresh them immediately.
 export function refreshInterval(path: string) {
-  if (["/analytics", "/youtube", "/reports", "/apps", "/affiliates"].includes(path)) return 120_000;
+  if (["/analytics", "/youtube", "/reports", "/apps", "/affiliates", "/business"].includes(path))
+    return 120_000;
   return 20_000;
 }
 

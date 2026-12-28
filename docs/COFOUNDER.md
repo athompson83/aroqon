@@ -228,3 +228,20 @@ IDs and download links. Explicit organization always takes priority.
 The private index stores user-defined folders and labels under the same
 revision check. Renaming a file or changing its folder never changes the
 original storage key or email attachment.
+
+## Private business console
+
+The owner-only `/business` route combines explicit portfolio-level finance
+readings, active project and priority-task counts, company filing metadata,
+and an editable readiness checklist. Missing metrics are not zero or a P&L.
+There is no payment, tax filing, state registration, or Stripe mutation.
+
+The company record resides in the existing private Vercel Blob store at
+`business-operations/company-v1.json`. Reads distinguish not-found from
+storage errors; edits use a strong revision and read-back. Keep the
+Florida state document number and dates only; do not enter an EIN, SSN,
+account number, secret or other sensitive identity detail in the checklist.
+Attach supporting records privately through HQ Files. The Florida annual
+report deadline is calculated from the recorded effective year and the
+last owner-recorded filed year; confirm official state records before acting.
+No migration or new service is required.

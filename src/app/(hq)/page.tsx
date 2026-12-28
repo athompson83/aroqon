@@ -168,6 +168,12 @@ export default async function Overview() {
             {statuses.length} projects <ArrowDown size={15} aria-hidden />
           </a>
           <Link
+            href="/business"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-slate-950/20 px-3 py-2.5 text-white hover:bg-white/15"
+          >
+            Business console
+          </Link>
+          <Link
             href="/analytics"
             className="inline-flex items-center gap-2 rounded-xl bg-teal-200 px-3 py-2.5 text-slate-950 hover:bg-teal-100"
           >

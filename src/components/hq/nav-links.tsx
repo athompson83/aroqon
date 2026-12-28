@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  Building2,
   ChartNoAxesCombined,
   ClipboardCheck,
   FileText,
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "Overview", Icon: LayoutDashboard },
+  { href: "/business", label: "Business", Icon: Building2 },
   { href: "/analytics", label: "Analytics", Icon: ChartNoAxesCombined },
   { href: "/apps", label: "Apps", Icon: Smartphone },
   { href: "/reports", label: "Reports", Icon: FileText },
@@ -61,14 +63,14 @@ export function NavLinks() {
   }, [open]);
 
   return (
-    <div ref={group} className="max-xl:order-first">
+    <div ref={group} className="max-2xl:order-first">
       <button
         ref={trigger}
         type="button"
         aria-label={open ? "Close navigation" : "Open navigation"}
         aria-expanded={open}
         aria-controls="hq-nav"
-        className="grid size-9 place-items-center rounded-lg hover:bg-accent xl:hidden"
+        className="grid size-9 place-items-center rounded-lg hover:bg-accent 2xl:hidden"
         onClick={() => setOpen(!open)}
       >
         {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
@@ -77,8 +79,8 @@ export function NavLinks() {
         id="hq-nav"
         aria-label="Main"
         className={cn(
-          "gap-1 text-sm font-medium xl:flex",
-          "max-xl:absolute max-xl:top-full max-xl:left-2 max-xl:max-h-[calc(100dvh-5rem)] max-xl:w-[min(24rem,calc(100%-1rem))] max-xl:grid-cols-2 max-xl:overflow-y-auto max-xl:rounded-xl max-xl:border max-xl:bg-popover max-xl:p-2 max-xl:shadow-xl",
+          "gap-1 text-sm font-medium 2xl:flex",
+          "max-2xl:absolute max-2xl:top-full max-2xl:left-2 max-2xl:max-h-[calc(100dvh-5rem)] max-2xl:w-[min(24rem,calc(100%-1rem))] max-2xl:grid-cols-2 max-2xl:overflow-y-auto max-2xl:rounded-xl max-2xl:border max-2xl:bg-popover max-2xl:p-2 max-2xl:shadow-xl",
           open ? "grid" : "hidden",
         )}
       >
@@ -91,13 +93,13 @@ export function NavLinks() {
               aria-current={active ? "page" : undefined}
               onClick={() => setOpen(false)}
               className={cn(
-                "flex min-h-11 items-center gap-2 rounded-[10px] px-2.5 transition-colors xl:min-h-9 xl:px-2 2xl:px-3",
+                "flex min-h-11 items-center gap-2 rounded-[10px] px-2.5 transition-colors 2xl:min-h-9 2xl:px-2 min-[104rem]:px-3",
                 active
                   ? "bg-accent font-semibold text-primary"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              <Icon className="size-4 shrink-0 xl:hidden min-[104rem]:block" aria-hidden />
+              <Icon className="size-4 shrink-0 2xl:hidden min-[104rem]:block" aria-hidden />
               {label}
             </Link>
           );
