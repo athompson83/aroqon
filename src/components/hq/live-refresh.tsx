@@ -1,27 +1,31 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
-const INTERVAL_MS = 20_000;
+import { refreshDue, refreshInterval } from "@/lib/refresh-policy";
 
-// Re-renders the server components on a timer, so a task the Co-Founder or an
-// agent moves — or one changed in another tab — shows up without a reload.
-// Paused while the tab is hidden; refreshes at once when it comes back.
+// Keep refreshes scoped to the current route, including after client navigation.
 export function LiveRefresh() {
   const router = useRouter();
+  const pathname = usePathname();
+  const interval = refreshInterval(pathname);
   const [pending, startTransition] = useTransition();
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
 
   useEffect(() => {
+    if (pending) return;
+    let last = Date.now();
     const refresh = () => {
-      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (!refreshDue(now, last, pending, document.visibilityState === "visible")) return;
+      last = now;
       startTransition(() => router.refresh());
       setUpdatedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
     };
-    const timer = window.setInterval(refresh, INTERVAL_MS);
+    const timer = window.setInterval(refresh, interval);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("focus", refresh);
     return () => {
@@ -29,12 +33,12 @@ export function LiveRefresh() {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("focus", refresh);
     };
-  }, [router]);
+  }, [router, pathname, interval, pending]);
 
   return (
     <span
       className="hidden items-center gap-2 text-xs text-muted-foreground tabular-nums sm:flex"
-      title="HQ refreshes itself every 20 seconds while this tab is open"
+      title={`Checks for updates every ${interval / 1000} seconds while visible and when returning to the tab`}
     >
       <span
         className={cn(

@@ -142,6 +142,29 @@ describe("projectStatus", () => {
     ]);
   });
 
+  it("distinguishes canceled attempts from failing builds without clearing critical issues", () => {
+    const skipped = series({ latest: 0, source: "vercel latest production CANCELED abc123" });
+    expect(projectStatus(project({}), [], [skipped], NOW).health).toBe("yellow");
+    expect(projectStatus(project({ health: "red" }), [], [skipped], NOW).health).toBe("red");
+    expect(
+      projectStatus(project({}), [signal({ severity: "critical" })], [skipped], NOW).health,
+    ).toBe("red");
+    expect(
+      projectStatus(
+        project({}),
+        [],
+        [skipped, series({ metric: "vercel.consecutive_production_errors", latest: 2 })],
+        NOW,
+      ).health,
+    ).toBe("red");
+    expect(
+      projectStatus(project({}), [], [series({ latest: 0, source: "vercel monitor" })], NOW).health,
+    ).toBe("red");
+    expect(projectStatus(project({}), [], [{ ...skipped, asOf: hoursAgo(100) }], NOW).health).toBe(
+      "green",
+    );
+  });
+
   it("stops trusting an assessment older than three days", () => {
     const s = projectStatus(project({ health: "green", updated_at: hoursAgo(100) }), [], [], NOW);
     expect(s.health).toBe("unknown");

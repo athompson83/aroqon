@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Activity } from "./affiliate-events";
 
 export const rollover: Record<string, string> = {
   "ecgtools-20": "arqecgtools-20",
@@ -9,9 +10,9 @@ export const rollover: Record<string, string> = {
   "resusbooks-20": "arqresusbooks-20",
   "resusstudyyt-20": "arqstudyyt-20",
   "resusecgvideo-20": "arqstudyyt-20",
-  "resushome-20": "arqresusgear-20"
+  "resushome-20": "arqresusgear-20",
 };
-export const currentTags = (tags: string[]) => [...new Set(tags.map(t => rollover[t] ?? t))];
+export const currentTags = (tags: string[]) => [...new Set(tags.map((t) => rollover[t] ?? t))];
 export const channels: Record<string, string> = {
   "arqecgtools-20": "Mastering Cardiology · Paper practice",
   "arqecgbooks-20": "Mastering Cardiology",
@@ -141,6 +142,56 @@ export function totals(a: Report[]) {
     conversion: x.clicks ? x.ordered / x.clicks : null,
     epc: x.clicks ? x.cents / 100 / x.clicks : null,
   };
+}
+
+// A review checkpoint, not a significance test. Keep historical IDs separate
+// even when their replacement points to the same page.
+export const reviewViews = 100;
+function siteTotals(rows: Activity) {
+  if (!rows.length) return null;
+  let views = 0;
+  let clicks = 0;
+  for (const row of rows) {
+    views += row.views;
+    clicks += row.clicks;
+  }
+  return { views, clicks, rate: views ? clicks / views : null };
+}
+
+const reviewOrder = { zero: 0, decline: 1, gathering: 2, measured: 3, missing: 4, archive: 5 };
+export function placementReview(activity: Activity | null, tags: string[], month: string) {
+  const [year, m] = month.split("-").map(Number);
+  const previousMonth = m === 1 ? year - 1 + "-12" : year + "-" + String(m - 1).padStart(2, "0");
+  const byTag = new Map<string, Activity>();
+  for (const row of activity ?? []) {
+    if (row.month !== month && row.month !== previousMonth) continue;
+    const records = byTag.get(row.tag) ?? [];
+    records.push(row);
+    byTag.set(row.tag, records);
+  }
+  return Array.from(new Set(tags), (tag) => {
+    const rows = byTag.get(tag) ?? [];
+    const current = siteTotals(rows.filter((r) => r.month === month));
+    const previous = siteTotals(rows.filter((r) => r.month === previousMonth));
+    let state: keyof typeof reviewOrder;
+    if (!tag.startsWith("arq")) state = "archive";
+    else if (!current || !current.views) state = "missing";
+    else if (current.views < reviewViews) state = "gathering";
+    else if (!current.clicks) state = "zero";
+    else if (
+      previous &&
+      previous.views >= reviewViews &&
+      current.clicks * previous.views < previous.clicks * current.views
+    )
+      state = "decline";
+    else state = "measured";
+    return { tag, current, previous, state };
+  }).sort(
+    (a, b) =>
+      reviewOrder[a.state] - reviewOrder[b.state] ||
+      (a.current?.rate ?? Infinity) - (b.current?.rate ?? Infinity) ||
+      (b.current?.views ?? 0) - (a.current?.views ?? 0),
+  );
 }
 export const csvHeader = "month,tag,clicks,ordered,shipped,commission";
 export function parseCsv(value: string) {

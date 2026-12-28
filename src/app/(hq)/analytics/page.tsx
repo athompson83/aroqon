@@ -1,3 +1,4 @@
+import { Opportunities } from "./opportunities";
 import { Delivery } from "./delivery";
 import { Human } from "./human";
 import { Metricool } from "./metricool";
@@ -58,6 +59,7 @@ export default async function Analytics({
     .filter((e) => e.hits > 0);
   const links = [
     ["human", "Traffic"],
+    ["opportunities", "Opportunities"],
     ...(metricool.length ? [["metricool", "Social"]] : []),
     ["podcasts", "Podcasts"],
     ["publishers", "Publishers"],
@@ -91,6 +93,7 @@ export default async function Analytics({
         </p>
       )}
       <Human data={data} days={days} site={site} live={live} />
+      <Opportunities events={events} days={days} today={today} />
       <Metricool rows={metricool} />
       <section id="podcasts" className="scroll-mt-28 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

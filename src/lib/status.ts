@@ -99,6 +99,14 @@ export interface ProjectStatus {
   outdated: boolean;
 }
 
+// The monitor may explicitly report a canceled attempt while an older
+// release is still serving. Do not infer a cancellation from a zero alone.
+export function canceledAttempt(value: number, source: string) {
+  return (
+    value === 0 && /\b(?:production|deploy(?:ment)?|build)\s*[:=-]?\s*cancell?ed\b/i.test(source)
+  );
+}
+
 function worst(a: Health, b: Health): Health {
   if (a === "unknown") return b;
   if (b === "unknown") return a;
@@ -132,8 +140,13 @@ export function projectStatus(
   for (const s of series) {
     if (s.project !== project.slug || !currentReading(s.asOf, nowMs)) continue;
     if (s.metric === "prod_deploy_ok" && s.latest === 0) {
-      health = worst(health, "red");
-      reasons.push("Latest production deploy is not READY");
+      const canceled = canceledAttempt(s.latest, s.source);
+      health = worst(health, canceled ? "yellow" : "red");
+      reasons.push(
+        canceled
+          ? "Last deployment canceled · check the serving release"
+          : "Latest production deploy is not READY",
+      );
     }
     if (s.metric === "vercel.consecutive_production_errors" && s.latest > 0) {
       health = worst(health, "red");

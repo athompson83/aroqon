@@ -1,9 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
+
+// Server-render only the initial report. The other tabs arrive as text.
+// Load the same safe Markdown renderer only when a second report is opened.
+const SelectedReport = memo(
+  dynamic(() => import("./markdown").then((m) => m.Markdown), {
+    loading: () => <p role="status">Opening report…</p>,
+  }),
+);
 
 export interface ReportTab {
   source: string;
@@ -12,7 +21,7 @@ export interface ReportTab {
   age: string;
   stale: boolean;
   id: string;
-  body: React.ReactNode;
+  body: React.ReactElement | string;
 }
 
 // One tab per source — Co-Founder, Codex, each monitor — showing its newest
@@ -32,6 +41,7 @@ export function ReportsPanel({ tabs }: { tabs: ReportTab[] }) {
         {tabs.map((t) => (
           <button
             key={t.source}
+            aria-pressed={t.source === tab.source}
             type="button"
             onClick={() => {
               setActive(t.source);
@@ -64,7 +74,7 @@ export function ReportsPanel({ tabs }: { tabs: ReportTab[] }) {
         )}
       </p>
       <div className={cn("relative", !expanded && "max-h-[28rem] overflow-hidden")}>
-        {tab.body}
+        {typeof tab.body === "string" ? <SelectedReport source={tab.body} /> : tab.body}
         {!expanded && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card" />
         )}

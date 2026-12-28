@@ -116,8 +116,10 @@ access while waiting for data. These codes never represent audience counts.
 
 ## Live updates
 
-The HQ pages re-render every 20 seconds while the tab is visible, and again
-when you return to it. A task the Co-Founder or an agent moves shows up
+The interactive queues and Overview check every 20 seconds while visible.
+Analytics, Apps, Affiliates, YouTube and Reports check every two minutes.
+Returning to a tab requests an update. Closely spaced events are combined
+and pending refreshes do not overlap. A task the Co-Founder or an agent moves shows up
 without a reload. On the To-do board your own status, priority and owner
 changes show immediately, before the server confirms them. When a task
 linked to an email (`hq.email_triage.task_id`) is marked done, that email is
