@@ -74,6 +74,8 @@ export async function POST(req: Request) {
   }
   const v = pulse.safeParse(body);
   if (!v.success) return new Response(null, { status: 400 });
+  if (["quiz_start", "quiz_complete", "referral_click"].includes(v.data.kind) && site !== "scrubs-and-shears")
+    return new Response(null, { status: 400 });
   const ok = await recordReach(site, v.data.channel, v.data.kind).catch(() => false);
   return new Response(null, { status: ok ? 204 : 503 });
 }
