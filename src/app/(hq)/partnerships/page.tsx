@@ -1,3 +1,4 @@
+import { Banner } from "@/components/hq/banner";
 import { sites, kit } from "@/lib/partner-sites";
 import { Download, ArrowUpRight, Inbox } from "lucide-react";
 import Link from "next/link";
@@ -54,10 +55,10 @@ export default async function PartnershipsPage({
 
   return (
     <section className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-[#092332] px-5 py-5 text-white sm:px-7">
+      <Banner>
         <div>
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-[.16em] text-teal-200">
-            Aroqon / Owner inbox
+            Owner inbox
           </p>
           <h1 className="text-3xl font-semibold tracking-tight">Partnerships</h1>
           <p className="mt-2 text-sm text-slate-300">
@@ -67,12 +68,12 @@ export default async function PartnershipsPage({
         <a
           href={kit}
           download
-          className="flex items-center gap-2 rounded-full bg-teal-200 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-teal-100"
+          className="flex items-center gap-2 rounded-xl bg-teal-200 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-teal-100"
         >
           <Download size={16} />
           Export press kit
         </a>
-      </header>
+      </Banner>
       {outreach ? (
         <>
           <Outreach rows={outreach} />

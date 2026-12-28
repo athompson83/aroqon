@@ -14,7 +14,7 @@ export default async function MailPage() {
   if (!(await isOwner())) redirect("/login");
   const [data, mail] = await Promise.all([loadDashboard(), fetchMail()]);
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
+    <div className="flex h-[calc(100dvh-var(--hq-header))] flex-col">
       {mail.error && (
         <p className="border-b bg-card px-4 py-2 text-sm text-bad">Resend: {mail.error}</p>
       )}
