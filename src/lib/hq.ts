@@ -109,6 +109,16 @@ export async function practiceReport() {
 
 import { batch, reach } from "./reach";
 
+export async function recordStudyEvent(site: string, channel: string, kind: string) {
+  return z.boolean().parse(
+    await rpc("hq_study_event", {
+      p_site: site,
+      p_channel: channel,
+      p_kind: kind,
+    }),
+  );
+}
+
 export async function recordReach(site: string, channel: string, kind: string) {
   return z.boolean().parse(
     await rpc("hq_reach_event", {
