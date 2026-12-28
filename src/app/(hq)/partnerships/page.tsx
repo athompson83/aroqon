@@ -54,7 +54,7 @@ export default async function PartnershipsPage({
     typeof q.update === "string" && Object.hasOwn(feedback, q.update) ? feedback[q.update] : null;
 
   return (
-    <section className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+    <section className="hq-page space-y-6 py-4 sm:py-6">
       <Banner>
         <div>
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-[.16em] text-teal-200">
@@ -84,7 +84,7 @@ export default async function PartnershipsPage({
           Outreach is unavailable. Hold follow-ups until the tracker is back online.
         </p>
       )}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 [overflow-wrap:anywhere] md:grid-cols-3">
         {sites.map((site) => (
           <a
             key={site.slug}
@@ -105,7 +105,7 @@ export default async function PartnershipsPage({
         <h2 className="text-xl font-semibold">Website inquiries</h2>
         <span className="text-xs text-muted-foreground">Page {page} · Counts for this page</span>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 [overflow-wrap:anywhere] md:grid-cols-5">
         {partnershipStatus.options.map((status) => (
           <div className="rounded-xl border bg-card p-4" key={status}>
             <p className="text-xs text-muted-foreground">{partnershipStatusLabel[status]}</p>
@@ -133,7 +133,7 @@ export default async function PartnershipsPage({
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 items-start gap-4 min-[100rem]:grid-cols-2">
           {records.slice(0, pageSize).map((entry) => (
             <article key={entry.id} className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
               <header className="flex flex-wrap items-start justify-between gap-3">
@@ -159,7 +159,7 @@ export default async function PartnershipsPage({
                 </p>
                 <form
                   action={saveInquiry}
-                  className="grid gap-3 border-t pt-4 sm:grid-cols-[10rem_1fr]"
+                  className="grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-[10rem_minmax(0,1fr)]"
                 >
                   <input type="hidden" name="id" value={entry.id} />
                   <input type="hidden" name="updatedAt" value={entry.updatedAt} />

@@ -17,7 +17,7 @@ export default function HqLayout({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <header className="sticky top-0 z-20 h-(--hq-header) border-b bg-card/95 backdrop-blur-xl">
-        <div className="relative mx-auto flex h-full max-w-[1920px] items-center gap-1.5 px-2 sm:gap-4 sm:px-6 xl:gap-5 2xl:px-10">
+        <div className="relative flex h-full w-full items-center gap-1.5 px-2 sm:gap-4 sm:px-(--hq-gutter) 2xl:gap-5">
           <Link href="/" aria-label="Aroqon HQ" className="shrink-0 rounded-lg">
             <Brand />
           </Link>

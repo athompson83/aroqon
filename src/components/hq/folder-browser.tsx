@@ -44,7 +44,7 @@ export function FolderBrowser({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2">
         <nav
           aria-label="Folder path"
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-sm"
+          className="flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-1 text-sm"
         >
           {!!path && (
             <Button
@@ -165,7 +165,7 @@ export function FolderBrowser({
       {showChildren && items.length > 0 && (
         <section
           aria-label="Subfolders"
-          className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-2"
         >
           {items.map((item) => (
             <button

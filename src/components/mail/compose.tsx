@@ -333,7 +333,7 @@ export default function Compose({ leads }: { leads: Lead[] }) {
 
   if (!draft)
     return (
-      <div className="mx-auto max-w-3xl p-8" role="status">
+      <div className="hq-page py-8" role="status">
         {error || "Opening HQ Mail…"}
       </div>
     );
@@ -343,8 +343,8 @@ export default function Compose({ leads }: { leads: Lead[] }) {
   const visibleDrafts = drafts.filter((row) => !filter || senderBrand(row.from) === filter);
   const available = draft.replyId ? replySenders([draft.from], senders) : senders;
   return (
-    <div className="mx-auto max-w-[1460px] p-4 sm:p-8">
-      <div className="mb-5 flex items-center justify-between gap-4">
+    <div className="hq-page py-4 sm:py-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link
           href={brand ? "/mail?brand=" + brand : "/mail"}
           onClick={(e) => {
@@ -360,7 +360,7 @@ export default function Compose({ leads }: { leads: Lead[] }) {
           New message
         </Button>
       </div>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(210px,24%)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[clamp(15rem,23%,32rem)_minmax(0,1fr)]">
         <aside className="order-last min-w-0 overflow-hidden rounded-xl border bg-card shadow-sm lg:order-first">
           <h2 className="flex items-center justify-between border-b px-4 py-3 text-sm font-semibold">
             Drafts <span className="text-xs text-muted-foreground">{visibleDrafts.length}</span>
@@ -419,8 +419,8 @@ export default function Compose({ leads }: { leads: Lead[] }) {
             ))}
           </div>
         </aside>
-        <section className="min-w-0 rounded-xl border bg-card shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
+        <section className="min-w-0 rounded-xl border bg-card shadow-sm [overflow-wrap:anywhere] 2xl:grid 2xl:grid-cols-[minmax(0,1fr)_clamp(20rem,29%,36rem)]">
+          <div className="col-span-full flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
             <h1 className="text-lg font-semibold tracking-tight">
               {review ? "Review before sending" : draft.replyId ? "Reply" : "Compose email"}
               {brandLabel(brand) && " · " + brandLabel(brand)}
@@ -441,7 +441,7 @@ export default function Compose({ leads }: { leads: Lead[] }) {
             </span>
           </div>
           {review ? (
-            <div className="space-y-4 p-5 sm:p-6">
+            <div className="min-w-0 space-y-4 p-5 sm:p-6">
               <h2 className="break-words text-xl font-semibold">{draft.subject}</h2>
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
                 <dt className="text-muted-foreground">From</dt>
@@ -449,12 +449,15 @@ export default function Compose({ leads }: { leads: Lead[] }) {
                 <dt className="text-muted-foreground">To</dt>
                 <dd className="break-all">{parseRecipients(draft.to).data?.join(", ")}</dd>
               </dl>
-              <p className="whitespace-pre-wrap break-words border-t pt-5 text-sm leading-6">
+              <p className="max-w-[90ch] whitespace-pre-wrap break-words border-t pt-5 text-sm leading-6">
                 {draft.body}
               </p>
             </div>
           ) : (
-            <fieldset disabled={locked} className="grid min-w-0 gap-4 p-4 sm:p-6">
+            <fieldset
+              disabled={locked}
+              className="grid min-w-0 grid-cols-1 content-start gap-4 p-4 sm:p-6"
+            >
               <div className="grid min-w-0 gap-4 md:grid-cols-2">
                 <label className="min-w-0">
                   <span className={caption}>From</span>
@@ -543,14 +546,14 @@ export default function Compose({ leads }: { leads: Lead[] }) {
                   value={draft.body}
                   maxLength={100000}
                   onChange={(e) => edit({ body: e.target.value })}
-                  className="block min-h-72 w-full resize-y rounded-lg border border-input px-4 py-3 text-base leading-6 shadow-sm [field-sizing:content] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm md:leading-6"
+                  className="block min-h-[clamp(18rem,36dvh,44rem)] w-full resize-y rounded-lg border border-input px-4 py-3 text-base leading-6 shadow-sm [field-sizing:content] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm md:leading-6"
                 />
               </label>
             </fieldset>
           )}
-          <div className="space-y-3 border-t px-4 py-4 sm:px-6">
+          <div className="min-w-0 space-y-3 border-t px-4 py-4 sm:px-6 2xl:border-t-0 2xl:border-l 2xl:bg-muted/30">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="mr-auto flex items-center gap-2 text-sm font-medium">
+              <h2 className="mr-auto flex flex-wrap items-center gap-2 text-sm font-medium">
                 <Paperclip className="size-4" />
                 Attachments ({attached.length})
                 <span className="text-xs text-muted-foreground">
@@ -679,13 +682,13 @@ export default function Compose({ leads }: { leads: Lead[] }) {
           </div>
           {error && (
             <p
-              className="mx-4 mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive sm:mx-6"
+              className="col-span-full mx-4 mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive sm:mx-6"
               role="alert"
             >
               {error}
             </p>
           )}
-          <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t bg-card px-4 py-3 sm:px-6">
+          <div className="sticky bottom-0 col-span-full flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t bg-card px-4 py-3 sm:px-6">
             {review ? (
               <>
                 <Button

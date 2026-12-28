@@ -119,14 +119,14 @@ export default async function CalendarSync() {
     ?.filter((r) => syncState(r) !== "none")
     .sort((a, b) => (a.meeting?.date ?? "z").localeCompare(b.meeting?.date ?? "z"));
   return (
-    <section className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-6">
+    <section className="hq-page grid grid-cols-1 items-start gap-5 py-4 [overflow-wrap:anywhere] sm:py-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <Link
         href="/partnerships#calendar"
-        className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:underline"
+        className="col-span-full inline-flex w-fit items-center gap-2 text-sm font-medium text-muted-foreground hover:underline"
       >
         <ArrowLeft size={16} aria-hidden /> Partnerships calendar
       </Link>
-      <header className="space-y-2">
+      <header className="col-span-full space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">Google Calendar sync</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Meetings sync with your primary calendar in Eastern time. Personal reminders and
@@ -194,14 +194,14 @@ export default async function CalendarSync() {
         </p>
       ) : (
         <>
-          <div className="divide-y rounded-2xl border bg-card">
+          <div className="grid min-w-0 grid-cols-1 divide-y rounded-2xl border bg-card">
             {tracking?.length ? (
               tracking.map((row) => <MeetingCard key={row.id} row={row} />)
             ) : (
               <p className="p-5 text-sm text-muted-foreground">No meetings scheduled yet.</p>
             )}
           </div>
-          <div className="grid gap-4 text-sm leading-relaxed sm:grid-cols-2">
+          <div className="col-span-full grid grid-cols-1 gap-4 text-sm leading-relaxed sm:grid-cols-2">
             <section className="space-y-2 rounded-xl bg-muted/50 p-4">
               <h2 className="font-semibold">Schedule in Google</h2>
               <p>
@@ -219,12 +219,12 @@ export default async function CalendarSync() {
               </p>
             </section>
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <p className="col-span-full text-xs leading-relaxed text-muted-foreground">
             HQ tracks one current meeting per prospect. Conflicting edits, uncertain writes and
             multiple matches need review. Sync skips paused, closed, declined, opted-out and
             in-progress records.
           </p>
-          <details className="rounded-xl border bg-card p-4">
+          <details className="min-w-0 rounded-xl border bg-card p-4">
             <summary className="cursor-pointer text-sm font-medium">
               Prospect directory · {active?.length} active · {emails.size} unique emails
             </summary>
@@ -244,7 +244,9 @@ export default async function CalendarSync() {
               ))}
             </ul>
           </details>
-          <Compare />
+          <div className="min-w-0">
+            <Compare />
+          </div>
         </>
       )}
     </section>

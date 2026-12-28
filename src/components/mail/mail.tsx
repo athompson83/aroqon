@@ -218,7 +218,7 @@ export function Mail({ mails, senders, summaries, cursors }: MailProps) {
   return (
     <TooltipProvider delayDuration={0}>
       <div className="flex h-full min-h-0 min-w-0 flex-col">
-        <header className="flex items-center gap-2 border-b bg-card px-3 py-2">
+        <header className="flex min-w-0 items-center gap-2 border-b bg-card px-3 py-2">
           <nav
             aria-label="Business mailboxes"
             className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex"
@@ -264,7 +264,7 @@ export function Mail({ mails, senders, summaries, cursors }: MailProps) {
               if (!canLeave()) event.preventDefault();
             }}
             aria-label="Account files"
-            className="flex h-9 items-center gap-2 rounded-md border px-2 text-sm font-medium hover:bg-muted"
+            className="flex h-9 shrink-0 items-center gap-2 rounded-md border px-2 text-sm font-medium hover:bg-muted"
           >
             <FolderOpen size={16} />
             <span className="hidden sm:inline">Files</span>
@@ -277,7 +277,9 @@ export function Mail({ mails, senders, summaries, cursors }: MailProps) {
             className="ml-auto inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-teal-800 px-3 text-sm font-semibold text-white hover:bg-teal-900 dark:bg-teal-200 dark:text-slate-950"
           >
             <SquarePen size={16} aria-hidden />
-            Compose &amp; drafts
+            <span>
+              Compose<span className="max-sm:sr-only"> &amp; drafts</span>
+            </span>
           </Link>
         </header>
         <BusinessSummary brand={brand} summaries={summaries} />
@@ -300,7 +302,7 @@ export function Mail({ mails, senders, summaries, cursors }: MailProps) {
         <div className="min-h-0 flex-1">
           <ResizablePanelGroup direction="horizontal" className="items-stretch">
             <ResizablePanel
-              defaultSize={18}
+              defaultSize={16}
               minSize={15}
               maxSize={24}
               collapsible
@@ -327,7 +329,7 @@ export function Mail({ mails, senders, summaries, cursors }: MailProps) {
             </ResizablePanel>
             <ResizableHandle withHandle className="hidden xl:flex" />
             <ResizablePanel
-              defaultSize={35}
+              defaultSize={32}
               minSize={24}
               className={cn("min-w-0 max-md:!flex-auto", selected && "hidden md:block")}
             >
@@ -347,7 +349,7 @@ export function Mail({ mails, senders, summaries, cursors }: MailProps) {
                         </option>
                       ))}
                     </select>
-                    <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                    <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
                       {shown.length} shown
                     </span>
                   </div>
@@ -398,7 +400,7 @@ export function Mail({ mails, senders, summaries, cursors }: MailProps) {
             </ResizablePanel>
             <ResizableHandle withHandle className="hidden md:flex" />
             <ResizablePanel
-              defaultSize={47}
+              defaultSize={52}
               minSize={30}
               className={cn("min-w-0 max-md:!flex-auto", !selected && "hidden md:block")}
             >
