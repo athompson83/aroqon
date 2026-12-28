@@ -17,8 +17,12 @@ export default async function AppsPage() {
     return (
       <section className="mx-auto max-w-3xl p-8">
         <h1 className="text-2xl font-semibold">Apps</h1>
-        <p role="alert" className="my-4">Could not read private app data. Refresh to retry.</p>
-        <a className="underline" href="https://appstoreconnect.apple.com/apps">Open App Store Connect</a>
+        <p role="alert" className="my-4">
+          Could not read private app data. Refresh to retry.
+        </p>
+        <a className="underline" href="https://appstoreconnect.apple.com/apps">
+          Open App Store Connect
+        </a>
       </section>
     );
   const tasks = dashboard?.tasks

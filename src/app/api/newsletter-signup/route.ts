@@ -8,9 +8,13 @@ const recent = new Map<string, number>();
 export async function POST(req: Request) {
   const origin = req.headers.get("origin") ?? "";
   const segment = lists.get(origin);
-  if (!segment || !req.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded") ||
-      Number(req.headers.get("content-length") || 9999) > 1600) return new Response(null, {status:403});
-  const back = (state: string) => Response.redirect(origin + "/subscribe/" + state + "/",303);
+  if (
+    !segment ||
+    !req.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded") ||
+    Number(req.headers.get("content-length") || 9999) > 1600
+  )
+    return new Response(null, { status: 403 });
+  const back = (state: string) => Response.redirect(origin + "/subscribe/" + state + "/", 303);
   const form = new URLSearchParams(await req.text());
   const parsed = z.email().max(254).safeParse(form.get("email")?.trim().toLowerCase());
   if (!parsed.success || form.get("consent") !== "yes" || form.get("website")) return back("retry");
@@ -21,27 +25,39 @@ export async function POST(req: Request) {
   recent.set(ip, now + 4000);
   const email = parsed.data;
   const url = "https://api.resend.com/contacts";
-  const headers = { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" };
-  const call = (path:string, body?:object) => fetch(url+path,{headers,cache:"no-store",method:body?"POST":"GET",body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(7000)});
+  const headers = {
+    Authorization: "Bearer " + process.env.RESEND_API_KEY,
+    "Content-Type": "application/json",
+  };
+  const call = (path: string, body?: object) =>
+    fetch(url + path, {
+      headers,
+      cache: "no-store",
+      method: body ? "POST" : "GET",
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(7000),
+    });
   try {
     const path = "/" + encodeURIComponent(email);
     let lookup = await call(path);
     if (lookup.status === 404) {
-      await call("",{email});
+      await call("", { email });
       lookup = await call(path);
     }
     if (!lookup.ok) return back("retry");
     const contact = await lookup.json();
     if (contact.unsubscribed) return back("received");
     const check = async () => {
-      const r = await call(path+"/segments");
+      const r = await call(path + "/segments");
       if (!r.ok) throw new Error("List unavailable");
-      return (await r.json()).data.some((s:{id:string})=>s.id===segment);
+      return (await r.json()).data.some((s: { id: string }) => s.id === segment);
     };
     if (!(await check())) {
-      await call(path+"/segments/"+segment,{});
+      await call(path + "/segments/" + segment, {});
       if (!(await check())) return back("retry");
     }
     return back("received");
-  } catch {return back("retry");}
+  } catch {
+    return back("retry");
+  }
 }

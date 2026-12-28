@@ -229,6 +229,9 @@ export async function saveAppReading(text: string): Promise<Result<number>> {
     if (result.ok) revalidatePath("/apps");
     return result;
   } catch {
-    return { ok: false, error: "Save unconfirmed. Refresh to check for newer readings before retrying." };
+    return {
+      ok: false,
+      error: "Save unconfirmed. Refresh to check for newer readings before retrying.",
+    };
   }
 }
