@@ -1,6 +1,14 @@
 import { z } from "zod";
 export const sites: Record<string, string[]> = {
-  "theresuscitationist.com": ["arqresusbooks-20", "arqresusgear-20", "arqstudyyt-20", "resusbooks-20", "resushome-20", "resusgear-20", "resusstudyyt-20"],
+  "theresuscitationist.com": [
+    "arqresusbooks-20",
+    "arqresusgear-20",
+    "arqstudyyt-20",
+    "resusbooks-20",
+    "resushome-20",
+    "resusgear-20",
+    "resusstudyyt-20",
+  ],
   "masterthenremt.com": ["arqnremtbooks-20", "arqnremtkit-20", "nremtbooks-20", "nremtkit-20"],
   "masteringcardiology.com": ["arqecgbooks-20", "arqecgtools-20", "ecglabbooks-20", "ecgtools-20"],
 };

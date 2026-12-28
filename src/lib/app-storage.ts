@@ -20,9 +20,11 @@ export async function importApps(input: unknown) {
   let revision: string | null;
   try {
     revision = (await head(path)).etag;
-    if (!revision || revision.startsWith("W/")) return failure("Missing storage revision. Retry later.");
+    if (!revision || revision.startsWith("W/"))
+      return failure("Missing storage revision. Retry later.");
   } catch (error) {
-    if (!(error instanceof BlobNotFoundError)) return failure("Could not read the storage revision.");
+    if (!(error instanceof BlobNotFoundError))
+      return failure("Could not read the storage revision.");
     revision = null;
   }
   const { rows, exists } = await readApps();
