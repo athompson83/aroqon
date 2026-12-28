@@ -7,7 +7,7 @@ import { Dot, Sparkline } from "./ui";
 import { formatValue } from "@/lib/analytics";
 import { brandForProject } from "@/lib/mail-brands";
 import type { ProjectDetail } from "@/lib/project-detail";
-import { currentReading, type ProjectStatus } from "@/lib/status";
+import { canceledAttempt, currentReading, type ProjectStatus } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
 const accent = "text-teal-700 dark:text-teal-300";
@@ -45,7 +45,7 @@ function History({ series, nowMs }: { series: ProjectDetail["histories"][number]
     failing_prs: "Failing PRs",
     stale_prs: "Stale PRs",
     merged_prs_7d: "Merged PRs · 7 days",
-    prod_deploy_ok: "Production status",
+    prod_deploy_ok: "Production deployment attempt",
     alerts_7d: "Alerts · 7 days",
     open_issues: "Open issues",
     mrr: "Monthly recurring revenue",
@@ -54,7 +54,8 @@ function History({ series, nowMs }: { series: ProjectDetail["histories"][number]
   };
   const label = Object.hasOwn(names, metric) ? names[metric] : metric.replace(/[._]/g, " ");
   const [expanded, setExpanded] = useState(false);
-  const show = (value: number) => {
+  const show = (value: number, source: string) => {
+    if (metric === "prod_deploy_ok" && canceledAttempt(value, source)) return "Canceled";
     if (metric === "prod_deploy_ok" && (value === 1 || value === 0))
       return value === 1 ? "Ready" : "Not ready";
     if (unit === "usd")
@@ -87,7 +88,7 @@ function History({ series, nowMs }: { series: ProjectDetail["histories"][number]
           <Sparkline points={points} />
         </span>
         <span className="text-right tabular-nums">
-          <strong>{show(points[points.length - 1].value)}</strong>
+          <strong>{show(points[points.length - 1].value, points[points.length - 1].source)}</strong>
           <span className="block text-xs text-muted-foreground">
             {points.length} {points.length === 1 ? "reading" : "readings"}
           </span>
@@ -129,7 +130,7 @@ function History({ series, nowMs }: { series: ProjectDetail["histories"][number]
                         </details>
                       )}
                     </td>
-                    <td className="text-right align-top py-2">{show(value)}</td>
+                    <td className="text-right align-top py-2">{show(value, source)}</td>
                   </tr>
                 ))}
             </tbody>

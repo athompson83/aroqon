@@ -482,7 +482,7 @@ export function Infrastructure({ web, trend, events, days, site, live, excluded,
           <h2 id="request-project">No report available for this project.</h2>
         )}
       </dialog>
-      <section className={panel}>
+      <section id="site-activity" className={panel + " scroll-mt-24"}>
         <LiveActivity events={events} today={today} days={days} />
         {excluded > 0 && (
           <p className="mt-2 text-xs text-muted-foreground">

@@ -4,17 +4,110 @@ import {
   csvHeader,
   totals,
   channels,
+  rollover,
+  currentTags,
+  placementReview,
+  placements,
+  reviewViews,
   workspace,
   initial,
   link,
   audit,
 } from "../src/lib/affiliates";
+import { sites, validate } from "../src/lib/affiliate-events";
 it("issues only registered links and validates all catalog mappings", () => {
-  expect(Object.keys(channels)).toHaveLength(19);
+  const active = [
+    "arqecgtools-20",
+    "arqecgbooks-20",
+    "arqnremtkit-20",
+    "arqnremtbooks-20",
+    "arqresusgear-20",
+    "arqresusbooks-20",
+    "arqstudyyt-20",
+  ];
+  const legacy = [
+    "ecgtools-20",
+    "nremtkit-20",
+    "resusstudyyt-20",
+    "resushome-20",
+    "resusbooks-20",
+    "resusgear-20",
+    "nremtbooks-20",
+    "ecglabbooks-20",
+    "theresuscitat-20",
+    "resusecgvideo-20",
+    "resusinsta-20",
+    "resusletter-20",
+    "groundexact-20",
+    "captivatehq-20",
+    "bjjflow-20",
+    "the239guide-20",
+    "aisignalhq-20",
+    "riseswfl-20",
+    "authorhubhq-20",
+  ];
+  expect(Object.keys(channels).sort()).toEqual([...active, ...legacy].sort());
+  expect(new Set(Object.values(rollover))).toEqual(new Set(active));
+  for (const tag of active) {
+    const url = new URL(placements[tag]);
+    expect(url.protocol).toBe("https:");
+    expect(sites[url.hostname.replace(/^www\./, "")]).toContain(tag);
+  }
   for (const p of workspace.parse(initial).products)
-    for (const id of p.tags)
+    for (const id of new Set([...p.tags, ...currentTags(p.tags)]))
       expect(audit(link(p.asin, id), id, initial.products)).toMatch(/^Matches/);
   expect(() => link("B0HTDCRG5L", "onamzadamth04-20")).toThrow();
+});
+const eventRow = (
+  tag: string,
+  views: number,
+  clicks: number,
+  month = "2027-01",
+  asin = "B0HRSC53RD",
+) => ({ asin, tag, views, clicks, month });
+it("prioritizes no clicks only after 100 views on the same active ID in the same month", () => {
+  const one = "arqecgbooks-20",
+    two = "arqnremtbooks-20",
+    old = "ecglabbooks-20";
+  expect(reviewViews).toBe(100);
+  const result = placementReview(
+    [
+      eventRow(old, 600, 0),
+      eventRow(one, 99, 0),
+      eventRow(one, 40, 4, "2026-12"),
+      eventRow(two, 60, 0),
+      eventRow(two, 40, 0, "2027-01", "B0HRSBPYJ6"),
+    ],
+    [old, one, two, two],
+    "2027-01",
+  );
+  expect(result).toMatchObject([
+    { tag: two, state: "zero", current: { views: 100, clicks: 0, rate: 0 } },
+    { tag: one, state: "gathering", current: { views: 99, clicks: 0 } },
+    { tag: old, state: "archive" },
+  ]);
+});
+it("compares click rates only across adjacent months with enough views, including January", () => {
+  const tag = "arqstudyyt-20";
+  const state = (views: number, month = "2026-12") =>
+    placementReview([eventRow(tag, views, 3, month), eventRow(tag, 200, 4)], [tag], "2027-01")[0]
+      .state;
+  expect(state(100)).toBe("decline");
+  expect(state(150)).toBe("measured");
+  expect(state(99)).toBe("measured");
+  expect(state(100, "2026-11")).toBe("measured");
+});
+it("keeps absent rows distinct from measured zeroes and avoids rates without views", () => {
+  const tag = "arqecgtools-20";
+  for (const rows of [null, [], [eventRow(tag, 300, 5, "2026-12")]])
+    expect(placementReview(rows, [tag], "2027-01")[0]).toMatchObject({
+      state: "missing",
+      current: null,
+    });
+  expect(placementReview([eventRow(tag, 0, 0)], [tag], "2027-01")[0]).toMatchObject({
+    state: "missing",
+    current: { views: 0, clicks: 0, rate: null },
+  });
 });
 it("rejects stale or misleading URLs", () => {
   const t = "resusbooks-20",
@@ -43,7 +136,6 @@ it("associates all draft copy with an issued ID and preserves the five distinct 
   expect(new Set(pilotVideos.map(([, v]) => v)).size).toBe(5);
 });
 
-import { validate } from "../src/lib/affiliate-events";
 it("accepts only allowed origins, matching channels and strict event fields", () => {
   const h = new Headers({
     origin: "https://www.masteringcardiology.com",

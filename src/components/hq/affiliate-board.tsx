@@ -7,6 +7,8 @@ import {
   pilotVideos,
   drafts,
   placements,
+  placementReview,
+  reviewViews,
   disclosure,
   link,
   audit,
@@ -30,6 +32,27 @@ const card = "min-w-0 rounded-xl border bg-card p-4 sm:p-5 space-y-4";
 const label = "text-xs font-medium text-muted-foreground";
 const tags = Object.keys(channels);
 const money = (v: number) => v.toLocaleString("en-US", { style: "currency", currency: "USD" });
+const percent = (rate: number | null) =>
+  rate === null ? "—" : (rate * 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%";
+const reviewLabel = {
+  zero: "Check link",
+  decline: "Rate down",
+  gathering: "Gathering views",
+  measured: "Checkpoint met",
+  missing: "No view data",
+  archive: "Historical",
+};
+function recommendation(row: ReturnType<typeof placementReview>[number]) {
+  if (row.state === "zero")
+    return `Verify the link and tracking ID. If both match, test a clearer product description near the study material and compare the next ${reviewViews} views.`;
+  if (row.state === "decline" && row.previous)
+    return `Last month had ${row.previous.clicks} clicks on ${row.previous.views} views (${percent(row.previous.rate)}). Check for changes in product mix and link visibility on mobile before editing the page.`;
+  if (row.state === "gathering" && row.current) {
+    const remaining = reviewViews - row.current.views;
+    return `Review again after ${remaining} more product ${remaining === 1 ? "view" : "views"} this month. Check the link while traffic builds.`;
+  }
+  return "Compare product activity below with Amazon’s monthly totals for this tracking ID.";
+}
 const empty: Product = { title: "", asin: "", topic: "", tags: [], retired: false };
 function download(text: string) {
   const a = document.createElement("a");
@@ -87,7 +110,10 @@ export function AffiliateBoard({
     .flat()
     .filter((tag) => !channel || channel === tag);
   const active = (activity ?? []).filter((a) => a.month === selected && measured.includes(a.tag));
-  const siteClicks = active.reduce((sum, a) => sum + a.clicks, 0);
+  const reviews = placementReview(activity, measured, selected);
+  const focus = reviews.find((r) => r.state !== "archive" && r.state !== "missing");
+  const recorded = reviews.filter((r) => r.current && r.state !== "archive");
+  const currentClicks = recorded.reduce((sum, r) => sum + (r.current?.clicks ?? 0), 0);
   const hasMeasurement = activity !== null && selected >= "2026-12";
   const royalties = data.royalties?.[selected];
   const t = totals(now),
@@ -209,7 +235,15 @@ export function AffiliateBoard({
               />
             </label>
             <span className={label}>
-              {now.length} of {channel ? 1 : tags.length} IDs reported · Amazon totals entered in HQ
+              {now.length} of {channel ? 1 : tags.length} IDs reported
+              {!channel && (
+                <>
+                  {" "}
+                  · {now.filter((r) => r.tag.startsWith("arq")).length} of{" "}
+                  {tags.filter((tag) => tag.startsWith("arq")).length} current IDs
+                </>
+              )}{" "}
+              · Amazon totals cover reported IDs only
             </span>
           </div>
 
@@ -239,10 +273,10 @@ export function AffiliateBoard({
             <section className={card + " lg:col-span-2 min-[112rem]:col-span-1"}>
               <div className="flex flex-wrap justify-between gap-2">
                 <h2 className="text-lg font-semibold">From study page to Amazon</h2>
-                {hasMeasurement && !!measured.length && (
+                {hasMeasurement && !!recorded.length && (
                   <span className={label}>
-                    {siteClicks.toLocaleString()} user clicks · Monthly checkpoint of 100 clicks and
-                    3 ordered items
+                    {currentClicks.toLocaleString("en-US")} recorded site clicks on current IDs
+                    {!channel && " · Monthly goal of 100 clicks and 3 ordered items"}
                   </span>
                 )}
               </div>
@@ -256,14 +290,58 @@ export function AffiliateBoard({
                 </p>
               ) : (
                 <>
+                  {focus?.current ? (
+                    <div className="space-y-2 rounded-xl bg-muted p-4">
+                      <h3 className="font-semibold">
+                        {focus.state === "gathering" ? "Next checkpoint" : "Placement review"} ·{" "}
+                        {channels[focus.tag]}
+                      </h3>
+                      <p>
+                        {focus.current.clicks} clicks on {focus.current.views} product views (
+                        {percent(focus.current.rate)}). {recommendation(focus)}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <a
+                          className="font-medium text-primary underline"
+                          href={placements[focus.tag]}
+                          target="_blank"
+                          rel="noopener"
+                        >
+                          Open placement ↗
+                        </a>
+                        <button
+                          type="button"
+                          className={btn}
+                          onClick={() => {
+                            setChannel(focus.tag);
+                            setTab("Link check");
+                            say("");
+                          }}
+                        >
+                          Check links for {focus.tag}
+                        </button>
+                      </div>
+                    </div>
+                  ) : reviews.some((r) => r.state === "missing") ? (
+                    <p className="rounded-xl bg-muted p-3">
+                      No current placement has view data for this selection. Check the month and
+                      site tracking before changing a placement.
+                    </p>
+                  ) : null}
+                  <p className={label}>
+                    Review current IDs at {reviewViews} monthly product views. Zero clicks appear
+                    first, then lower click rates versus the previous month if both reached the
+                    checkpoint. These signals guide a review. Months may be partial.
+                  </p>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[46rem] text-right text-sm tabular-nums">
                       <thead>
                         <tr className={label}>
-                          <th className="text-left">Placement</th>
+                          <th className="min-w-40 text-left">Placement</th>
                           {[
                             "Product views",
                             "User clicks",
+                            "Click rate",
                             "Amazon clicks",
                             "Ordered",
                             "Shipped",
@@ -276,18 +354,41 @@ export function AffiliateBoard({
                         </tr>
                       </thead>
                       <tbody>
-                        {measured.map((tag) => {
-                          const a = active.filter((r) => r.tag === tag),
-                            r = now.find((r) => r.tag === tag);
+                        {reviews.map(({ tag, current, state }) => {
+                          const r = now.find((r) => r.tag === tag);
                           return (
                             <tr className="border-t" key={tag}>
                               <th className="text-left py-3 font-medium">
-                                {channels[tag]}
+                                {state !== "archive" ? (
+                                  <a
+                                    className="text-primary underline underline-offset-2"
+                                    href={placements[tag]}
+                                    target="_blank"
+                                    rel="noopener"
+                                  >
+                                    {channels[tag]} ↗
+                                  </a>
+                                ) : (
+                                  channels[tag]
+                                )}
                                 <div className={label}>{tag}</div>
                               </th>
-                              <td className="px-2">{a.reduce((n, x) => n + x.views, 0)}</td>
-                              <td className="px-2 font-bold">
-                                {a.reduce((n, x) => n + x.clicks, 0)}
+                              <td className="px-2">{current?.views ?? "—"}</td>
+                              <td className="px-2 font-bold">{current?.clicks ?? "—"}</td>
+                              <td className="px-2">
+                                {percent(current?.rate ?? null)}
+                                {state !== "archive" && (
+                                  <div
+                                    className={
+                                      "whitespace-nowrap text-xs font-medium " +
+                                      (state === "zero" || state === "decline"
+                                        ? "text-warn"
+                                        : "text-muted-foreground")
+                                    }
+                                  >
+                                    {reviewLabel[state]}
+                                  </div>
+                                )}
                               </td>
                               {[
                                 r?.clicks,
@@ -336,7 +437,7 @@ export function AffiliateBoard({
                 </>
               )}
               <p className={label}>
-                Amazon totals come from your monthly entries. A dash means no report. Orders may
+                Amazon totals come from your monthly entries. A dash means unavailable. Orders may
                 include other items. Compare by tracking ID and month only. Individual purchases
                 cannot be linked to visitors.
               </p>

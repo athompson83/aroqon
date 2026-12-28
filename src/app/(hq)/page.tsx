@@ -33,6 +33,7 @@ import { mailStats, organize } from "@/lib/mail-organize";
 import { fetchMail } from "@/lib/resend";
 import {
   ageLabel,
+  canceledAttempt,
   currentReading,
   isStaleTask,
   latestBySource,
@@ -53,7 +54,12 @@ const MATRIX: {
   bad: (v: number) => boolean;
   format?: (v: number) => string;
 }[] = [
-  { metric: "prod_deploy_ok", label: "Prod", bad: (v) => v === 0, format: (v) => (v ? "✓" : "✗") },
+  {
+    metric: "prod_deploy_ok",
+    label: "Last deploy",
+    bad: (v) => v === 0,
+    format: (v) => (v ? "Ready" : "Not ready"),
+  },
   { metric: "vercel.consecutive_production_errors", label: "Failing builds", bad: (v) => v > 0 },
   { metric: "vercel.production_commit_drift_behind", label: "Behind main", bad: (v) => v > 0 },
   { metric: "open_prs", label: "Open PRs", bad: () => false },
@@ -104,6 +110,7 @@ export default async function Overview() {
       windowHours: SOURCES[source].staleAfterHours,
     })),
   ].sort((a, b) => Number(a.state === "Current") - Number(b.state === "Current"));
+  const firstReport = sources.find((s) => !s.stale) ?? sources[0];
   const incomplete = freshness.some((row) => row.state !== "Current");
   const sourceLabels = Object.fromEntries(
     [...new Set([...data.signals.map((s) => s.source), ...sources.map((s) => s.source)])].map(
@@ -253,7 +260,7 @@ export default async function Overview() {
               age: ageLabel(s.latest.created_at, nowMs),
               stale: s.stale,
               id: s.latest.id,
-              body: <Markdown source={s.latest.body_md} />,
+              body: s === firstReport ? <Markdown source={s.latest.body_md} /> : s.latest.body_md,
             }))}
           />
         </Panel>
@@ -265,7 +272,8 @@ export default async function Overview() {
         >
           <div id="portfolio" className="scroll-mt-24 overflow-x-auto min-[112rem]:max-h-[70dvh]">
             <p className="mb-2 text-xs text-muted-foreground">
-              Readings older than 72 hours are marked stale. Missing readings are not zero.
+              Last deploy shows the latest attempt. A canceled build can leave the previous release
+              live. Readings expire after 72 hours.
             </p>
             <table className="w-full text-sm [overflow-wrap:normal]">
               <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
@@ -323,14 +331,18 @@ export default async function Overview() {
                     {MATRIX.map((c) => {
                       const s = cell(p.slug, c.metric);
                       const stale = s && !currentReading(s.asOf, nowMs);
+                      const canceled =
+                        s && c.metric === "prod_deploy_ok" && canceledAttempt(s.latest, s.source);
                       return (
                         <td
                           key={c.metric}
                           className={cn(
                             "px-2 py-2 text-right tabular-nums",
-                            s && !stale && c.bad(s.latest)
-                              ? "font-medium text-bad"
-                              : "text-muted-foreground",
+                            canceled && !stale
+                              ? "font-medium text-warn"
+                              : s && !stale && c.bad(s.latest)
+                                ? "font-medium text-bad"
+                                : "text-muted-foreground",
                           )}
                           title={
                             s
@@ -343,7 +355,9 @@ export default async function Overview() {
                               Stale · {ageLabel(s.asOf, nowMs)}
                             </span>
                           ) : s ? (
-                            c.format ? (
+                            canceled ? (
+                              "Canceled"
+                            ) : c.format ? (
                               c.format(s.latest)
                             ) : (
                               s.latest.toLocaleString("en-US")
