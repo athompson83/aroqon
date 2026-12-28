@@ -1,3 +1,4 @@
+import { StudyLinks } from "./study-links";
 import { Opportunities } from "./opportunities";
 import { Delivery } from "./delivery";
 import { Human } from "./human";
@@ -57,8 +58,10 @@ export default async function Analytics({
       return { ...e, hits: Math.max(0, e.hits - n) };
     })
     .filter((e) => e.hits > 0);
+  const general = events.filter((e) => !e.kind.startsWith("study."));
   const links = [
     ["human", "Traffic"],
+    ["study-links", "Quiz & referrals"],
     ["opportunities", "Opportunities"],
     ...(metricool.length ? [["metricool", "Social"]] : []),
     ["podcasts", "Podcasts"],
@@ -93,7 +96,8 @@ export default async function Analytics({
         </p>
       )}
       <Human data={data} days={days} site={site} live={live} />
-      <Opportunities events={events} days={days} today={today} />
+      <StudyLinks events={events} days={days} today={today} />
+      <Opportunities events={general} days={days} today={today} />
       <Metricool rows={metricool} />
       <section id="podcasts" className="scroll-mt-28 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -124,7 +128,7 @@ export default async function Analytics({
         days={days}
         site={site}
         live={live}
-        events={events}
+        events={general}
         excluded={exclusions.reduce((n, r) => n + r.value, 0)}
       />
       <details id="import" className={panel + " scroll-mt-28"}>

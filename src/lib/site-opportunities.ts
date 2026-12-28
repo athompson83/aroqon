@@ -8,7 +8,7 @@ const goals = [
     label: "Mastering Cardiology",
     event: "study",
     action: "Study click",
-    trial: "Test the quiz link on the most visited entry page.",
+    trial: "Check direct homepage quiz clicks and compare engagement by source.",
   },
   {
     site: "master-the-nremt",

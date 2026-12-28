@@ -245,3 +245,7 @@ Attach supporting records privately through HQ Files. The Florida annual
 report deadline is calculated from the recorded effective year and the
 last owner-recorded filed year; confirm official state records before acting.
 No migration or new service is required.
+
+### Study links
+
+Analytics → Quiz & referrals tracks the December 28 launch. The public reach handler validates version 5 events against the sending site. The key-protected `hq_study_event` increments only named `study.` counters, separate from sitewide study clicks. No visitor or query data is stored. Read tagged arrivals separately from outbound clicks. Earlier Resuscitationist practice links supply arrivals only. Check direct homepage clicks per 100 homepage loads after 500 direct loads. Compare the existing all-page direct study and engagement measures separately against the previous window.
