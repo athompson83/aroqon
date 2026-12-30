@@ -81,6 +81,16 @@ export type Report = z.infer<typeof report>;
 export type Product = z.infer<typeof product>;
 export const workspace = z
   .object({
+    amazonWeeks: z.array(
+      report.omit({ month: true, tag: true }).extend({
+        start: z.iso.date(), through: z.iso.date(), tag: tag.optional(),
+      }).refine((row) => {
+        const start = Date.parse(row.start);
+        const days = (Date.parse(row.through) - start) / 86400000;
+        return row.start >= "2026-12-31" && (row.start === "2026-12-31" || new Date(start).getUTCDay() === 1)
+          && days >= 0 && days < (row.start === "2026-12-31" ? 4 : 7);
+      }),
+    ).max(1500).refine((rows) => new Set(rows.map((r) => r.start + "/" + (r.tag ?? ""))).size === rows.length).optional(),
     amazonStore: z
       .record(
         report.shape.month,

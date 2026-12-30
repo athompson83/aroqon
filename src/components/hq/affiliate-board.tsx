@@ -1,5 +1,5 @@
 "use client";
-import { sites, type Activity } from "@/lib/affiliate-events";
+import { sites, positions, type Activity } from "@/lib/affiliate-events";
 import { useState } from "react";
 import {
   currentTags,
@@ -62,6 +62,66 @@ function download(text: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 500);
 }
+function LessonReview({ activity, weeks, channel }: {
+  activity: Activity | null;
+  weeks: Workspace["amazonWeeks"];
+  channel: string;
+}) {
+  const events = (activity ?? []).flatMap((r) => channel && r.tag !== channel ? [] : r.detail ?? [])
+    .filter((e) => e.day >= "2026-12-31");
+  const periods = (weeks ?? []).filter((row) => (row.tag ?? "") === channel)
+    .sort((a,b) => b.start.localeCompare(a.start));
+  const [range, setRange] = useState("");
+  const period = periods.find((p) => p.start === range);
+  const chosen = events.filter((e) => !period || (e.day >= period.start && e.day <= period.through));
+  const rows = Object.entries(positions).map(([key, title]) => {
+    const items = chosen.filter((r) => r.placement === key);
+    const views = items.reduce((n,r) => n + r.views, 0);
+    const clicks = items.reduce((n,r) => n + r.clicks, 0);
+    return { key,title,views,clicks };
+  }).filter((r) => r.views || r.clicks).sort((a,b) => b.views - a.views);
+  return (
+    <section className={card} aria-label="Lesson performance">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-semibold">Lesson performance</h2>
+          <p className={label}>From Dec 31, 2026 · Pacific time · {channel || "All channels"} · Independent of the month above</p>
+        </div>
+        <select className={field} aria-label="Lesson reporting period" value={period?.start ?? ""} onChange={(e) => setRange(e.target.value)}>
+          <option value="">All days since launch</option>
+          {periods.map((p) => <option key={p.start} value={p.start}>{p.start} to {p.through}</option>)}
+        </select>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="min-w-0">
+          <h3 className="font-semibold mb-2">On-site recommendations</h3>
+          {rows.length ? <table className="w-full text-right tabular-nums">
+            <thead><tr className={label}><th className="text-left">Placement</th><th>Views</th><th>Clicks</th><th>Rate</th></tr></thead>
+            <tbody>{rows.map((r) => <tr key={r.key} className="border-t">
+              <td className="text-left py-2">{r.title}</td><td>{r.views}</td><td>{r.clicks}</td>
+              <td>{percent(r.views ? r.clicks/r.views : null)}</td>
+            </tr>)}</tbody>
+          </table> : <p className={label}>{activity === null ? "Site activity unavailable." : "No placement events recorded for this selection."}</p>}
+        </div>
+        <div className="min-w-0">
+          <h3 className="font-semibold mb-2">Weekly Amazon results · {channel || "US store"}</h3>
+          {periods.length ? <div className="overflow-x-auto"><table className="w-full min-w-[26rem] text-right tabular-nums">
+            <thead><tr className={label}><th className="text-left">Dates</th><th>Clicks</th><th>Ordered</th><th>Items/click</th><th>Commission</th></tr></thead>
+            <tbody>{(period ? [period] : periods.slice(0,6)).map((r) => <tr key={r.start} className="border-t">
+              <td className="text-left py-2">{r.start} – {r.through.slice(5)}</td>
+              <td>{r.clicks}</td><td>{r.ordered}</td><td>{percent(r.clicks ? r.ordered/r.clicks : null)}</td><td>{money(r.cents/100)}</td>
+            </tr>)}</tbody>
+          </table></div> : <p className={label}>Awaiting verified Amazon results for this selection. Missing reports stay blank.</p>}
+        </div>
+      </div>
+      <p className={label}>Site clicks are a subset of site activity below. Amazon reports separately by tracking ID and cannot identify the exact lesson that generated an order. The first review covers Dec 31 to Jan 3, then Monday to Sunday.</p>
+      {!channel && <details className="border-t pt-3"><summary className="cursor-pointer font-medium">Before launch · 61 other clicks and 852 on Dec 24</summary>
+        <p className="mt-2">Amazon US reported 913 clicks, 0 ordered items and $0.00 commission for Dec 1–29, 2026. The YouTube ID accounted for all 852 clicks on Dec 24. The cause remains unknown. This baseline and the Dec 30 rollout are excluded from lesson results.</p>
+      </details>}
+    </section>
+  );
+}
+
 export function AffiliateBoard({
   revision,
   start,
@@ -311,6 +371,7 @@ export function AffiliateBoard({
               </div>
             ))}
           </div>
+          <LessonReview key={channel} channel={channel} activity={activity} weeks={data.amazonWeeks} />
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[112rem]:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
             <section className={card + " lg:col-span-2 min-[112rem]:col-span-1"}>
               <div className="flex flex-wrap justify-between gap-2">
