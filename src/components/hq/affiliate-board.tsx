@@ -116,7 +116,8 @@ export function AffiliateBoard({
   const currentClicks = recorded.reduce((sum, r) => sum + (r.current?.clicks ?? 0), 0);
   const hasMeasurement = activity !== null && selected >= "2026-12";
   const royalties = data.royalties?.[selected];
-  const t = totals(now),
+  const headline = channel ? now : now.filter((row) => row.tag.startsWith("arq"));
+  const t = totals(headline),
     id = channel || tags[0];
   async function save(payload: Workspace) {
     if (!workspace.safeParse(payload).success) {
@@ -243,10 +244,18 @@ export function AffiliateBoard({
                   {tags.filter((tag) => tag.startsWith("arq")).length} current IDs
                 </>
               )}{" "}
-              · Amazon totals cover reported IDs only
+              · {channel ? "Selected ID only" : "Cards show reported current IDs only"}
             </span>
           </div>
 
+          {!channel && (
+            <p className={label}>
+              {headline.length === 0 && "Current Amazon results are unavailable for this month. "}
+              Historical IDs stay in the channel breakdown below. Amazon may count direct
+              video links that never reach a study page. Review daily spikes in Amazon before
+              comparing clicks with on-site activity.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {[
               ["Commission", money(t.cents / 100)],
@@ -264,7 +273,7 @@ export function AffiliateBoard({
               >
                 <div className={label}>{k}</div>
                 <strong className="mt-2 block text-xl tabular-nums sm:text-2xl">
-                  {now.length ? v : "—"}
+                  {headline.length ? v : "—"}
                 </strong>
               </div>
             ))}
