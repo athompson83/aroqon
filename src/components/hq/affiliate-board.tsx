@@ -118,7 +118,9 @@ export function AffiliateBoard({
   const hasMeasurement = activity !== null && selected >= "2026-12";
   const royalties = data.royalties?.[selected];
   const headline = channel ? now : now.filter((row) => row.tag.startsWith("arq"));
-  const store = !channel ? data.amazonStore?.[selected] : undefined;
+  const monthly = data.amazonStore?.[selected];
+  const filteredClicks = monthly?.filteredClicks?.filter((row) => !channel || row.tag === channel) ?? [];
+  const store = !channel ? monthly : undefined;
   const summary = store ? [store] : headline;
   const t = totals(summary),
     id = channel || tags[0];
@@ -258,7 +260,24 @@ export function AffiliateBoard({
                 Includes direct YouTube links and historical IDs. Items per click measures ordered
                 items divided by Amazon clicks. Commissions exclude book royalties.
                 Site clicks and individual ID breakdowns below are separate and never added to this total.
-                {headline.length === 0 && " Current ID results are unavailable for this month."}
+                {headline.length === 0 && " Complete ID results are unavailable for this month."}
+              </p>
+            </div>
+          )}
+          {monthly && filteredClicks.length > 0 && (
+            <div className="rounded-lg border p-3 text-sm space-y-1">
+              {filteredClicks.map((row) => (
+                <p key={row.tag}>
+                  <strong>{channels[row.tag]} · {row.clicks} Amazon clicks</strong>{" "}
+                  in the filtered daily report through {monthly.through}.
+                  {row.tableClicks !== undefined && row.tableClicks !== row.clicks &&
+                    " Amazon’s ID table shows " + row.tableClicks + " for the same period. These counts overlap."}
+                </p>
+              ))}
+              <p className={label}>
+                Only clicks were available by ID at this refresh. Dashes indicate missing data.
+                {selected === "2026-12" && filteredClicks.some((r) => r.tag === "arqstudyyt-20") &&
+                  " On December 24, the YouTube ID accounted for all 852 store clicks. The cause is unconfirmed. This spike predates the December 30 lesson updates."}
               </p>
             </div>
           )}
@@ -287,7 +306,7 @@ export function AffiliateBoard({
               >
                 <div className={label}>{k}</div>
                 <strong className="mt-2 block text-xl tabular-nums sm:text-2xl">
-                  {summary.length ? v : "—"}
+                  {summary.length ? v : k === "Amazon clicks" ? filteredClicks[0]?.clicks ?? "—" : "—"}
                 </strong>
               </div>
             ))}
@@ -414,7 +433,7 @@ export function AffiliateBoard({
                                 )}
                               </td>
                               {[
-                                r?.clicks,
+                                r?.clicks ?? filteredClicks.find((item) => item.tag === tag)?.clicks,
                                 r?.ordered,
                                 r?.shipped,
                                 r ? money(r.cents / 100) : null,

@@ -84,7 +84,14 @@ export const workspace = z
     amazonStore: z
       .record(
         report.shape.month,
-        report.omit({ month: true, tag: true }).extend({ through: z.iso.date() }),
+        report.omit({ month: true, tag: true }).extend({
+          through: z.iso.date(),
+          filteredClicks: z.array(z.object({
+            tag,
+            clicks: count,
+            tableClicks: count.optional(),
+          })).max(50).optional(),
+        }),
       )
       .refine((rows) => Object.entries(rows).every(([month, row]) => row.through.startsWith(month + "-")))
       .optional(),
