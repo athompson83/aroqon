@@ -175,3 +175,13 @@ export async function writeOutreach(rows: Prospect[]) {
       await rpc("hq_outreach_write", { p_rows: z.array(prospect).min(1).max(50).parse(rows) }),
     );
 }
+
+import { funnelRows } from "./nremt-funnel";
+export async function addNremtStage(stage: string, path: string, receipt: string | null) {
+  return z
+    .boolean()
+    .parse(await rpc("hq_nremt_stage", { p_stage: stage, p_path: path, p_receipt: receipt }));
+}
+export async function nremtReport() {
+  return funnelRows.parse(await rpc("hq_nremt_report", {}));
+}

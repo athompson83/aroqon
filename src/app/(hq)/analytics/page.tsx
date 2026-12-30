@@ -1,3 +1,4 @@
+import { Nremt } from "./nremt";
 import { StudyLinks } from "./study-links";
 import { Opportunities } from "./opportunities";
 import { Delivery } from "./delivery";
@@ -61,6 +62,7 @@ export default async function Analytics({
   const general = events.filter((e) => !e.kind.startsWith("study."));
   const links = [
     ["human", "Traffic"],
+    ["nremt", "NREMT funnel"],
     ["study-links", "Quiz & referrals"],
     ["opportunities", "Opportunities"],
     ...(metricool.length ? [["metricool", "Social"]] : []),
@@ -96,6 +98,7 @@ export default async function Analytics({
         </p>
       )}
       <Human data={data} days={days} site={site} live={live} />
+      <Nremt end={end} days={span} />
       <StudyLinks events={events} days={days} today={today} />
       <Opportunities events={general} days={days} today={today} />
       <Metricool rows={metricool} />

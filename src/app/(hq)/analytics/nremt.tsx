@@ -1,0 +1,182 @@
+import { nremtReport } from "@/lib/hq";
+import { windowCounts } from "@/lib/nremt-funnel";
+
+export async function Nremt({ end, days }: { end: string; days: number }) {
+  const rows = await nremtReport().catch(() => null);
+  const panel = "scroll-mt-28 rounded-xl border bg-card p-5 shadow-sm";
+  const note = "text-sm text-muted-foreground";
+  if (!rows)
+    return (
+      <section id="nremt" className={panel}>
+        <h2>MasterTheNREMT funnel</h2>
+        <p role="status">Data unavailable. No conversion rates calculated.</p>
+      </section>
+    );
+  const stats = windowCounts(rows, end, days);
+  const prior = windowCounts(
+    rows,
+    new Date(Date.parse(stats.start) - 86400000).toISOString().slice(0, 10),
+    days,
+  );
+  const baseline = windowCounts(rows, "2026-12-29", 7);
+  const first = windowCounts(rows, "2027-01-06", 7);
+  const { total, visits, started, completed } = stats;
+  const live = end >= "2026-12-30" && visits > 0;
+  const fmt = (v: number | null) => (v === null ? "—" : v.toLocaleString("en-US"));
+  const sample = (stage: "account" | "checkout" | "monthly" | "pass") => total(stage, "sample")!;
+  const comparison = prior.start >= "2026-12-31" && prior.visits > 0 && days > 0;
+  const items = [
+    ["Landing visits", visits, "Homepage tabs", prior.visits],
+    ["First answer", started, stats.startRate + " of visits", prior.started],
+    ["Finished practice", completed, stats.finishRate + " of starts", prior.completed],
+    [
+      "New accounts",
+      sample("account"),
+      stats.accountRate + " of finishes",
+      prior.total("account", "sample"),
+    ],
+    ["Checkouts", sample("checkout"), "After practice", prior.total("checkout", "sample")],
+    ["Monthly sales", sample("monthly"), "Paid returns", prior.total("monthly", "sample")],
+    ["90-day passes", sample("pass"), "Paid returns", prior.total("pass", "sample")],
+  ] as const;
+  const insufficient = visits < 100 || started < 20;
+  return (
+    <section id="nremt" className={panel + " space-y-5"}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">MasterTheNREMT conversion funnel</h2>
+          <p className={note}>
+            {stats.start} – {end} · Eastern time · {days === 1 ? "1 day" : days + " days"}
+          </p>
+        </div>
+        <nav
+          aria-label="NREMT reporting period"
+          className="flex flex-wrap gap-4 text-sm font-medium text-teal-700 dark:text-teal-300"
+        >
+          {[
+            ["Today", "1&live=1"],
+            ["7 days", "7&live=0"],
+            ["28 days", "28&live=0"],
+          ].map(([text, key]) => (
+            <a
+              key={text}
+              className="py-2 underline underline-offset-4"
+              href={"/analytics?site=master-the-nremt&days=" + key + "#nremt"}
+            >
+              {text}
+            </a>
+          ))}
+        </nav>
+      </div>
+      {stats.start <= "2026-12-30" && (
+        <p className={note}>
+          Tracking began December 30, 2026. This window includes time before launch.
+        </p>
+      )}
+      {!live && (
+        <p role="status" className={note}>
+          No measured landing visits in this window. Rates are unavailable.
+        </p>
+      )}
+      <ol className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-7">
+        {items.map(([label, value, detail, previous], index) => (
+          <li key={label} className="min-w-0 rounded-lg border p-3">
+            <div className="text-sm font-medium">{label}</div>
+            <div className="mt-2 text-2xl font-semibold tabular-nums">
+              {live ? fmt(value) : "—"}
+            </div>
+            {index < 3 && live && (
+              <div className="my-2 h-1.5 overflow-hidden rounded bg-muted">
+                <div
+                  className="h-full bg-teal-600 dark:bg-teal-400"
+                  style={{ width: Math.min(100, (100 * value) / visits) + "%" }}
+                />
+              </div>
+            )}
+            <div className={note}>{live ? detail : "Awaiting data"}</div>
+            {comparison && <div className={note}>Prior {fmt(previous)}</div>}
+          </li>
+        ))}
+      </ol>
+      <p className={note}>
+        One visit per tab per Eastern day. Practice starts with an answer. The final four cards
+        count events after completing a sample in that tab. Buyers can use existing accounts or skip
+        practice. Email confirmations in another tab may lose attribution.
+      </p>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div>
+          <h3 className="font-semibold">All paths</h3>
+          <dl className="mt-2 text-sm">
+            {(
+              [
+                ["Signup clicks from landing", total("signup")],
+                ["Plan clicks from landing", total("pricing")],
+                ["Email confirmation requests", total("requested")],
+                ["New verified accounts seen at sign-in", total("account")],
+                ["Checkout sessions opened", total("checkout")],
+                ["Paid monthly returns", total("monthly")],
+                ["Paid pass returns", total("pass")],
+              ] as const
+            ).map(([label, n]) => (
+              <div key={label} className="flex justify-between gap-3 border-b py-1.5">
+                <dt>{label}</dt>
+                <dd className="font-semibold tabular-nums">
+                  {end < "2026-12-30" || (!live && !n) ? "—" : fmt(n)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="space-y-3">
+          <h3 className="font-semibold">Stripe reconciliation</h3>
+          <p className="text-sm">
+            {fmt(stats.checkout)} checkouts · {fmt(stats.monthly)} paid subscriptions ·{" "}
+            {fmt(stats.passes)} paid passes
+          </p>
+          <p className="font-medium">Checkout to paid {stats.paidRate}</p>
+          <p className={note}>
+            Gross sales by checkout creation date, including customers who never returned. Excludes
+            renewals and free orders. A dash means incomplete coverage. Never add these sales to
+            paid returns.
+          </p>
+          <h3 className="font-semibold">Optimization focus</h3>
+          <p className={note}>
+            {!live
+              ? "Wait for measured visits."
+              : insufficient
+                ? "Collect more observations before comparing changes. Check the first answer and signup paths for errors."
+                : started / visits < 0.25
+                  ? "Check the first question and mobile entry point."
+                  : completed / started < 0.5
+                    ? "Review question length and the visibility of Next question."
+                    : !sample("account")
+                      ? "Test the signup handoff after the score."
+                      : "Compare plan interest, checkout starts and settled sales before changing the offer."}
+          </p>
+        </div>
+      </div>
+      <details className="border-t pt-3 text-sm">
+        <summary className="cursor-pointer font-medium">Baseline and measurement notes</summary>
+        <div className="mt-3 space-y-2">
+          <p>
+            Dec 23–29, 2026 · 46 homepage views, 97 sitewide page views and 92 estimated browsers
+            across the site. Practice and verified accounts were not measured. Stripe recorded{" "}
+            {fmt(baseline.monthly)} new paid subscriptions and {fmt(baseline.passes)} paid passes
+            for fully reconciled dates.
+          </p>
+          <p>
+            {end < "2027-01-07"
+              ? "The first seven full measurement days run Dec 31–Jan 6."
+              : `Dec 31–Jan 6 · ${first.visits} landing visits · ${first.startRate} answered · ${first.finishRate} finished among starters · ${first.accountRate} signed up among finishers.`}
+          </p>
+          <p>
+            Counts are anonymous observations, not unique people. A verified account requires a
+            confirmed user created within seven days of sign-in. Requests alone do not count. Paid
+            returns require Stripe verification and a positive total. Privacy opt-outs and
+            cross-device visits limit attribution. Compare complete windows only.
+          </p>
+        </div>
+      </details>
+    </section>
+  );
+}
