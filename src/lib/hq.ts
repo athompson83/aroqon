@@ -88,15 +88,20 @@ export async function affiliateData(change?: { revision: number; payload: Worksp
 
 import { z } from "zod";
 import { rollup } from "./affiliate-events";
-export async function recordAffiliateEvent(item: { tag: string; asin: string; kind: string; placement?: string }) {
-  return z
-    .boolean()
-    .parse(
-      await rpc(item.placement ? "hq_record_affiliate_placement" : "hq_record_affiliate", {
-        p_tag: item.tag, p_asin: item.asin, p_kind: item.kind,
-        ...(item.placement ? { p_placement: item.placement } : {}),
-      }),
-    );
+export async function recordAffiliateEvent(item: {
+  tag: string;
+  asin: string;
+  kind: string;
+  placement?: string;
+}) {
+  return z.boolean().parse(
+    await rpc(item.placement ? "hq_record_affiliate_placement" : "hq_record_affiliate", {
+      p_tag: item.tag,
+      p_asin: item.asin,
+      p_kind: item.kind,
+      ...(item.placement ? { p_placement: item.placement } : {}),
+    }),
+  );
 }
 export async function affiliateActivity() {
   return rollup.parse(await rpc("hq_affiliate_activity", {}));
@@ -179,7 +184,7 @@ export async function writeOutreach(rows: Prospect[]) {
     );
 }
 
-import { funnelRows } from "./nremt-funnel";
+import { freeRows, funnelRows } from "./nremt-funnel";
 export async function addNremtStage(stage: string, path: string, receipt: string | null) {
   return z
     .boolean()
@@ -192,10 +197,24 @@ export async function nremtReport() {
 import { campaignWindow } from "./campaigns";
 
 export async function recordCampaign(site: string, campaign: string, via: string, kind: string) {
-  return z.boolean().parse(await rpc("hq_campaign_hit", {
-    p_site: site, p_campaign: campaign, p_via: via, p_kind: kind,
-  }));
+  return z.boolean().parse(
+    await rpc("hq_campaign_hit", {
+      p_site: site,
+      p_campaign: campaign,
+      p_via: via,
+      p_kind: kind,
+    }),
+  );
 }
 export async function campaignReport(end: string, days: number) {
-  return campaignWindow.parse(await rpc("hq_campaign_window", {p_end:end,p_days:days}));
+  return campaignWindow.parse(await rpc("hq_campaign_window", { p_end: end, p_days: days }));
+}
+
+export async function freeReport() {
+  return freeRows.parse(await rpc("hq_nremt_free_report", {}));
+}
+export async function addFreeStep(stage: string, entry: string | null, link: string | null) {
+  return z
+    .boolean()
+    .parse(await rpc("hq_nremt_free", { p_stage: stage, p_entry: entry, p_link: link }));
 }

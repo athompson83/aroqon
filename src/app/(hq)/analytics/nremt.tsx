@@ -1,8 +1,11 @@
-import { nremtReport } from "@/lib/hq";
-import { windowCounts } from "@/lib/nremt-funnel";
+import { nremtReport, freeReport } from "@/lib/hq";
+import { windowCounts, freeCounts } from "@/lib/nremt-funnel";
 
 export async function Nremt({ end, days }: { end: string; days: number }) {
-  const rows = await nremtReport().catch(() => null);
+  const [rows, workspace] = await Promise.all([
+    nremtReport().catch(() => null),
+    freeReport().catch(() => null),
+  ]);
   const panel = "scroll-mt-28 rounded-xl border bg-card p-5 shadow-sm";
   const note = "text-sm text-muted-foreground";
   if (!rows)
@@ -13,6 +16,7 @@ export async function Nremt({ end, days }: { end: string; days: number }) {
       </section>
     );
   const stats = windowCounts(rows, end, days);
+  const free = workspace ? freeCounts(workspace, stats.start, end) : null;
   const prior = windowCounts(
     rows,
     new Date(Date.parse(stats.start) - 86400000).toISOString().slice(0, 10),
@@ -103,6 +107,83 @@ export async function Nremt({ end, days }: { end: string; days: number }) {
         count events after completing a sample in that tab. Buyers can use existing accounts or skip
         practice. Email confirmations in another tab may lose attribution.
       </p>
+      <section className="space-y-3 rounded-lg border p-4" aria-labelledby="free-title">
+        <h3 id="free-title" className="font-semibold">
+          Free workspace to paid study
+        </h3>
+        {!free ? (
+          <p className={note}>Workspace data unavailable.</p>
+        ) : !free.visits &&
+          !free.sources.some((s) => s.compare || s.review || s.checkout || s.monthly || s.pass) ? (
+          <p className={note}>
+            Awaiting free workspace activity in this period. Tracking began December 30, 2026.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm">
+              <strong>{fmt(free.visits)}</strong> free workspace tabs ·{" "}
+              <strong>{fmt(free.finished)}</strong> finished guided study
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-sm tabular-nums">
+                <caption className="sr-only">
+                  Plan engagement and verified outcomes by free workspace entry point
+                </caption>
+                <thead>
+                  <tr>
+                    {[
+                      "Entry point",
+                      "Compare",
+                      "Review",
+                      "Checkout",
+                      "Monthly paid",
+                      "Pass paid",
+                    ].map((label) => (
+                      <th
+                        className="whitespace-nowrap px-2 py-2 first:text-left"
+                        scope="col"
+                        key={label}
+                      >
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {free.sources.map((s) => (
+                    <tr className="border-t" key={s.label}>
+                      <th className="text-left font-medium whitespace-nowrap p-2" scope="row">
+                        {s.label}
+                      </th>
+                      {[s.compare, s.review, s.checkout, s.monthly, s.pass].map((n, i) => (
+                        <td className="p-2" key={i}>
+                          {fmt(n)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className={note}>
+              Individual study only. Workspace and completion counts use one tab per Eastern day.
+              Compare and review count once per entry point per tab per day. A learner can use
+              multiple entry points.
+            </p>
+            <p className={note}>
+              Paid columns count verified returns matched to the original checkout, on the return
+              date. They exclude purchases without a return. These outcomes are included in the
+              funnel above. Never add them to Stripe totals.
+            </p>
+            {stats.start <= "2026-12-30" && (
+              <p className={note}>
+                Includes launch time or earlier. Use December 31 through January 6 as the first full
+                week.
+              </p>
+            )}
+          </>
+        )}
+      </section>
       <div className="grid gap-5 lg:grid-cols-2">
         <div>
           <h3 className="font-semibold">All paths</h3>

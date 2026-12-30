@@ -4,8 +4,15 @@ import { keys, signal, properties } from "@/lib/human";
 import { countAudience } from "@/lib/audience-counter";
 import { sites, pulse } from "@/lib/reach";
 import { studyEvent } from "@/lib/study-links";
-import { publicStep } from "@/lib/nremt-funnel";
-import { recordCampaign, addNremtStage, countShowClick, recordReach, recordStudyEvent } from "@/lib/hq";
+import { freeStep, publicStep } from "@/lib/nremt-funnel";
+import {
+  recordCampaign,
+  addFreeStep,
+  addNremtStage,
+  countShowClick,
+  recordReach,
+  recordStudyEvent,
+} from "@/lib/hq";
 
 export async function POST(req: Request) {
   const site = sites.get(req.headers.get("origin") ?? "");
@@ -23,13 +30,30 @@ export async function POST(req: Request) {
   if (!(length > 0 && length <= 288) || !req.headers.get("content-type")?.startsWith("text/plain"))
     return new Response(null, { status: 400 });
   const input = await req.json().catch(() => null);
-  if (!input || typeof input !== "object" || Array.isArray(input)) return new Response(null, {status:400});
-  const {campaign,via,...body} = input;
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return new Response(null, { status: 400 });
+  const { campaign, via, ...body } = input;
   if ((campaign !== undefined || via !== undefined) && body.v !== 2 && body.v !== undefined)
-    return new Response(null, {status:400});
-  const countTag = (kind: string) => typeof campaign === "string" && typeof via === "string"
-    && campaign.length <= 100 && via.length <= 24 && Object.hasOwn(properties,site)
-    ? recordCampaign(site,campaign,via,kind).catch(() => false) : false;
+    return new Response(null, { status: 400 });
+  const countTag = (kind: string) =>
+    typeof campaign === "string" &&
+    typeof via === "string" &&
+    campaign.length <= 100 &&
+    via.length <= 24 &&
+    Object.hasOwn(properties, site)
+      ? recordCampaign(site, campaign, via, kind).catch(() => false)
+      : false;
+  if (body?.v === 7) {
+    const step = freeStep.safeParse(body);
+    if (
+      !step.success ||
+      req.headers.get("origin") !== "https://masterthenremt.com" ||
+      !req.headers.get("user-agent")
+    )
+      return new Response(null, { status: 400 });
+    const ok = await addFreeStep(step.data.stage, step.data.entry, null).catch(() => false);
+    return new Response(null, { status: ok ? 204 : 503, headers: { "Cache-Control": "no-store" } });
+  }
   if (body?.v === 6) {
     const step = publicStep.safeParse(body);
     if (
@@ -108,7 +132,8 @@ export async function POST(req: Request) {
   const v = pulse.safeParse(body);
   if (!v.success) return new Response(null, { status: 400 });
   const [ok] = await Promise.all([
-    recordReach(site, v.data.channel, v.data.kind).catch(() => false), countTag(v.data.kind),
+    recordReach(site, v.data.channel, v.data.kind).catch(() => false),
+    countTag(v.data.kind),
   ]);
   return new Response(null, { status: ok ? 204 : 503 });
 }
