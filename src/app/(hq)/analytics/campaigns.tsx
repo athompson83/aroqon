@@ -29,6 +29,26 @@ export async function Campaigns({site,end,days,rows}:{site:string;end:string;day
   const issues=[...new Set(recent.map(r=>r.source.slice(11)).concat(data?.promotions.map(r=>r.issue)??[]))].sort().reverse();
   const find=(source:string,key:string)=>rows.find(r=>r.source===source && r.label===key);
   const ecg=reels.find(r=>r.id==="DhhyJO4FlIb");
+  const channelNames=["MasterTheNREMT","NCLEX-RN Study Lab"];
+  const channels=channelNames.map(name=>{
+    const batch=rows.filter(r=>r.source===name+" · YouTube").sort((a,b)=>b.day.localeCompare(a.day));
+    const day=batch[0]?.day;
+    const metric=(key:string)=>fmt(batch.find(r=>r.day===day&&r.label===key)?.value);
+    return [name,day??"—",...["Subscribers · current","Views · 28 days","Watch hours · 28 days","Public shorts","Public videos"].map(metric)];
+  });
+  const videos=new Map<string,Measurement>();
+  for(const r of rows){
+    if(!r.source.startsWith("Campaign · Videos · ")||!r.label.endsWith(" · Views"))continue;
+    const id=r.label.split(" · ")[0];
+    if(/^[\w-]{11}$/.test(id)&&(!videos.has(id)||videos.get(id)!.day<r.day)) videos.set(id,r);
+  }
+  const before=(key:string)=>find("Campaign · Baseline · DhhyJO4FlIb",key)?.value;
+  const delta=(key:string)=>{
+    const prior=before(key),now=ecg?.values[key];
+    if(prior==null||now==null)return "—";
+    return (now>prior?"+":"")+fmt(now-prior);
+  };
+  const quiz=all.find(t=>t.campaign==="ecg_reel"&&t.via==="instagram"&&t.site==="masteringcardiology")?.current;
   const pub=data?.promotions.filter(p=>p.state==="published");
   const blocked=data?.promotions.filter(p=>p.state==="blocked");
   const affiliate=Object.values(book?.payload?.amazonStore??{}).sort((a,b)=>b.through.localeCompare(a.through))[0];
@@ -68,12 +88,29 @@ export async function Campaigns({site,end,days,rows}:{site:string;end:string;day
     <div id="campaign-social" className="scroll-mt-28">
       <h3 className="font-semibold">Instagram promotions</h3>
       {reels.length?<Table headers={["Reel","As of","Views","Viewers","Interactions","Comments","Shares","Saves","Follows"]} rows={reels.map(({id,name,day,values:v})=>[
-        <a key={id} className={link} href={"https://www.instagram.com/reel/"+encodeURIComponent(id)+"/"} target="_blank" rel="noopener">{name} ↗</a>,day,...["Views","Viewers","Interactions","Comments","Shares","Saves","Follows"].map(k=>fmt(v[k]))])}/>:<p className={small}>No Instagram readings available.</p>}
-      <p className={small}>The ECG Reel invites a comment. Comments include all replies. They do not confirm a keyword match, message delivery or a site visit.</p>
+        <a key={id} className={link} href={"https://www.instagram.com/reel/"+encodeURIComponent(id)+"/"} target="_blank" rel="noopener">{id==="DhhyJO4FlIb"?"ECG Lab · A/B rhythm challenge":name} ↗</a>,day,...["Views","Viewers","Interactions","Comments","Shares","Saves","Follows"].map(k=>fmt(v[k]))])}/>:<p className={small}>No Instagram readings available.</p>}
+      {ecg&&before("Views")!=null&&<div className="mt-4 rounded-lg border p-3">
+        <h4 className="font-semibold">ECG Reel · A/B question and free quiz</h4>
+        <p className={small}>Caption changed December 30. Changes below compare the latest Instagram totals with the reading before the edit.</p>
+        <Table headers={["Instagram","Views","Interactions","Comments","Shares","Saves","Follows"]} rows={[
+          ["Before edit",...["Views","Interactions","Comments","Shares","Saves","Follows"].map(k=>fmt(before(k)))],
+          ["Change since edit",...["Views","Interactions","Comments","Shares","Saves","Follows"].map(delta)],
+        ]}/>
+        <div className="text-sm font-medium">MasteringCardiology.com/reel · {start} to {end}</div>
+        <Table headers={["Source","Quiz visits","15s+","First answers","Participation"]} rows={[["Instagram · ecg_reel",fmt(quiz?.view),fmt(quiz?.engaged),fmt(quiz?.study),pct(quiz?.study,quiz?.view)]]}/>
+        <p className={small}>First answers count once per quiz page load and appear under Study. Participation divides first answers by tagged visits. A shared address can bring in other viewers. Comments alone cannot confirm a visit or sale.</p>
+      </div>}
+    </div>
+    <div className={sub}>
+      <h3 className="font-semibold">YouTube · exam prep channels</h3>
+      <Table headers={["Channel","As of","Subscribers","28-day views","28-day hours","Public Shorts","Public videos"]} rows={channels}/>
+      <p className={small}>Channel totals use Studio’s rolling 28 days. Individual videos show lifetime views and may update at a different time.</p>
+      {videos.size>0&&<Table headers={["Long-form video","Channel","As of","Views"]} rows={Array.from(videos,([id,r])=>[
+        <a key={id} className={link} href={"https://www.youtube.com/watch?v="+id} target="_blank" rel="noopener">{r.label.split(" · ").slice(1,-1).join(" · ")} ↗</a>,r.source.slice("Campaign · Videos · ".length),r.day,fmt(r.value)])}/>}
     </div>
     <details className={sub}><summary>YouTube Shorts · {shorts.reduce((n,r)=>n+r.batch.length,0)} tracked videos</summary>
       <p className={small}>Published videos grouped by channel and campaign. Counts cover the tracked sample only. Expand a series for individual results.</p>
-      {shorts.map(s=><details key={s.name} className="my-3"><summary className="cursor-pointer text-sm font-medium">{s.name==="NREMT"||s.name==="NCLEX-RN"?"The Resuscitationist · "+s.name:s.name} · {s.batch.length} Shorts · {fmt(s.views)} views · {s.first===s.last?s.first:s.first+" to "+s.last}</summary>
+      {shorts.map(s=><details key={s.name} className="my-3"><summary className="cursor-pointer text-sm font-medium">{s.name==="NREMT"||s.name==="NCLEX-RN"?"The Resuscitationist · "+s.name:s.name} · {s.batch.length} {s.batch.length===1?"Short":"Shorts"} · {fmt(s.views)} views · {s.first===s.last?s.first:s.first+" to "+s.last}</summary>
         <Table headers={["Video","As of","Views"]} rows={s.batch.map(r=>[<a key={r.label} className={link} target="_blank" rel="noopener" href={"https://www.youtube.com/shorts/"+encodeURIComponent(r.label.split(" · ")[0])}>{r.label.split(" · ").slice(1,-1).join(" · ")} ↗</a>,r.day,fmt(r.value)])}/></details>)}
     </details>
     <div id="campaign-briefs" className={sub+" scroll-mt-28"}>
