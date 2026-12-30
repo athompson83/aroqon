@@ -88,11 +88,14 @@ export async function affiliateData(change?: { revision: number; payload: Worksp
 
 import { z } from "zod";
 import { rollup } from "./affiliate-events";
-export async function recordAffiliateEvent(item: { tag: string; asin: string; kind: string }) {
+export async function recordAffiliateEvent(item: { tag: string; asin: string; kind: string; placement?: string }) {
   return z
     .boolean()
     .parse(
-      await rpc("hq_record_affiliate", { p_tag: item.tag, p_asin: item.asin, p_kind: item.kind }),
+      await rpc(item.placement ? "hq_record_affiliate_placement" : "hq_record_affiliate", {
+        p_tag: item.tag, p_asin: item.asin, p_kind: item.kind,
+        ...(item.placement ? { p_placement: item.placement } : {}),
+      }),
     );
 }
 export async function affiliateActivity() {
