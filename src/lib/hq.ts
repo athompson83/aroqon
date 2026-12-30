@@ -188,3 +188,14 @@ export async function addNremtStage(stage: string, path: string, receipt: string
 export async function nremtReport() {
   return funnelRows.parse(await rpc("hq_nremt_report", {}));
 }
+
+import { campaignWindow } from "./campaigns";
+
+export async function recordCampaign(site: string, campaign: string, via: string, kind: string) {
+  return z.boolean().parse(await rpc("hq_campaign_hit", {
+    p_site: site, p_campaign: campaign, p_via: via, p_kind: kind,
+  }));
+}
+export async function campaignReport(end: string, days: number) {
+  return campaignWindow.parse(await rpc("hq_campaign_window", {p_end:end,p_days:days}));
+}

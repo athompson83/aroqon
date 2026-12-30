@@ -1,3 +1,4 @@
+import { Campaigns } from "./campaigns";
 import { Nremt } from "./nremt";
 import { StudyLinks } from "./study-links";
 import { Opportunities } from "./opportunities";
@@ -40,6 +41,7 @@ export default async function Analytics({
   const reports = data.reports.filter(
     (r) =>
       !r.source.startsWith("Metricool · ") &&
+      !r.source.startsWith("Campaign · ") &&
       r.source !== "Event exclusions" &&
       !r.source.startsWith("Episode · ") &&
       !r.source.startsWith("Audience · ") &&
@@ -62,6 +64,7 @@ export default async function Analytics({
   const general = events.filter((e) => !e.kind.startsWith("study."));
   const links = [
     ["human", "Traffic"],
+    ["campaigns", "Campaigns"],
     ["nremt", "NREMT funnel"],
     ["study-links", "Quiz & referrals"],
     ["opportunities", "Opportunities"],
@@ -98,6 +101,7 @@ export default async function Analytics({
         </p>
       )}
       <Human data={data} days={days} site={site} live={live} />
+      <Campaigns site={site} end={end} days={span} rows={data.reports} />
       <Nremt end={end} days={span} />
       <StudyLinks events={events} days={days} today={today} />
       <Opportunities events={general} days={days} today={today} />
