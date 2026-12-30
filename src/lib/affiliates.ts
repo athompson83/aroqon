@@ -81,6 +81,13 @@ export type Report = z.infer<typeof report>;
 export type Product = z.infer<typeof product>;
 export const workspace = z
   .object({
+    amazonStore: z
+      .record(
+        report.shape.month,
+        report.omit({ month: true, tag: true }).extend({ through: z.iso.date() }),
+      )
+      .refine((rows) => Object.entries(rows).every(([month, row]) => row.through.startsWith(month + "-")))
+      .optional(),
     royalties: z
       .record(z.string().regex(/^20\d\d-(0[1-9]|1[012])$/), z.number().int().min(-1e10).max(1e10))
       .optional(),
@@ -127,7 +134,7 @@ export function audit(value: string, t: string, products: Product[]) {
     return "Malformed URL";
   }
 }
-export function totals(a: Report[]) {
+export function totals(a: Pick<Report, "clicks" | "ordered" | "shipped" | "cents">[]) {
   const x = a.reduce(
     (v, r) => ({
       clicks: v.clicks + r.clicks,
