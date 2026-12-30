@@ -4,8 +4,14 @@ import { keys, signal, properties } from "@/lib/human";
 import { countAudience } from "@/lib/audience-counter";
 import { sites, pulse } from "@/lib/reach";
 import { studyEvent } from "@/lib/study-links";
-import { publicStep } from "@/lib/nremt-funnel";
-import { addNremtStage, countShowClick, recordReach, recordStudyEvent } from "@/lib/hq";
+import { freeStep, publicStep } from "@/lib/nremt-funnel";
+import {
+  addFreeStep,
+  addNremtStage,
+  countShowClick,
+  recordReach,
+  recordStudyEvent,
+} from "@/lib/hq";
 
 export async function POST(req: Request) {
   const site = sites.get(req.headers.get("origin") ?? "");
@@ -23,6 +29,17 @@ export async function POST(req: Request) {
   if (!(length > 0 && length <= 180) || !req.headers.get("content-type")?.startsWith("text/plain"))
     return new Response(null, { status: 400 });
   const body = await req.json().catch(() => null);
+  if (body?.v === 7) {
+    const step = freeStep.safeParse(body);
+    if (
+      !step.success ||
+      req.headers.get("origin") !== "https://masterthenremt.com" ||
+      !req.headers.get("user-agent")
+    )
+      return new Response(null, { status: 400 });
+    const ok = await addFreeStep(step.data.stage, step.data.entry, null).catch(() => false);
+    return new Response(null, { status: ok ? 204 : 503, headers: { "Cache-Control": "no-store" } });
+  }
   if (body?.v === 6) {
     const step = publicStep.safeParse(body);
     if (

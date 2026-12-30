@@ -88,15 +88,20 @@ export async function affiliateData(change?: { revision: number; payload: Worksp
 
 import { z } from "zod";
 import { rollup } from "./affiliate-events";
-export async function recordAffiliateEvent(item: { tag: string; asin: string; kind: string; placement?: string }) {
-  return z
-    .boolean()
-    .parse(
-      await rpc(item.placement ? "hq_record_affiliate_placement" : "hq_record_affiliate", {
-        p_tag: item.tag, p_asin: item.asin, p_kind: item.kind,
-        ...(item.placement ? { p_placement: item.placement } : {}),
-      }),
-    );
+export async function recordAffiliateEvent(item: {
+  tag: string;
+  asin: string;
+  kind: string;
+  placement?: string;
+}) {
+  return z.boolean().parse(
+    await rpc(item.placement ? "hq_record_affiliate_placement" : "hq_record_affiliate", {
+      p_tag: item.tag,
+      p_asin: item.asin,
+      p_kind: item.kind,
+      ...(item.placement ? { p_placement: item.placement } : {}),
+    }),
+  );
 }
 export async function affiliateActivity() {
   return rollup.parse(await rpc("hq_affiliate_activity", {}));
@@ -179,7 +184,7 @@ export async function writeOutreach(rows: Prospect[]) {
     );
 }
 
-import { funnelRows } from "./nremt-funnel";
+import { freeRows, funnelRows } from "./nremt-funnel";
 export async function addNremtStage(stage: string, path: string, receipt: string | null) {
   return z
     .boolean()
@@ -187,4 +192,13 @@ export async function addNremtStage(stage: string, path: string, receipt: string
 }
 export async function nremtReport() {
   return funnelRows.parse(await rpc("hq_nremt_report", {}));
+}
+
+export async function freeReport() {
+  return freeRows.parse(await rpc("hq_nremt_free_report", {}));
+}
+export async function addFreeStep(stage: string, entry: string | null, link: string | null) {
+  return z
+    .boolean()
+    .parse(await rpc("hq_nremt_free", { p_stage: stage, p_entry: entry, p_link: link }));
 }

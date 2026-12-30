@@ -1,5 +1,13 @@
 import { expect, test } from "vitest";
-import { publicStep, serverStep, windowCounts, funnelRows } from "./nremt-funnel";
+import {
+  publicStep,
+  serverStep,
+  windowCounts,
+  funnelRows,
+  freeStep,
+  freeRows,
+  freeCounts,
+} from "./nremt-funnel";
 test("public clients cannot submit paid events or extra data", () => {
   expect(publicStep.safeParse({ v: 6, path: "direct", stage: "landing" }).success).toBe(true);
   for (const value of [
@@ -36,4 +44,34 @@ test("separate actual completions from intent and unlinked buyers", () => {
   expect(s.paidRate).toBe("50.0%");
   expect(windowCounts(rows, day, 7).paidRate).toBe("—");
   expect(windowCounts(rows, "2027-01-05", 1).startRate).toBe("—");
+});
+
+test("free metrics have a closed vocabulary and reject public outcomes", () => {
+  for (const stage of ["checkout", "monthly", "pass", "account"])
+    expect(freeStep.safeParse({ v: 7, stage, entry: "home" }).success).toBe(false);
+  expect(freeStep.safeParse({ v: 7, stage: "compare", entry: "session" }).success).toBe(true);
+  expect(
+    freeStep.safeParse({ v: 7, stage: "finished", entry: "workspace", score: 2 }).success,
+  ).toBe(false);
+  expect(freeStep.safeParse({ v: 7, stage: "review", entry: "workspace" }).success).toBe(false);
+  const verified = { stage: "checkout", path: "other", receipt: "b".repeat(64), entry: "cody" };
+  expect(serverStep.safeParse(verified).success).toBe(true);
+  expect(serverStep.safeParse({ ...verified, stage: "pass" }).success).toBe(false);
+  expect(
+    serverStep.safeParse({ ...verified, entry: undefined, stage: "pass", link: "a".repeat(64) })
+      .success,
+  ).toBe(true);
+});
+test("free workspace results separate surfaces, dates and paid products", () => {
+  const day = "2027-01-01";
+  const rows = freeRows.parse([
+    { day, entry: "workspace", stage: "workspace", hits: 5 },
+    { day, entry: "session", stage: "monthly", hits: 2 },
+    { day, entry: "home", stage: "pass", hits: 1 },
+    { day: "2026-12-31", entry: "session", stage: "monthly", hits: 7 },
+  ]);
+  const stats = freeCounts(rows, day, day);
+  expect(stats.visits).toBe(5);
+  expect(stats.sources.find((s) => s.label === "Session results")?.monthly).toBe(2);
+  expect(stats.sources.find((s) => s.label === "Dashboard")?.pass).toBe(1);
 });

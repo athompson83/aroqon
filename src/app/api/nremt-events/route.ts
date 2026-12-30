@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { addNremtStage } from "@/lib/hq";
+import { addFreeStep, addNremtStage } from "@/lib/hq";
 import { serverStep } from "@/lib/nremt-funnel";
 
 // Only the storefront server can report verified outcomes. No public read path.
@@ -20,7 +20,12 @@ export async function POST(req: Request) {
   const parsed = serverStep.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400 });
   const { stage, path, receipt } = parsed.data;
-  const ok = await addNremtStage(stage, path, receipt).catch(() => false);
+  const { entry, link } = parsed.data;
+  const results = await Promise.all([
+    addNremtStage(stage, path, receipt).catch(() => false),
+    entry || link ? addFreeStep(stage, entry ?? null, link ?? receipt).catch(() => false) : true,
+  ]);
+  const ok = results.every(Boolean);
   return new Response(null, {
     status: ok ? 204 : 503,
     headers: { "Cache-Control": "no-store" },

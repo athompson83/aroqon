@@ -10,11 +10,23 @@ export const publicStep = z
     path: z.enum(["direct", "sample"]),
   })
   .refine((v) => v.path === "direct" || ["signup", "pricing"].includes(v.stage));
-export const serverStep = z.strictObject({
-  stage: verified,
-  path,
-  receipt: z.string().regex(/^[a-f0-9]{64}$/),
-});
+const placements = z.enum(["home", "study", "session", "exam", "cody", "ecg", "anatomy", "access"]);
+export const serverStep = z
+  .strictObject({
+    stage: verified,
+    path,
+    receipt: z.string().regex(/^[a-f0-9]{64}$/),
+    entry: placements.optional(),
+    link: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
+  })
+  .refine(
+    (v) =>
+      (!v.entry || v.stage === "checkout") &&
+      (!v.link || v.stage === "monthly" || v.stage === "pass"),
+  );
 export const funnelRows = z.array(
   z.strictObject({
     day: z.iso.date(),
@@ -66,5 +78,52 @@ export function windowCounts(rows: Rows, end: string, days: number) {
     finishRate: rate(completed, started),
     accountRate: rate(total("account", "sample"), completed),
     paidRate: rate(monthly !== null && passes !== null ? monthly + passes : null, checkout),
+  };
+}
+
+export const freeStep = z.union([
+  z.strictObject({
+    v: z.literal(7),
+    stage: z.enum(["workspace", "finished"]),
+    entry: z.literal("workspace"),
+  }),
+  z.strictObject({ v: z.literal(7), stage: z.enum(["compare", "review"]), entry: placements }),
+]);
+export const freeRows = z.array(
+  z.strictObject({
+    day: z.iso.date(),
+    stage: z.enum(["workspace", "finished", "compare", "review", "checkout", "monthly", "pass"]),
+    entry: z.enum(["workspace", ...placements.options]),
+    hits: z.number().int().min(1).max(1000000),
+  }),
+);
+export function freeCounts(rows: z.infer<typeof freeRows>, start: string, end: string) {
+  const window = rows.filter((r) => r.day >= start && r.day <= end);
+  const count = (
+    entry: z.infer<typeof freeRows>[number]["entry"],
+    stage: z.infer<typeof freeRows>[number]["stage"],
+  ) => window.reduce((sum, r) => (r.entry === entry && r.stage === stage ? sum + r.hits : sum), 0);
+  const labels = {
+    home: "Dashboard",
+    study: "Study tools",
+    session: "Session results",
+    exam: "Exams",
+    cody: "Ask Cody",
+    ecg: "ECG Lab",
+    anatomy: "Anatomy Lab",
+    access: "Plans & access",
+  };
+  const sources = placements.options.map((entry) => ({
+    label: labels[entry],
+    compare: count(entry, "compare"),
+    review: count(entry, "review"),
+    checkout: count(entry, "checkout"),
+    monthly: count(entry, "monthly"),
+    pass: count(entry, "pass"),
+  }));
+  return {
+    visits: count("workspace", "workspace"),
+    finished: count("workspace", "finished"),
+    sources,
   };
 }
