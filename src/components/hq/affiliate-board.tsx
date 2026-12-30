@@ -193,7 +193,7 @@ export function AffiliateBoard({
           {filter}
           <a
             className={btn}
-            href="https://affiliate-program.amazon.com/p/reporting/earnings"
+            href="https://affiliate-program.amazon.com/reporting?view=products"
             target="_blank"
             rel="noopener"
           >
