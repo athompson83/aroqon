@@ -91,6 +91,7 @@ export function AffiliateBoard({
     ...new Set([
       ...reports.map((r) => r.month),
       ...(activity ?? []).map((r) => r.month),
+      ...Object.keys(data.amazonStore ?? {}),
       ...Object.keys(data.royalties ?? {}),
     ]),
   ]
@@ -117,7 +118,9 @@ export function AffiliateBoard({
   const hasMeasurement = activity !== null && selected >= "2026-12";
   const royalties = data.royalties?.[selected];
   const headline = channel ? now : now.filter((row) => row.tag.startsWith("arq"));
-  const t = totals(headline),
+  const store = !channel ? data.amazonStore?.[selected] : undefined;
+  const summary = store ? [store] : headline;
+  const t = totals(summary),
     id = channel || tags[0];
   async function save(payload: Workspace) {
     if (!workspace.safeParse(payload).success) {
@@ -244,11 +247,22 @@ export function AffiliateBoard({
                   {tags.filter((tag) => tag.startsWith("arq")).length} current IDs
                 </>
               )}{" "}
-              · {channel ? "Selected ID only" : "Cards show reported current IDs only"}
+              · {channel ? "Selected ID only" : store ? "All US tracking IDs" : "Cards show reported current IDs only"}
             </span>
           </div>
 
-          {!channel && (
+          {store && (
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold">Amazon US · {selected}-01 through {store.through}</h2>
+              <p className={label}>
+                Includes direct YouTube links and historical IDs. Items per click measures ordered
+                items divided by Amazon clicks. Commissions exclude book royalties.
+                Site clicks and individual ID breakdowns below are separate and never added to this total.
+                {headline.length === 0 && " Current ID results are unavailable for this month."}
+              </p>
+            </div>
+          )}
+          {!channel && !store && (
             <p className={label}>
               {headline.length === 0 && "Current Amazon results are unavailable for this month. "}
               Historical IDs stay in the channel breakdown below. Amazon may count direct
@@ -273,7 +287,7 @@ export function AffiliateBoard({
               >
                 <div className={label}>{k}</div>
                 <strong className="mt-2 block text-xl tabular-nums sm:text-2xl">
-                  {headline.length ? v : "—"}
+                  {summary.length ? v : "—"}
                 </strong>
               </div>
             ))}
