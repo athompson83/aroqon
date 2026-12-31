@@ -68,7 +68,7 @@ function LessonReview({ activity, weeks, channel }: {
   channel: string;
 }) {
   const events = (activity ?? []).flatMap((r) => channel && r.tag !== channel ? [] : r.detail ?? [])
-    .filter((e) => e.day >= "2026-12-31");
+    .filter((e) => e.day >= "2026-12-30");
   const periods = (weeks ?? []).filter((row) => (row.tag ?? "") === channel)
     .sort((a,b) => b.start.localeCompare(a.start));
   const [range, setRange] = useState("");
@@ -85,7 +85,7 @@ function LessonReview({ activity, weeks, channel }: {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold">Lesson performance</h2>
-          <p className={label}>From Dec 31, 2026 · Pacific time · {channel || "All channels"} · Independent of the month above</p>
+          <p className={label}>From Dec 30, 2026 · Pacific time · {channel || "All channels"} · Independent of the month above</p>
         </div>
         <select className={field} aria-label="Lesson reporting period" value={period?.start ?? ""} onChange={(e) => setRange(e.target.value)}>
           <option value="">All days since launch</option>
@@ -114,7 +114,7 @@ function LessonReview({ activity, weeks, channel }: {
           </table></div> : <p className={label}>Awaiting verified Amazon results for this selection. Missing reports stay blank.</p>}
         </div>
       </div>
-      <p className={label}>Site clicks are a subset of site activity below. Amazon reports separately by tracking ID and cannot identify the exact lesson that generated an order. The first review covers Dec 31 to Jan 3, then Monday to Sunday.</p>
+      <p className={label}>Site clicks are a subset of site activity below. Amazon reports separately by tracking ID and cannot identify the exact lesson that generated an order. The first Amazon review covers Dec 31 to Jan 3, then Monday to Sunday.</p>
       {!channel && <details className="border-t pt-3"><summary className="cursor-pointer font-medium">Before launch · 61 other clicks and 852 on Dec 24</summary>
         <p className="mt-2">Amazon US reported 913 clicks, 0 ordered items and $0.00 commission for Dec 1–29, 2026. The YouTube ID accounted for all 852 clicks on Dec 24. The cause remains unknown. This baseline and the Dec 30 rollout are excluded from lesson results.</p>
       </details>}
@@ -169,7 +169,7 @@ export function AffiliateBoard({
   const now = rows.filter((r) => r.month === selected);
   const measured = Object.values(sites)
     .flat()
-    .filter((tag) => !channel || channel === tag);
+    .filter((tag) => !tag.startsWith("direct-") && (!channel || channel === tag));
   const active = (activity ?? []).filter((a) => a.month === selected && measured.includes(a.tag));
   const reviews = placementReview(activity, measured, selected);
   const focus = reviews.find((r) => r.state !== "archive" && r.state !== "missing");
@@ -825,7 +825,7 @@ export function AffiliateBoard({
         <section className={card}>
           <h2 className="text-lg font-semibold">Tracking IDs</h2>
           <p>
-            Use the seven arq IDs for current links. Historical IDs remain available for reporting
+            Use general IDs here. Dedicated book IDs are reserved for their assigned placements. Historical IDs remain available for reporting
             only.
           </p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,30rem),1fr))] gap-x-6 gap-y-3">

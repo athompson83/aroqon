@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     "Cache-Control": "no-store",
   };
   try {
-    await recordAffiliateEvent(data);
+    if (!(await recordAffiliateEvent(data))) return new Response(null,{status:422,headers});
     return new Response(null, { status: 204, headers });
   } catch {
     return new Response(null, { status: 503, headers });

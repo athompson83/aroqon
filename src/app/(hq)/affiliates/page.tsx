@@ -17,10 +17,11 @@ export default async function Page() {
       </div>
     );
   return (
+    <><div className="px-6 pt-5"><a className="text-sm font-semibold underline" href="/affiliates/books">Book performance by site and placement →</a></div>
     <AffiliateBoard
       activity={activity}
       revision={result.revision}
       start={result.payload ?? initial}
-    />
+    /></>
   );
 }

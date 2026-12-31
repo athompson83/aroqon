@@ -130,7 +130,7 @@ export async function Campaigns({site,end,days,rows}:{site:string;end:string;day
       <a className={link} href="#podcasts">Podcast reports</a>
     </details>
     <details className={sub}><summary>Practice and affiliate actions · {start} to {end}</summary>
-      <p className={small}>Practice activity in Eastern time. Print placements in Pacific time from Dec 31, 2026. Clicks show intent only.</p>
+      <p className={small}>Practice activity in Eastern time. Book placements in Pacific time from Dec 30, 2026. Clicks show intent only.</p>
       {data?.practice.length?<Table headers={["Practice campaign","Action","Events"]} rows={data.practice.map(p=>[sources[p.name]??p.name,p.kind,fmt(p.hits)])}/>:<p className={small}>No tagged practice records in this period.</p>}
       {data?.placements.length?<Table headers={["Placement","Product views","Clicks","Click rate"]} rows={data.placements.map(p=>[positions[p.name as keyof typeof positions]??p.name,fmt(p.views),fmt(p.clicks),pct(p.clicks,p.views)])}/>:<p className={small}>No eligible placement records in this period.</p>}
       <div className="flex flex-wrap gap-4"><a className={link} href="/affiliates">Orders and commissions ↗</a>
