@@ -469,6 +469,24 @@
         "B0HW4T68GM",
         "B0HTQ29X51"
       ]
+    },
+    {
+      "site": "authorhub-amber.vercel.app",
+      "tag": "arqahbible-20",
+      "placement": "family-bible",
+      "label": "Bible coloring sample",
+      "skus": [
+        "B0HX67KLY7"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "arqrnrhythm-20",
+      "placement": "rn-rhythm",
+      "label": "Nursing rhythm guide",
+      "skus": [
+        "B0HRSBPYJ6"
+      ]
     }
   ]
 }

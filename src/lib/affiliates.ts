@@ -14,6 +14,8 @@ export const rollover: Record<string, string> = {
 };
 export const currentTags = (tags: string[]) => [...new Set(tags.map((t) => rollover[t] ?? t))];
 export const channels: Record<string, string> = {
+  "arqrnrhythm-20": "Scrubs & Shears · Rhythm guide",
+  "arqahbible-20": "AuthorHub · Parent guide",
   "arqnrshelf-20": "Exam bookshelf",
   "arqnrpreview-20": "Exam book preview",
   "arqnrpractice-20": "Practice results",
@@ -57,6 +59,8 @@ export const channels: Record<string, string> = {
   "authorhubhq-20": "Historical · AuthorHub",
 };
 export const placements: Record<string, string> = {
+  "arqrnrhythm-20": "https://scrubsandshears.com/guide-heart-rhythm.html",
+  "arqahbible-20": "https://authorhub-amber.vercel.app/family-books/",
   "arqnrshelf-20": "https://masterthenremt.com/#books",
   "arqnrpreview-20": "https://masterthenremt.com/#books",
   "arqnrpractice-20": "https://masterthenremt.com/#experience",

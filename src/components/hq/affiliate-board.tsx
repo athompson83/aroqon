@@ -115,8 +115,8 @@ function LessonReview({ activity, weeks, channel }: {
         </div>
       </div>
       <p className={label}>Site clicks are a subset of site activity below. Amazon reports separately by tracking ID and cannot identify the exact lesson that generated an order. The first Amazon review covers Dec 31 to Jan 3, then Monday to Sunday.</p>
-      {!channel && <details className="border-t pt-3"><summary className="cursor-pointer font-medium">Before launch · 61 other clicks and 852 on Dec 24</summary>
-        <p className="mt-2">Amazon US reported 913 clicks, 0 ordered items and $0.00 commission for Dec 1–29, 2026. The YouTube ID accounted for all 852 clicks on Dec 24. The cause remains unknown. This baseline and the Dec 30 rollout are excluded from lesson results.</p>
+      {!channel && <details className="border-t pt-3"><summary className="cursor-pointer font-medium">December 1–30 · 95 other clicks and 852 on Dec 24</summary>
+        <p className="mt-2">Amazon US reported 947 clicks, zero orders and $0.00 commission. On December 24, all 852 clicks used the YouTube study ID. Both ECG titles had 248 clicks each and both paramedic volumes had 178 each. The paired counts suggest automated checks, but Amazon did not identify the visitors. These clicks predate the new placements.</p>
       </details>}
     </section>
   );
@@ -337,7 +337,7 @@ export function AffiliateBoard({
               <p className={label}>
                 Only clicks were available by ID at this refresh. Dashes indicate missing data.
                 {selected === "2026-12" && filteredClicks.some((r) => r.tag === "arqstudyyt-20") &&
-                  " On December 24, the YouTube ID accounted for all 852 store clicks. The cause is unconfirmed. This spike predates the December 30 lesson updates."}
+                  " On December 24, the YouTube study ID accounted for 852 clicks. Both ECG titles received 248 each and both paramedic volumes received 178 each. HQ logged a YouTube link migration that day. Metricool recorded 593 video views, between 553 on December 23 and 662 on December 25. Repeated automated link checks could explain this pattern. Amazon does not identify the source of each request. Excluding that day, December 1–30 had 95 store clicks and no orders."}
               </p>
             </div>
           )}
