@@ -14,10 +14,40 @@ export const sites: Record<string, string[]> = {
 };
 import catalog from "./book-routes.json";
 for(const {site,tag} of catalog.routes) {
+  if(tag === "ap-lulu-sales") continue;
   const tags = sites[site] ??= [];
   if(!tags.includes(tag)) tags.push(tag);
 }
 export const positions = {
+  ...{
+  "ap-nr-atlas": "EMS · Direct gallery",
+  "ap-nr-feature": "EMS · Study books feature",
+  "ap-nr-topics": "EMS · Topic links",
+  "ap-nr-ig1": "EMS · Instagram · Flow",
+  "ap-nr-ig2": "EMS · Instagram · Movement",
+  "ap-nr-ig3": "EMS · Instagram · Signals",
+  "ap-nr-tt1": "EMS · TikTok · Flow",
+  "ap-nr-tt2": "EMS · TikTok · Movement",
+  "ap-nr-tt3": "EMS · TikTok · Signals",
+  "ap-nr-fb1": "EMS · Facebook · Flow",
+  "ap-nr-fb2": "EMS · Facebook · Movement",
+  "ap-nr-fb3": "EMS · Facebook · Signals",
+  "ap-nr-yt1": "EMS · YouTube · All 12",
+  "ap-rn-atlas": "Nursing · Direct gallery",
+  "ap-rn-feature": "Nursing · Study resources feature",
+  "ap-rn-topics": "Nursing · Topic links",
+  "ap-rn-ig1": "Nursing · Instagram · Flow",
+  "ap-rn-ig2": "Nursing · Instagram · Movement",
+  "ap-rn-ig3": "Nursing · Instagram · Signals",
+  "ap-rn-tt1": "Nursing · TikTok · Flow",
+  "ap-rn-tt2": "Nursing · TikTok · Movement",
+  "ap-rn-tt3": "Nursing · TikTok · Signals",
+  "ap-rn-fb1": "Nursing · Facebook · Flow",
+  "ap-rn-fb2": "Nursing · Facebook · Movement",
+  "ap-rn-fb3": "Nursing · Facebook · Signals",
+  "ap-rn-yt1": "Nursing · YouTube · All 12",
+  "ap-lulu-sales": "Lulu · Unattributed sales"
+},
   "nr-shelf": "Exam bookshelf",
   "nr-preview": "Exam book preview",
   "nr-practice": "Practice results",
@@ -36,7 +66,7 @@ export const positions = {
   "family-bible": "Bible coloring sample",
   "rn-rhythm": "Nursing rhythm guide"
 };
-const slot = z.enum(["nr-shelf", "nr-preview", "nr-practice", "emt-results", "medic-cases", "video-exam", "video-ecg", "ecg-home", "ecg-shelf", "ecg-lab", "ecg-learn", "ecg-preview", "tr-home", "tr-shelf", "tr-preview", "family-bible", "rn-rhythm"]);
+const slot = z.enum(["ap-nr-atlas","ap-nr-feature","ap-nr-topics","ap-nr-ig1","ap-nr-ig2","ap-nr-ig3","ap-nr-tt1","ap-nr-tt2","ap-nr-tt3","ap-nr-fb1","ap-nr-fb2","ap-nr-fb3","ap-nr-yt1","ap-rn-atlas","ap-rn-feature","ap-rn-topics","ap-rn-ig1","ap-rn-ig2","ap-rn-ig3","ap-rn-tt1","ap-rn-tt2","ap-rn-tt3","ap-rn-fb1","ap-rn-fb2","ap-rn-fb3","ap-rn-yt1","ap-lulu-sales","nr-shelf", "nr-preview", "nr-practice", "emt-results", "medic-cases", "video-exam", "video-ecg", "ecg-home", "ecg-shelf", "ecg-lab", "ecg-learn", "ecg-preview", "tr-home", "tr-shelf", "tr-preview", "family-bible", "rn-rhythm"]);
 export const event = z.strictObject({
   tag: z.string().max(32),
   asin: z.string().regex(/^[A-Z0-9]{10}$/),

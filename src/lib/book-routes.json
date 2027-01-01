@@ -22,7 +22,19 @@
     "LULZMJ6JYY": "Cardiovascular · Lulu",
     "LULM2R7RZZ": "EMS operations · Lulu",
     "LUL45G7GYW": "Medical · Lulu",
-    "LUL7KNRNVJ": "Trauma · Lulu"
+    "LUL7KNRNVJ": "Trauma · Lulu",
+    "LULDY2K5RZ": "A&P · The Heart",
+    "LULW4NJM4V": "A&P · The Lungs",
+    "LULDY2K5YZ": "A&P · The Kidneys",
+    "LULJE4VREW": "A&P · The Brain",
+    "LULKVQYEVJ": "A&P · The Liver",
+    "LULM29J82G": "A&P · The Digestive Tract",
+    "LULZMQ2GMZ": "A&P · Bones & Joints",
+    "LUL7K24PKZ": "A&P · Skeletal Muscle",
+    "LUL45Z2P57": "A&P · Skin",
+    "LULYV4M2ZZ": "A&P · The Eye",
+    "LULQ6MR96R": "A&P · The Ear",
+    "LUL657NPQR": "A&P · Endocrine System"
   },
   "sites": [
     "masterthenremt.com",
@@ -30,7 +42,8 @@
     "theresuscitationist.com",
     "authorhub-amber.vercel.app",
     "scrubsandshears.com",
-    "certivoems.com"
+    "certivoems.com",
+    "lulu.com"
   ],
   "routes": [
     {
@@ -486,6 +499,546 @@
       "label": "Nursing rhythm guide",
       "skus": [
         "B0HRSBPYJ6"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-atlas",
+      "placement": "ap-nr-atlas",
+      "label": "EMS · Direct gallery",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-feature",
+      "placement": "ap-nr-feature",
+      "label": "EMS · Study books feature",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-topics",
+      "placement": "ap-nr-topics",
+      "label": "EMS · Topic links",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-ig1",
+      "placement": "ap-nr-ig1",
+      "label": "EMS · Instagram · Flow",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-ig2",
+      "placement": "ap-nr-ig2",
+      "label": "EMS · Instagram · Movement",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-ig3",
+      "placement": "ap-nr-ig3",
+      "label": "EMS · Instagram · Signals",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-tt1",
+      "placement": "ap-nr-tt1",
+      "label": "EMS · TikTok · Flow",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-tt2",
+      "placement": "ap-nr-tt2",
+      "label": "EMS · TikTok · Movement",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-tt3",
+      "placement": "ap-nr-tt3",
+      "label": "EMS · TikTok · Signals",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-fb1",
+      "placement": "ap-nr-fb1",
+      "label": "EMS · Facebook · Flow",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-fb2",
+      "placement": "ap-nr-fb2",
+      "label": "EMS · Facebook · Movement",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-fb3",
+      "placement": "ap-nr-fb3",
+      "label": "EMS · Facebook · Signals",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-yt1",
+      "placement": "ap-nr-yt1",
+      "label": "EMS · YouTube · All 12",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-atlas",
+      "placement": "ap-rn-atlas",
+      "label": "Nursing · Direct gallery",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-feature",
+      "placement": "ap-rn-feature",
+      "label": "Nursing · Study resources feature",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-topics",
+      "placement": "ap-rn-topics",
+      "label": "Nursing · Topic links",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-ig1",
+      "placement": "ap-rn-ig1",
+      "label": "Nursing · Instagram · Flow",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-ig2",
+      "placement": "ap-rn-ig2",
+      "label": "Nursing · Instagram · Movement",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-ig3",
+      "placement": "ap-rn-ig3",
+      "label": "Nursing · Instagram · Signals",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-tt1",
+      "placement": "ap-rn-tt1",
+      "label": "Nursing · TikTok · Flow",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-tt2",
+      "placement": "ap-rn-tt2",
+      "label": "Nursing · TikTok · Movement",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-tt3",
+      "placement": "ap-rn-tt3",
+      "label": "Nursing · TikTok · Signals",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-fb1",
+      "placement": "ap-rn-fb1",
+      "label": "Nursing · Facebook · Flow",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-fb2",
+      "placement": "ap-rn-fb2",
+      "label": "Nursing · Facebook · Movement",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-fb3",
+      "placement": "ap-rn-fb3",
+      "label": "Nursing · Facebook · Signals",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "scrubsandshears.com",
+      "tag": "ap-rn-yt1",
+      "placement": "ap-rn-yt1",
+      "label": "Nursing · YouTube · All 12",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "lulu.com",
+      "tag": "ap-lulu-sales",
+      "placement": "ap-lulu-sales",
+      "label": "Lulu · Unattributed sales",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
       ]
     }
   ]
