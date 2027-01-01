@@ -234,6 +234,9 @@ export async function addFreeStep(stage: string, entry: string | null, link: str
 
 const bookRows = z.array(
   z.object({
+    previews: z.number().int().nonnegative().default(0),
+    card_clicks: z.number().int().nonnegative().default(0),
+    reader_clicks: z.number().int().nonnegative().default(0),
     day: z.iso.date(),
     tag: z.string(),
     asin: z.string(),
@@ -252,5 +255,9 @@ export async function bookSales(rows?: unknown[]) {
 }
 
 export async function checkScrubsEvent(event: Record<string, unknown>) {
-  return z.boolean().parse(await rpc("hq_scrubs_probe", { p_event: event }));
+  return z.boolean().parse(
+    await rpc(String(event.tag ?? "").startsWith("ap-") ? "hq_atlas_probe" : "hq_scrubs_probe", {
+      p_event: event,
+    }),
+  );
 }

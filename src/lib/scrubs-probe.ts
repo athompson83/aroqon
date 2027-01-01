@@ -20,7 +20,11 @@ export function unwrapProbe(req: Request, raw: string): string | null {
     !ts ||
     !/^\d{13}$/.test(ts) ||
     Math.abs(Date.now() - Number(ts)) > 60000 ||
-    req.headers.get("origin") !== scrubsOrigin ||
+    (req.headers.get("origin") !== scrubsOrigin &&
+      !(
+        new URL(req.url).pathname === "/api/affiliate-events" &&
+        req.headers.get("origin") === "https://masterthenremt.com"
+      )) ||
     !/^\w{64}$/.test(signature)
   )
     return null;

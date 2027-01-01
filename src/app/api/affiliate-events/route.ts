@@ -18,6 +18,8 @@ export async function POST(req: NextRequest) {
   };
   try {
     if (req.headers.has("x-hq-probe")) {
+      if (origin === "https://masterthenremt.com" && !data.tag.startsWith("ap-nr-"))
+        return new Response(null, { status: 400 });
       const checked = await checkScrubsEvent(data);
       return new Response(null, {
         status: checked ? 204 : 503,

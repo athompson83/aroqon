@@ -1,3 +1,4 @@
+import { AtlasCheck } from "./atlas-check";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isOwner } from "@/lib/auth";
@@ -8,6 +9,12 @@ import { z } from "zod";
 export const dynamic = "force-dynamic";
 const path = "/affiliates/books";
 
+const channels: Record<string, { site: string; label: string }> = {
+  "ap-nr-card-paid": { site: "masterthenremt.com", label: "EMS · Catalog checkout" },
+  "ap-nr-reader-paid": { site: "masterthenremt.com", label: "EMS · Preview checkout" },
+  "ap-rn-card-paid": { site: "scrubsandshears.com", label: "Nursing · Catalog checkout" },
+  "ap-rn-reader-paid": { site: "scrubsandshears.com", label: "Nursing · Preview checkout" },
+};
 async function save(data: FormData) {
   "use server";
   if (!(await isOwner())) redirect("/login");
@@ -17,10 +24,11 @@ async function save(data: FormData) {
     const rows = csv.split(/\r?\n/).map((line) => {
       const cols = line.split(",").map((c) => c.trim());
       if (data.get("source") === "lulu") {
-        const [day, id, units] = cols;
+        const [day, id, units, channel = "ap-lulu-sales"] = cols;
         const asin = "LUL" + (id ?? "").toUpperCase();
         if (
-          cols.length !== 3 ||
+          (cols.length !== 3 && cols.length !== 4) ||
+          (channel !== "ap-lulu-sales" && !Object.hasOwn(channels, channel)) ||
           !z.iso.date().safeParse(day).success ||
           day < "2027-01-01" ||
           !catalog.routes.some((r) => r.tag === "ap-lulu-sales" && r.skus.includes(asin)) ||
@@ -29,7 +37,7 @@ async function save(data: FormData) {
           throw Error();
         return {
           day,
-          tag: "ap-lulu-sales",
+          tag: channel,
           asin,
           ordered: Number(units),
           shipped: null,
@@ -68,11 +76,14 @@ async function save(data: FormData) {
     redirect(path + "?import=check");
   }
   revalidatePath(path);
-  redirect(path + "?import=saved");
+  redirect(path + (data.get("source") === "lulu" ? "?series=atlas&import=saved" : "?import=saved"));
 }
 
 const titles: Record<string, string> = catalog.titles;
-const labels: Record<string, string> = positions;
+const labels: Record<string, string> = {
+  ...positions,
+  ...Object.fromEntries(Object.entries(channels).map(([tag, c]) => [tag, c.label])),
+};
 const usd = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n / 100);
 const control = "rounded-md border bg-transparent px-3 py-2 text-sm";
@@ -88,7 +99,9 @@ export default async function Books({
     .map((r) => {
       const route = catalog.routes.find((t) => t.tag === r.tag && t.placement === r.placement);
       const site =
-        route?.site ?? catalog.sites[r.tag.includes("nremt") ? 0 : r.tag.includes("ecg") ? 1 : 2];
+        channels[r.tag]?.site ??
+        route?.site ??
+        catalog.sites[r.tag.includes("nremt") ? 0 : r.tag.includes("ecg") ? 1 : 2];
       return {
         ...r,
         site,
@@ -113,10 +126,23 @@ export default async function Books({
   }
   function sum(
     g: typeof rows,
-    k: "views" | "clicks" | "ordered" | "shipped" | "returned" | "cents",
+    k:
+      | "previews"
+      | "card_clicks"
+      | "reader_clicks"
+      | "views"
+      | "clicks"
+      | "ordered"
+      | "shipped"
+      | "returned"
+      | "cents",
   ) {
     return g.reduce((n, row) => n + (row[k] ?? 0), 0);
   }
+  const atlas = q.series === "atlas";
+  const sources = Object.entries(channels).filter(
+    ([tag, c]) => (!q.site || c.site === q.site) && (!q.slot || q.slot === tag),
+  );
   const results = Array.from(grouped.values()).sort(
     (a, b) => sum(b, "clicks") - sum(a, "clicks") || sum(b, "views") - sum(a, "views"),
   );
@@ -144,10 +170,39 @@ export default async function Books({
           A&amp;P Coloring Atlas · 12 paperbacks →
         </a>
         <p className="text-sm">
-          Placement records the route to the gallery. Clicks count selections of Buy on Lulu. Lulu
-          reports sales by project, separately from these clicks. A dash means no sales report has
-          been imported.
+          Previews count each time a reader opens a workbook. Checkout clicks lead to Lulu. Only
+          paid units verified against Lulu appear as sales. Weekly updates run on Fridays. A dash
+          means no verified report.
         </p>
+        {atlas && (
+          <>
+            <p className="text-sm text-muted-foreground">
+              A sales channel identifies the catalog or preview button. Campaign links identify how
+              readers reached the book. Shared links cannot prove which post generated an order.
+              Older clicks may lack button detail.
+            </p>
+            <AtlasCheck />
+            {sources.length > 0 && (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {sources.map(([tag, c]) => {
+                  const g = rows.filter((r) => r.tag === tag && r.ordered !== null);
+                  const clicks = sum(
+                    rows.filter((r) => r.site === c.site),
+                    tag.includes("reader") ? "reader_clicks" : "card_clicks",
+                  );
+                  return (
+                    <div className="rounded-lg bg-muted/60 p-4" key={tag}>
+                      <div className="text-sm font-medium">{c.label}</div>
+                      <div className="mt-1 font-semibold text-xl tabular-nums">
+                        {clicks} clicks · {g.length ? sum(g, "ordered") : "—"} units
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
         {q.series === "atlas" && (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-right">
@@ -155,7 +210,10 @@ export default async function Books({
                 <tr>
                   <th className="text-left">A&amp;P workbook</th>
                   <th>Views</th>
-                  <th>Lulu clicks</th>
+                  <th>Previews</th>
+                  <th>Card clicks</th>
+                  <th>Preview clicks</th>
+                  <th>All clicks</th>
                   <th>Units reported</th>
                 </tr>
               </thead>
@@ -165,24 +223,71 @@ export default async function Books({
                   ?.skus.filter((id) => !q.book || id === q.book)
                   .map((id) => {
                     const g = rows.filter((r) => r.asin === id),
-                      orders = g.filter((r) => r.tag === "ap-lulu-sales");
+                      orders = g.filter((r) => r.ordered !== null);
                     return (
                       <tr key={id} className="border-t">
                         <td className="text-left py-2">
-                          <a className="underline" href={path + "?series=atlas&book=" + id}>
+                          <a
+                            className="underline"
+                            href={
+                              path +
+                              "?" +
+                              new URLSearchParams({
+                                ...(Object.fromEntries(
+                                  Object.entries(q).filter(
+                                    ([k, v]) => ["site", "slot", "from", "to"].includes(k) && !!v,
+                                  ),
+                                ) as Record<string, string>),
+                                series: "atlas",
+                                book: id,
+                              })
+                            }
+                          >
                             {titles[id]}
                           </a>
                         </td>
                         <td>{sum(g, "views")}</td>
+                        <td>{sum(g, "previews")}</td>
+                        <td>{sum(g, "card_clicks")}</td>
+                        <td>{sum(g, "reader_clicks")}</td>
                         <td>{sum(g, "clicks")}</td>
-                        <td>
-                          {orders.length ? sum(orders, "ordered") : q.site || q.slot ? "N/A" : "—"}
-                        </td>
+                        <td>{orders.length ? sum(orders, "ordered") : "—"}</td>
                       </tr>
                     );
                   })}
               </tbody>
             </table>
+            {sources.length > 0 && (
+              <table className="mt-6 w-full text-right text-sm tabular-nums">
+                <caption className="text-left pb-2 font-medium">
+                  Paid units by workbook and checkout placement
+                </caption>
+                <thead>
+                  <tr>
+                    <th className="text-left">Workbook</th>
+                    {sources.map(([tag, c]) => (
+                      <th key={tag}>{c.label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {catalog.routes
+                    .find((r) => r.tag === "ap-lulu-sales")
+                    ?.skus.filter((id) => !q.book || q.book === id)
+                    .map((id) => (
+                      <tr key={id} className="border-t">
+                        <td className="text-left py-2">{titles[id]}</td>
+                        {sources.map(([tag]) => {
+                          const g = rows.filter(
+                            (r) => r.tag === tag && r.asin === id && r.ordered !== null,
+                          );
+                          return <td key={tag}>{g.length ? sum(g, "ordered") : "—"}</td>;
+                        })}
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            )}
           </div>
         )}
       </div>
@@ -192,7 +297,7 @@ export default async function Books({
           [
             ["site", "Site", catalog.sites.map((s) => [s, s])],
             ["book", "Book and edition", Object.entries(titles)],
-            ["slot", "Placement", Object.entries({ ...labels, unassigned: "Unassigned" })],
+            ["slot", "Placement", Object.entries({ ...positions, unassigned: "Unassigned" })],
           ] as [string, string, string[][]][]
         ).map(([name, title, values]) => (
           <label key={name} className="grid max-w-full gap-1 text-xs">
@@ -229,7 +334,9 @@ export default async function Books({
           ["Link views", sum(rows, "views")],
           ["Outbound clicks", sum(rows, "clicks")],
           ["Reported units ordered", reported(rows, "ordered")],
-          ["Reported commissions", reported(rows, "cents")],
+          atlas
+            ? ["Book previews", sum(rows, "previews")]
+            : ["Reported commissions", reported(rows, "cents")],
         ].map(([k, v]) => (
           <div key={k} className="rounded-lg border p-4">
             <div className="text-xs">{k}</div>
@@ -245,6 +352,7 @@ export default async function Books({
                 "Book and edition",
                 "Site and placement",
                 "Views",
+                ...(atlas ? ["Previews", "Card clicks", "Preview clicks"] : []),
                 "Clicks",
                 "CTR",
                 "Ordered",
@@ -276,6 +384,13 @@ export default async function Books({
                     </div>
                   </td>
                   <td className="p-3">{v}</td>
+                  {atlas && (
+                    <>
+                      <td className="p-3">{sum(g, "previews")}</td>
+                      <td className="p-3">{sum(g, "card_clicks")}</td>
+                      <td className="p-3">{sum(g, "reader_clicks")}</td>
+                    </>
+                  )}
                   <td className="p-3">{c}</td>
                   <td className="p-3">{v ? ((100 * c) / v).toFixed(1) + "%" : "—"}</td>
                   {(["ordered", "shipped", "returned", "cents"] as const).map((k) => (
@@ -297,8 +412,9 @@ export default async function Books({
         </p>
         <p>
           — means no report yet. N/A means that metric cannot be attributed to this route. Lulu
-          totals appear under Unattributed sales. An asterisk marks a reported subtotal with other
-          activity still unreported. Zero requires an explicit report.
+          sales without a verified checkout channel appear under Unattributed sales. An asterisk
+          marks a reported subtotal with other activity still unreported. Zero requires an explicit
+          report.
         </p>
         <p>
           Latest import in this selection ·{" "}
@@ -323,12 +439,18 @@ export default async function Books({
         <form action={save} className="grid gap-3 text-sm mt-4">
           <input type="hidden" name="source" value="lulu" />
           <p>
-            Use the Lulu Sales &amp; Payments report. Sum purchased units by report date and
-            project. Enter one row per day and title. Reimporting replaces the daily total. Leave
-            unreported dates out.
+            Use Lulu Direct Channel Orders for paid orders only. Exclude cancellations and refunded
+            units. Sum quantities per Pacific day, project and channel. Reimporting replaces that
+            daily total. Omit unknowns. Use three columns only for separate Lulu bookstore sales.
+            Never import an overlapping combined total.
           </p>
           <label>
-            YYYY-MM-DD,project ID,units sold (no header)
+            YYYY-MM-DD,project ID,units sold,channel code (no header)
+            {Object.entries(channels).map(([key, c]) => (
+              <span className="block" key={key}>
+                {c.label} · {key}
+              </span>
+            ))}
             <textarea
               name="items"
               required

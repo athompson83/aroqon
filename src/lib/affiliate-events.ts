@@ -117,7 +117,7 @@ const slot = z.enum([
 export const event = z.strictObject({
   tag: z.string().max(32),
   asin: z.string().regex(/^[A-Z0-9]{10}$/),
-  kind: z.enum(["view", "click"]),
+  kind: z.enum(["view", "click", "preview", "reader_click", "card_click"]),
   placement: slot.optional(),
 });
 export const rollup = z.array(
@@ -161,6 +161,7 @@ export function validate(h: Headers, raw: string) {
     const parsed = event.safeParse(JSON.parse(raw));
     if (!parsed.success || !permitted(origin).includes(parsed.data.tag)) return null;
     const { placement, tag } = parsed.data;
+    if (!["view", "click"].includes(parsed.data.kind) && !/^ap-(nr|rn)-/.test(tag)) return null;
     const routes = catalog.routes.filter((r) => r.tag === tag);
     if (routes.length)
       return routes.some((r) => r.placement === placement && r.skus.includes(parsed.data.asin))
