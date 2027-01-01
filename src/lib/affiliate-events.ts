@@ -32,7 +32,7 @@ export const positions = {
   "ap-nr-fb1": "EMS · Facebook · Flow",
   "ap-nr-fb2": "EMS · Facebook · Movement",
   "ap-nr-fb3": "EMS · Facebook · Signals",
-  "ap-nr-yt1": "EMS · YouTube · All 12",
+  "ap-nr-yt1": "EMS · The Resuscitationist Short",
   "ap-rn-atlas": "Nursing · Direct gallery",
   "ap-rn-feature": "Nursing · Study resources feature",
   "ap-rn-topics": "Nursing · Topic links",
@@ -45,7 +45,8 @@ export const positions = {
   "ap-rn-fb1": "Nursing · Facebook · Flow",
   "ap-rn-fb2": "Nursing · Facebook · Movement",
   "ap-rn-fb3": "Nursing · Facebook · Signals",
-  "ap-rn-yt1": "Nursing · YouTube · All 12",
+  "ap-rn-yt1": "Nursing · NCLEX-RN YouTube Community",
+  "ap-nr-yt2": "EMS · MasterTheNREMT YouTube Community",
   "ap-lulu-sales": "Lulu · Unattributed sales"
 },
   "nr-shelf": "Exam bookshelf",
@@ -66,7 +67,7 @@ export const positions = {
   "family-bible": "Bible coloring sample",
   "rn-rhythm": "Nursing rhythm guide"
 };
-const slot = z.enum(["ap-nr-atlas","ap-nr-feature","ap-nr-topics","ap-nr-ig1","ap-nr-ig2","ap-nr-ig3","ap-nr-tt1","ap-nr-tt2","ap-nr-tt3","ap-nr-fb1","ap-nr-fb2","ap-nr-fb3","ap-nr-yt1","ap-rn-atlas","ap-rn-feature","ap-rn-topics","ap-rn-ig1","ap-rn-ig2","ap-rn-ig3","ap-rn-tt1","ap-rn-tt2","ap-rn-tt3","ap-rn-fb1","ap-rn-fb2","ap-rn-fb3","ap-rn-yt1","ap-lulu-sales","nr-shelf", "nr-preview", "nr-practice", "emt-results", "medic-cases", "video-exam", "video-ecg", "ecg-home", "ecg-shelf", "ecg-lab", "ecg-learn", "ecg-preview", "tr-home", "tr-shelf", "tr-preview", "family-bible", "rn-rhythm"]);
+const slot = z.enum(["ap-nr-atlas","ap-nr-feature","ap-nr-topics","ap-nr-ig1","ap-nr-ig2","ap-nr-ig3","ap-nr-tt1","ap-nr-tt2","ap-nr-tt3","ap-nr-fb1","ap-nr-fb2","ap-nr-fb3","ap-nr-yt1","ap-rn-atlas","ap-rn-feature","ap-rn-topics","ap-rn-ig1","ap-rn-ig2","ap-rn-ig3","ap-rn-tt1","ap-rn-tt2","ap-rn-tt3","ap-rn-fb1","ap-rn-fb2","ap-rn-fb3","ap-rn-yt1","ap-nr-yt2","ap-lulu-sales","nr-shelf", "nr-preview", "nr-practice", "emt-results", "medic-cases", "video-exam", "video-ecg", "ecg-home", "ecg-shelf", "ecg-lab", "ecg-learn", "ecg-preview", "tr-home", "tr-shelf", "tr-preview", "family-bible", "rn-rhythm"]);
 export const event = z.strictObject({
   tag: z.string().max(32),
   asin: z.string().regex(/^[A-Z0-9]{10}$/),

@@ -745,7 +745,7 @@
       "site": "masterthenremt.com",
       "tag": "ap-nr-yt1",
       "placement": "ap-nr-yt1",
-      "label": "EMS · YouTube · All 12",
+      "label": "EMS · The Resuscitationist Short",
       "skus": [
         "LULDY2K5RZ",
         "LULW4NJM4V",
@@ -1005,7 +1005,27 @@
       "site": "scrubsandshears.com",
       "tag": "ap-rn-yt1",
       "placement": "ap-rn-yt1",
-      "label": "Nursing · YouTube · All 12",
+      "label": "Nursing · NCLEX-RN YouTube Community",
+      "skus": [
+        "LULDY2K5RZ",
+        "LULW4NJM4V",
+        "LULDY2K5YZ",
+        "LULJE4VREW",
+        "LULKVQYEVJ",
+        "LULM29J82G",
+        "LULZMQ2GMZ",
+        "LUL7K24PKZ",
+        "LUL45Z2P57",
+        "LULYV4M2ZZ",
+        "LULQ6MR96R",
+        "LUL657NPQR"
+      ]
+    },
+    {
+      "site": "masterthenremt.com",
+      "tag": "ap-nr-yt2",
+      "placement": "ap-nr-yt2",
+      "label": "EMS · MasterTheNREMT YouTube Community",
       "skus": [
         "LULDY2K5RZ",
         "LULW4NJM4V",
