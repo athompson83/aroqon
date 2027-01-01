@@ -34,7 +34,8 @@
     "LUL45Z2P57": "A&P · Skin",
     "LULYV4M2ZZ": "A&P · The Eye",
     "LULQ6MR96R": "A&P · The Ear",
-    "LUL657NPQR": "A&P · Endocrine System"
+    "LUL657NPQR": "A&P · Endocrine System",
+    "LULV8DR476": "A&P · Complete Systems Edition (coil)"
   },
   "sites": [
     "masterthenremt.com",
@@ -111,21 +112,28 @@
       "tag": "arqnrpractice-20",
       "placement": "nr-practice",
       "label": "Practice results",
-      "skus": ["B0HT8GPPJC", "B0HT2XMPRW"]
+      "skus": [
+        "B0HT8GPPJC",
+        "B0HT2XMPRW"
+      ]
     },
     {
       "site": "masterthenremt.com",
       "tag": "arqnremtresult-20",
       "placement": "emt-results",
       "label": "EMT results guide",
-      "skus": ["B0HT8GPPJC"]
+      "skus": [
+        "B0HT8GPPJC"
+      ]
     },
     {
       "site": "masterthenremt.com",
       "tag": "arqnrmedcase-20",
       "placement": "medic-cases",
       "label": "Paramedic cases",
-      "skus": ["B0HT2XMPRW"]
+      "skus": [
+        "B0HT2XMPRW"
+      ]
     },
     {
       "site": "masterthenremt.com",
@@ -207,14 +215,18 @@
       "tag": "arqecglab-20",
       "placement": "ecg-lab",
       "label": "ECG Lab",
-      "skus": ["B0HRSBPYJ6"]
+      "skus": [
+        "B0HRSBPYJ6"
+      ]
     },
     {
       "site": "masteringcardiology.com",
       "tag": "arqecglesson-20",
       "placement": "ecg-learn",
       "label": "ECG lessons",
-      "skus": ["B0HRSC53RD"]
+      "skus": [
+        "B0HRSC53RD"
+      ]
     },
     {
       "site": "masteringcardiology.com",
@@ -326,14 +338,18 @@
       "tag": "direct-family",
       "placement": "family-bible",
       "label": "Bible coloring sample",
-      "skus": ["B0HX67KLY7"]
+      "skus": [
+        "B0HX67KLY7"
+      ]
     },
     {
       "site": "scrubsandshears.com",
       "tag": "direct-scrubs",
       "placement": "rn-rhythm",
       "label": "Nursing rhythm guide",
-      "skus": ["B0HRSBPYJ6"]
+      "skus": [
+        "B0HRSBPYJ6"
+      ]
     },
     {
       "site": "certivoems.com",
@@ -400,21 +416,28 @@
       "tag": "direct-certivo",
       "placement": "nr-practice",
       "label": "Practice results",
-      "skus": ["B0HT8GPPJC", "B0HT2XMPRW"]
+      "skus": [
+        "B0HT8GPPJC",
+        "B0HT2XMPRW"
+      ]
     },
     {
       "site": "certivoems.com",
       "tag": "direct-certivo",
       "placement": "emt-results",
       "label": "EMT results guide",
-      "skus": ["B0HT8GPPJC"]
+      "skus": [
+        "B0HT8GPPJC"
+      ]
     },
     {
       "site": "certivoems.com",
       "tag": "direct-certivo",
       "placement": "medic-cases",
       "label": "Paramedic cases",
-      "skus": ["B0HT2XMPRW"]
+      "skus": [
+        "B0HT2XMPRW"
+      ]
     },
     {
       "site": "certivoems.com",
@@ -466,14 +489,18 @@
       "tag": "arqahbible-20",
       "placement": "family-bible",
       "label": "Bible coloring sample",
-      "skus": ["B0HX67KLY7"]
+      "skus": [
+        "B0HX67KLY7"
+      ]
     },
     {
       "site": "scrubsandshears.com",
       "tag": "arqrnrhythm-20",
       "placement": "rn-rhythm",
       "label": "Nursing rhythm guide",
-      "skus": ["B0HRSBPYJ6"]
+      "skus": [
+        "B0HRSBPYJ6"
+      ]
     },
     {
       "site": "masterthenremt.com",
@@ -492,7 +519,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -512,7 +540,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -532,7 +561,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -552,7 +582,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -572,7 +603,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -592,7 +624,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -612,7 +645,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -632,7 +666,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -652,7 +687,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -672,7 +708,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -692,7 +729,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -712,7 +750,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -732,7 +771,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -752,7 +792,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -772,7 +813,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -792,7 +834,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -812,7 +855,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -832,7 +876,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -852,7 +897,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -872,7 +918,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -892,7 +939,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -912,7 +960,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -932,7 +981,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -952,7 +1002,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -972,7 +1023,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -992,7 +1044,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -1012,7 +1065,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     },
     {
@@ -1032,7 +1086,8 @@
         "LUL45Z2P57",
         "LULYV4M2ZZ",
         "LULQ6MR96R",
-        "LUL657NPQR"
+        "LUL657NPQR",
+        "LULV8DR476"
       ]
     }
   ]
