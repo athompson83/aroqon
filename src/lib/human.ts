@@ -140,6 +140,7 @@ export const pages = [
   "/guide-therapeutic-communication.html",
   "/guide-transfusion.html",
   "/nclex-practice.html",
+  "/anatomy-coloring-books.html",
   "/notebook.html",
   "/pharmacology.html",
   "/progress.html",

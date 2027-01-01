@@ -1,3 +1,4 @@
+import { ScrubsCheck } from "./scrubs-check";
 import { Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { Asterisk, CalendarDays, Globe, HeartPulse, CircleCheck, Circle } from "lucide-react";
@@ -151,6 +152,7 @@ export function Human({
             Counts reflect the selected period. PDF and book clicks measure interest. Completed
             downloads and purchases are unconfirmed.
           </p>
+          <ScrubsCheck />
         </section>
       )}
       <TrafficExplorer key={site + start + end} detail={detail} site={site} />

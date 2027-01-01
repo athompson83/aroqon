@@ -232,11 +232,25 @@ export async function addFreeStep(stage: string, entry: string | null, link: str
     .parse(await rpc("hq_nremt_free", { p_stage: stage, p_entry: entry, p_link: link }));
 }
 
-const bookRows=z.array(z.object({
- day:z.iso.date(),tag:z.string(),asin:z.string(),placement:z.string(),
- views:z.number(),clicks:z.number(),ordered:z.number().nullable(),shipped:z.number().nullable(),
- returned:z.number().nullable(),cents:z.number().nullable(),updated_at:z.string().nullable()
-}));
-export async function bookSales(rows?:unknown[]) {
- return bookRows.parse(await rpc("hq_book_sales", {p_rows:rows??null}));
+const bookRows = z.array(
+  z.object({
+    day: z.iso.date(),
+    tag: z.string(),
+    asin: z.string(),
+    placement: z.string(),
+    views: z.number(),
+    clicks: z.number(),
+    ordered: z.number().nullable(),
+    shipped: z.number().nullable(),
+    returned: z.number().nullable(),
+    cents: z.number().nullable(),
+    updated_at: z.string().nullable(),
+  }),
+);
+export async function bookSales(rows?: unknown[]) {
+  return bookRows.parse(await rpc("hq_book_sales", { p_rows: rows ?? null }));
+}
+
+export async function checkScrubsEvent(event: Record<string, unknown>) {
+  return z.boolean().parse(await rpc("hq_scrubs_probe", { p_event: event }));
 }

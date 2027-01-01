@@ -13,42 +13,42 @@ export const sites: Record<string, string[]> = {
   "masteringcardiology.com": ["arqecgbooks-20", "arqecgtools-20", "ecglabbooks-20", "ecgtools-20"],
 };
 import catalog from "./book-routes.json";
-for(const {site,tag} of catalog.routes) {
-  if(tag === "ap-lulu-sales") continue;
-  const tags = sites[site] ??= [];
-  if(!tags.includes(tag)) tags.push(tag);
+for (const { site, tag } of catalog.routes) {
+  if (tag === "ap-lulu-sales") continue;
+  const tags = (sites[site] ??= []);
+  if (!tags.includes(tag)) tags.push(tag);
 }
 export const positions = {
   ...{
-  "ap-nr-atlas": "EMS · Direct gallery",
-  "ap-nr-feature": "EMS · Study books feature",
-  "ap-nr-topics": "EMS · Topic links",
-  "ap-nr-ig1": "EMS · Instagram · Flow",
-  "ap-nr-ig2": "EMS · Instagram · Movement",
-  "ap-nr-ig3": "EMS · Instagram · Signals",
-  "ap-nr-tt1": "EMS · TikTok · Flow",
-  "ap-nr-tt2": "EMS · TikTok · Movement",
-  "ap-nr-tt3": "EMS · TikTok · Signals",
-  "ap-nr-fb1": "EMS · Facebook · Flow",
-  "ap-nr-fb2": "EMS · Facebook · Movement",
-  "ap-nr-fb3": "EMS · Facebook · Signals",
-  "ap-nr-yt1": "EMS · The Resuscitationist Short",
-  "ap-rn-atlas": "Nursing · Direct gallery",
-  "ap-rn-feature": "Nursing · Study resources feature",
-  "ap-rn-topics": "Nursing · Topic links",
-  "ap-rn-ig1": "Nursing · Instagram · Flow",
-  "ap-rn-ig2": "Nursing · Instagram · Movement",
-  "ap-rn-ig3": "Nursing · Instagram · Signals",
-  "ap-rn-tt1": "Nursing · TikTok · Flow",
-  "ap-rn-tt2": "Nursing · TikTok · Movement",
-  "ap-rn-tt3": "Nursing · TikTok · Signals",
-  "ap-rn-fb1": "Nursing · Facebook · Flow",
-  "ap-rn-fb2": "Nursing · Facebook · Movement",
-  "ap-rn-fb3": "Nursing · Facebook · Signals",
-  "ap-rn-yt1": "Nursing · NCLEX-RN YouTube Community",
-  "ap-nr-yt2": "EMS · MasterTheNREMT YouTube Community",
-  "ap-lulu-sales": "Lulu · Unattributed sales"
-},
+    "ap-nr-atlas": "EMS · Direct gallery",
+    "ap-nr-feature": "EMS · Study books feature",
+    "ap-nr-topics": "EMS · Topic links",
+    "ap-nr-ig1": "EMS · Instagram · Flow",
+    "ap-nr-ig2": "EMS · Instagram · Movement",
+    "ap-nr-ig3": "EMS · Instagram · Signals",
+    "ap-nr-tt1": "EMS · TikTok · Flow",
+    "ap-nr-tt2": "EMS · TikTok · Movement",
+    "ap-nr-tt3": "EMS · TikTok · Signals",
+    "ap-nr-fb1": "EMS · Facebook · Flow",
+    "ap-nr-fb2": "EMS · Facebook · Movement",
+    "ap-nr-fb3": "EMS · Facebook · Signals",
+    "ap-nr-yt1": "EMS · The Resuscitationist Short",
+    "ap-rn-atlas": "Nursing · Direct gallery",
+    "ap-rn-feature": "Nursing · Study resources feature",
+    "ap-rn-topics": "Nursing · Topic links",
+    "ap-rn-ig1": "Nursing · Instagram · Flow",
+    "ap-rn-ig2": "Nursing · Instagram · Movement",
+    "ap-rn-ig3": "Nursing · Instagram · Signals",
+    "ap-rn-tt1": "Nursing · TikTok · Flow",
+    "ap-rn-tt2": "Nursing · TikTok · Movement",
+    "ap-rn-tt3": "Nursing · TikTok · Signals",
+    "ap-rn-fb1": "Nursing · Facebook · Flow",
+    "ap-rn-fb2": "Nursing · Facebook · Movement",
+    "ap-rn-fb3": "Nursing · Facebook · Signals",
+    "ap-rn-yt1": "Nursing · NCLEX-RN YouTube Community",
+    "ap-nr-yt2": "EMS · MasterTheNREMT YouTube Community",
+    "ap-lulu-sales": "Lulu · Unattributed sales",
+  },
   "nr-shelf": "Exam bookshelf",
   "nr-preview": "Exam book preview",
   "nr-practice": "Practice results",
@@ -65,9 +65,55 @@ export const positions = {
   "tr-shelf": "Clinical bookshelf",
   "tr-preview": "Clinical preview",
   "family-bible": "Bible coloring sample",
-  "rn-rhythm": "Nursing rhythm guide"
+  "rn-rhythm": "Nursing rhythm guide",
 };
-const slot = z.enum(["ap-nr-atlas","ap-nr-feature","ap-nr-topics","ap-nr-ig1","ap-nr-ig2","ap-nr-ig3","ap-nr-tt1","ap-nr-tt2","ap-nr-tt3","ap-nr-fb1","ap-nr-fb2","ap-nr-fb3","ap-nr-yt1","ap-rn-atlas","ap-rn-feature","ap-rn-topics","ap-rn-ig1","ap-rn-ig2","ap-rn-ig3","ap-rn-tt1","ap-rn-tt2","ap-rn-tt3","ap-rn-fb1","ap-rn-fb2","ap-rn-fb3","ap-rn-yt1","ap-nr-yt2","ap-lulu-sales","nr-shelf", "nr-preview", "nr-practice", "emt-results", "medic-cases", "video-exam", "video-ecg", "ecg-home", "ecg-shelf", "ecg-lab", "ecg-learn", "ecg-preview", "tr-home", "tr-shelf", "tr-preview", "family-bible", "rn-rhythm"]);
+const slot = z.enum([
+  "ap-nr-atlas",
+  "ap-nr-feature",
+  "ap-nr-topics",
+  "ap-nr-ig1",
+  "ap-nr-ig2",
+  "ap-nr-ig3",
+  "ap-nr-tt1",
+  "ap-nr-tt2",
+  "ap-nr-tt3",
+  "ap-nr-fb1",
+  "ap-nr-fb2",
+  "ap-nr-fb3",
+  "ap-nr-yt1",
+  "ap-rn-atlas",
+  "ap-rn-feature",
+  "ap-rn-topics",
+  "ap-rn-ig1",
+  "ap-rn-ig2",
+  "ap-rn-ig3",
+  "ap-rn-tt1",
+  "ap-rn-tt2",
+  "ap-rn-tt3",
+  "ap-rn-fb1",
+  "ap-rn-fb2",
+  "ap-rn-fb3",
+  "ap-rn-yt1",
+  "ap-nr-yt2",
+  "ap-lulu-sales",
+  "nr-shelf",
+  "nr-preview",
+  "nr-practice",
+  "emt-results",
+  "medic-cases",
+  "video-exam",
+  "video-ecg",
+  "ecg-home",
+  "ecg-shelf",
+  "ecg-lab",
+  "ecg-learn",
+  "ecg-preview",
+  "tr-home",
+  "tr-shelf",
+  "tr-preview",
+  "family-bible",
+  "rn-rhythm",
+]);
 export const event = z.strictObject({
   tag: z.string().max(32),
   asin: z.string().regex(/^[A-Z0-9]{10}$/),
@@ -81,14 +127,21 @@ export const rollup = z.array(
     month: z.string(),
     views: z.number(),
     clicks: z.number(),
-    detail: z.array(z.object({
-      day: z.iso.date(), placement: slot, views: z.number(), clicks: z.number(),
-    })).optional(),
+    detail: z
+      .array(
+        z.object({
+          day: z.iso.date(),
+          placement: slot,
+          views: z.number(),
+          clicks: z.number(),
+        }),
+      )
+      .optional(),
   }),
 );
 export type Activity = z.infer<typeof rollup>;
 export function permitted(origin: string) {
-  if (origin==="https://authorhub-amber.vercel.app") return sites["authorhub-amber.vercel.app"];
+  if (origin === "https://authorhub-amber.vercel.app") return sites["authorhub-amber.vercel.app"];
   if (!/^https:\/\/(www\.)?[a-z0-9]+\.com$/.test(origin)) return [];
   const domain = origin.replace(/^https:\/\/(www\.)?/, "");
   return Object.hasOwn(sites, domain) ? sites[domain] : [];
@@ -108,10 +161,20 @@ export function validate(h: Headers, raw: string) {
     const parsed = event.safeParse(JSON.parse(raw));
     if (!parsed.success || !permitted(origin).includes(parsed.data.tag)) return null;
     const { placement, tag } = parsed.data;
-    const routes=catalog.routes.filter(r=>r.tag===tag);
-    if(routes.length) return routes.some(r=>r.placement===placement && r.skus.includes(parsed.data.asin)) ? parsed.data : null;
-    if(placement && !["ecg-lab","ecg-learn","emt-results","medic-cases","video-ecg","video-exam"].includes(placement)) return null;
-    if (placement && tag !== (placement.startsWith("ecg-") ? "arqecgbooks-20" : "arqnremtbooks-20")) return null;
+    const routes = catalog.routes.filter((r) => r.tag === tag);
+    if (routes.length)
+      return routes.some((r) => r.placement === placement && r.skus.includes(parsed.data.asin))
+        ? parsed.data
+        : null;
+    if (
+      placement &&
+      !["ecg-lab", "ecg-learn", "emt-results", "medic-cases", "video-ecg", "video-exam"].includes(
+        placement,
+      )
+    )
+      return null;
+    if (placement && tag !== (placement.startsWith("ecg-") ? "arqecgbooks-20" : "arqnremtbooks-20"))
+      return null;
     return parsed.data;
   } catch {
     return null;

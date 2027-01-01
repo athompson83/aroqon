@@ -14,6 +14,7 @@ import {
   link,
   audit,
 } from "../src/lib/affiliates";
+import catalog from "../src/lib/book-routes.json";
 import { sites, validate } from "../src/lib/affiliate-events";
 it("issues only registered links and validates all catalog mappings", () => {
   const active = [
@@ -46,9 +47,13 @@ it("issues only registered links and validates all catalog mappings", () => {
     "riseswfl-20",
     "authorhubhq-20",
   ];
-  expect(Object.keys(channels).sort()).toEqual([...active, ...legacy].sort());
+  const placementTags = [
+    ...new Set(catalog.routes.filter((r) => r.tag.endsWith("-20")).map((r) => r.tag)),
+  ];
+  expect(placementTags).toContain("arqrnrhythm-20");
+  expect(Object.keys(channels).sort()).toEqual([...active, ...legacy, ...placementTags].sort());
   expect(new Set(Object.values(rollover))).toEqual(new Set(active));
-  for (const tag of active) {
+  for (const tag of [...active, ...placementTags]) {
     const url = new URL(placements[tag]);
     expect(url.protocol).toBe("https:");
     expect(sites[url.hostname.replace(/^www\./, "")]).toContain(tag);

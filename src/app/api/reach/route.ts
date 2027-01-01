@@ -1,3 +1,5 @@
+import { unwrapProbe } from "@/lib/scrubs-probe";
+import { checkScrubsEvent } from "@/lib/hq";
 import { siteListen } from "@/lib/episode-analytics";
 import { showClick, showSite } from "@/lib/show-clicks";
 import { keys, signal, properties } from "@/lib/human";
@@ -30,7 +32,14 @@ export async function POST(req: Request) {
   const length = Number(req.headers.get("content-length"));
   if (!(length > 0 && length <= 288) || !req.headers.get("content-type")?.startsWith("text/plain"))
     return new Response(null, { status: 400 });
-  const input = await req.json().catch(() => null);
+  const raw = unwrapProbe(req, await req.text());
+  if (!raw) return new Response(null, { status: 400 });
+  let input;
+  try {
+    input = JSON.parse(raw);
+  } catch {
+    return new Response(null, { status: 400 });
+  }
   if (!input || typeof input !== "object" || Array.isArray(input))
     return new Response(null, { status: 400 });
   const { campaign, via, ...body } = input;
@@ -54,6 +63,17 @@ export async function POST(req: Request) {
       ? ["view", "engaged", "amazon"]
       : ["download", "quiz_start", "quiz_complete", "referral_click"];
     if (!kinds.includes(event.kind)) return new Response(null, { status: 400 });
+    if (req.headers.has("x-hq-probe")) {
+      const checked = await checkScrubsEvent(event).catch(() => false);
+      return new Response(null, {
+        status: checked ? 204 : 503,
+        headers: {
+          "X-HQ-Probe-Result": checked ? "rolled-back" : "failed",
+          "Access-Control-Allow-Origin": req.headers.get("origin")!,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
     const ok = await recordScrubsEvent(
       event.channel,
       event.kind,
