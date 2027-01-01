@@ -131,6 +131,11 @@ export async function POST(req: Request) {
   }
   const v = pulse.safeParse(body);
   if (!v.success) return new Response(null, { status: 400 });
+  if (
+    site !== "scrubs-and-shears" &&
+    ["quiz_start", "quiz_complete", "referral_click"].includes(v.data.kind)
+  )
+    return new Response(null, { status: 400 });
   const [ok] = await Promise.all([
     recordReach(site, v.data.channel, v.data.kind).catch(() => false),
     countTag(v.data.kind),

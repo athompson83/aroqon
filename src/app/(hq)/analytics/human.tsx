@@ -1,3 +1,4 @@
+import { Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { Asterisk, CalendarDays, Globe, HeartPulse, CircleCheck, Circle } from "lucide-react";
 import type { z } from "zod";
@@ -7,7 +8,7 @@ import { trafficDetail } from "@/lib/traffic-detail";
 import { TrafficExplorer } from "./traffic-explorer";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
-const siteIcons = [Globe, HeartPulse, Asterisk];
+const siteIcons = [Globe, HeartPulse, Asterisk, Stethoscope];
 
 export function Human({
   data,
@@ -29,11 +30,11 @@ export function Human({
     ref.find((r) => r.label === k + " · prior " + (days === 1 ? "day" : "7 days"))?.value;
   return (
     <section className="space-y-4 scroll-mt-28" id="human">
-      <nav aria-label="Website" className="grid gap-2 md:grid-cols-3 md:gap-4">
+      <nav aria-label="Website" className="grid gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
         {Object.entries(properties).map(([slug, name], i) => {
           const active = slug === site;
           const q = active ? m : summarize(data.reports, slug, end, span);
-          const Icon = siteIcons[i];
+          const Icon = siteIcons[i] ?? Globe;
           const State = active ? CircleCheck : Circle;
           return (
             <Link
@@ -41,7 +42,7 @@ export function Human({
               aria-current={active ? "page" : undefined}
               href={link(slug, live ? 0 : days)}
               className={
-                "flex items-center gap-3 rounded-xl border px-3 py-2 transition-colors sm:p-4 xl:gap-5 xl:px-6 " +
+                "flex items-center gap-3 rounded-xl border px-3 py-2 transition-colors sm:p-4 2xl:gap-4 2xl:px-5 " +
                 (active
                   ? "border-teal-600 bg-teal-500/[0.07] ring-1 ring-inset ring-teal-600 dark:border-teal-400 dark:ring-teal-400"
                   : "bg-card hover:border-teal-600/70 hover:bg-muted")
@@ -50,13 +51,13 @@ export function Human({
               <Icon
                 aria-hidden
                 className={
-                  "size-6 shrink-0 xl:size-9 " +
+                  "size-6 shrink-0 2xl:size-9 " +
                   (active ? "text-teal-700 dark:text-teal-300" : "text-muted-foreground")
                 }
                 strokeWidth={1.6}
               />
               <div>
-                <div className="font-semibold tracking-tight lg:text-lg">{name}</div>
+                <div className="font-semibold tracking-tight 2xl:text-lg">{name}</div>
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground tabular-nums xl:text-sm">
                   {q.observed ? (
                     <>
