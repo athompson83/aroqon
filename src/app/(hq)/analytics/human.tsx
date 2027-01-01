@@ -128,6 +128,31 @@ export function Human({
           })}
         </nav>
       </div>
+      {site === "scrubs-and-shears" && (
+        <section aria-label="Learning activity" className="rounded-xl border bg-card p-4">
+          <h3 className="font-semibold">Learning activity</h3>
+          <dl className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-5">
+            {[
+              ["Quiz starts", m.actions.quiz_start],
+              ["Full quizzes completed", m.actions.quiz_complete],
+              ["PDF clicks", m.actions.download],
+              ["Companion link clicks", m.actions.referral_click],
+              ["Amazon clicks", m.books],
+            ].map(([label, count]) => (
+              <div key={label}>
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="text-xl font-semibold tabular-nums">
+                  {m.observed || count ? fmt(Number(count)) : "—"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Counts reflect the selected period. PDF and book clicks measure interest. Completed
+            downloads and purchases are unconfirmed.
+          </p>
+        </section>
+      )}
       <TrafficExplorer key={site + start + end} detail={detail} site={site} />
       <details className="text-sm text-muted-foreground">
         <summary className="w-fit cursor-pointer hover:text-foreground">

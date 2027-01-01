@@ -180,6 +180,7 @@ export function summarize(rows: Report[], site: string, end: string, days: numbe
     unknown = 0,
     newsletter = 0,
     books = 0;
+  const actions = { quiz_start: 0, quiz_complete: 0, download: 0, referral_click: 0 };
   const channels = new Map<string, number>(),
     paths = new Map<string, number>(),
     seen = new Set<string>();
@@ -215,6 +216,7 @@ export function summarize(rows: Report[], site: string, end: string, days: numbe
       views += n;
       seen.add(r.day);
     }
+    if (Object.hasOwn(actions, type)) actions[type as keyof typeof actions] += n;
     if (type === "unknown") unknown += n;
     if (type === "newsletter") newsletter += n;
     if (type === "amazon" || type === "lulu") books += n;
@@ -236,6 +238,7 @@ export function summarize(rows: Report[], site: string, end: string, days: numbe
     engaged,
     fresh,
     returning: visitors - fresh,
+    actions,
     unknown,
     views,
     newsletter,

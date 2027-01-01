@@ -63,3 +63,18 @@ it("only permits fixed anonymous counters", () => {
   ])
     expect(signal.safeParse({ ...e, ...v }).success).toBe(false);
 });
+
+it("filters Scrubs & Shears activity by selected dates and site", () => {
+  const nursing = "scrubs-and-shears";
+  const events = ["quiz_start", "quiz_complete", "download", "referral_click", "amazon"];
+  const rows = events.flatMap((kind) => [
+    { ...row(a, kind, 3), source: sourceFor(nursing) },
+    { ...row(b, kind), source: sourceFor(nursing) },
+    row(b, kind, 5),
+  ]);
+  const day = summarize(rows, nursing, b, 1);
+  expect(day.actions).toEqual({ quiz_start: 1, quiz_complete: 1, download: 1, referral_click: 1 });
+  expect(day.books).toBe(1);
+  expect(summarize(rows, nursing, b, 2).actions.download).toBe(4);
+  expect(summarize(rows, nursing, c, 1).actions.download).toBe(0);
+});

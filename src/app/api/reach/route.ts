@@ -11,6 +11,7 @@ import {
   addNremtStage,
   countShowClick,
   recordReach,
+  recordScrubsEvent,
   recordStudyEvent,
 } from "@/lib/hq";
 
@@ -43,6 +44,32 @@ export async function POST(req: Request) {
     Object.hasOwn(properties, site)
       ? recordCampaign(site, campaign, via, kind).catch(() => false)
       : false;
+  if (site === "scrubs-and-shears") {
+    const parsed = body.v === 2 ? signal.safeParse(body) : pulse.safeParse(body);
+    if (!parsed.success || !req.headers.get("user-agent"))
+      return new Response(null, { status: 400 });
+    const event = parsed.data;
+    const detailed = "page" in event;
+    const kinds = detailed
+      ? ["view", "engaged", "amazon"]
+      : ["download", "quiz_start", "quiz_complete", "referral_click"];
+    if (!kinds.includes(event.kind)) return new Response(null, { status: 400 });
+    const ok = await recordScrubsEvent(
+      event.channel,
+      event.kind,
+      detailed ? event.page : null,
+      detailed ? event.gap : 0,
+    ).catch(() => false);
+    if (ok) await countTag(event.kind);
+    return new Response(null, {
+      status: ok ? 204 : 503,
+      headers: {
+        "Access-Control-Allow-Origin": req.headers.get("origin")!,
+        Vary: "Origin",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
   if (body?.v === 7) {
     const step = freeStep.safeParse(body);
     if (
@@ -131,10 +158,7 @@ export async function POST(req: Request) {
   }
   const v = pulse.safeParse(body);
   if (!v.success) return new Response(null, { status: 400 });
-  if (
-    site !== "scrubs-and-shears" &&
-    ["quiz_start", "quiz_complete", "referral_click"].includes(v.data.kind)
-  )
+  if (["quiz_start", "quiz_complete", "referral_click"].includes(v.data.kind))
     return new Response(null, { status: 400 });
   const [ok] = await Promise.all([
     recordReach(site, v.data.channel, v.data.kind).catch(() => false),

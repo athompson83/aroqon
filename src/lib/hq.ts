@@ -127,6 +127,19 @@ export async function recordStudyEvent(site: string, channel: string, kind: stri
   );
 }
 
+export async function recordScrubsEvent(
+  channel: string,
+  kind: string,
+  page: string | null,
+  gap: number,
+) {
+  return z
+    .boolean()
+    .parse(
+      await rpc("hq_scrubs_event", { p_channel: channel, p_kind: kind, p_page: page, p_gap: gap }),
+    );
+}
+
 export async function recordReach(site: string, channel: string, kind: string) {
   return z.boolean().parse(
     await rpc("hq_reach_event", {
