@@ -167,7 +167,7 @@ export default async function Books({
       </header>
       <div className="rounded-lg border p-4 space-y-2">
         <a href={path + "?series=atlas"} className="font-semibold underline">
-          A&amp;P Coloring Atlas · 12 paperbacks →
+          A&amp;P Coloring Atlas · 12 workbooks + coil edition →
         </a>
         <p className="text-sm">
           Previews count each time a reader opens a workbook. Checkout clicks lead to Lulu. Only

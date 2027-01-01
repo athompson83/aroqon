@@ -23,7 +23,7 @@ it("accepts every atlas placement and rejects cross-site events and fabricated s
         count++;
       }
   }
-  expect(count).toBe(1296);
+  expect(count).toBe(27 * 13 * 4);
   const h = headers("masterthenremt.com");
   for (const [tag, kind] of [
     ["ap-nr-card-paid", "click"],
