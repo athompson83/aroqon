@@ -18,6 +18,7 @@ export async function Nremt({ end, days }: { end: string; days: number }) {
   const stats = windowCounts(rows, end, days);
   const reconciled = stripeHistory(rows, end);
   const activity = reconciled.filter((r) => r.checkout > 0);
+  const latestSale = activity.find((r) => r.monthly + r.passes > 0);
   const free = workspace ? freeCounts(workspace, stats.start, end) : null;
   const prior = windowCounts(
     rows,
@@ -215,8 +216,8 @@ export async function Nremt({ end, days }: { end: string; days: number }) {
           {stats.reconciledDays === days ? (
             <>
               <p className="text-sm">
-                {fmt(stats.checkout)} checkouts · {fmt(stats.monthly)} paid subscriptions ·{" "}
-                {fmt(stats.passes)} paid passes
+                Checkouts {fmt(stats.checkout)} · Paid subscriptions {fmt(stats.monthly)} · Paid
+                passes {fmt(stats.passes)}
               </p>
               <p className="font-medium">Checkout to paid {stats.paidRate}</p>
             </>
@@ -231,6 +232,11 @@ export async function Nremt({ end, days }: { end: string; days: number }) {
             site. Excludes renewals, free orders and tests. Paid returns above can overlap these
             sales.
           </p>
+          {latestSale && latestSale.day < stats.start && (
+            <p className="text-sm font-medium">
+              Latest verified sale before this period · {latestSale.day} ET
+            </p>
+          )}
           {reconciled.length > 0 && (
             <details className="rounded-lg border p-3 text-sm">
               <summary className="cursor-pointer font-medium">
