@@ -1,3 +1,4 @@
+import { trackingStatus } from "@/lib/hq";
 import { ScrubsCheck } from "./scrubs-check";
 import { Stethoscope } from "lucide-react";
 import Link from "next/link";
@@ -11,7 +12,7 @@ import { TrafficExplorer } from "./traffic-explorer";
 const fmt = (n: number) => n.toLocaleString("en-US");
 const siteIcons = [Globe, HeartPulse, Asterisk, Stethoscope];
 
-export function Human({
+export async function Human({
   data,
   days,
   site,
@@ -22,6 +23,7 @@ export function Human({
   site: string;
   live: boolean;
 }) {
+  const latest = site === "scrubs-and-shears" ? null : await trackingStatus(site).catch(() => null);
   const detail = trafficDetail(data.reports, site, data.today, days, live);
   const { end, start, span, totals: m } = detail;
   const link = (s: string, n: number) =>
@@ -155,6 +157,32 @@ export function Human({
           <ScrubsCheck />
         </section>
       )}
+      {site !== "scrubs-and-shears" && (
+        <section className="rounded-xl border bg-card p-4 text-sm">
+          <h3 className="font-semibold">Event delivery</h3>
+          <p className="text-xs text-muted-foreground">
+            Automatic checks run Mondays at 12:00 UTC. No orders or signups are created.
+          </p>
+          {latest && (
+            <div className="mt-2">
+              Last run ·{" "}
+              {new Date(latest.checked_at).toLocaleString("en-US", {
+                timeZone: "America/New_York",
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}{" "}
+              ET · {latest.total - latest.failures.length} of {latest.total} passed
+              {Date.now() - Date.parse(latest.checked_at) > 8 * 86400000 && (
+                <strong> · Overdue</strong>
+              )}
+              {latest.failures.length > 0 && (
+                <p className="text-destructive">{latest.failures.join(", ")}</p>
+              )}
+            </div>
+          )}
+          <ScrubsCheck key={site} site={site} />
+        </section>
+      )}
       <TrafficExplorer key={site + start + end} detail={detail} site={site} />
       <details className="text-sm text-muted-foreground">
         <summary className="w-fit cursor-pointer hover:text-foreground">
@@ -165,10 +193,9 @@ export function Human({
           new. A previous visit before the period counts as returning. A page visible for 15
           consecutive seconds qualifies as engaged. Known bots and privacy opt-outs are filtered.
           Blocked storage left {m.observed ? fmt(m.unknown) : "—"} views without visitor estimates
-          in this period. Devices, cleared storage and overlapping writes can affect counts. The
-          chart counts each day independently. Period totals count each browser once. Comparisons
-          require two complete periods with coverage. The 32-day history cannot cover two 28-day
-          windows.
+          in this period. Devices and cleared storage can affect counts. The chart counts each day
+          independently. Period totals count each browser once. Comparisons require two complete
+          periods with coverage. The 32-day history cannot cover two 28-day windows.
         </p>
         {!live && days !== 28 && platform("Unique visitors") != null && (
           <p className="mt-2">

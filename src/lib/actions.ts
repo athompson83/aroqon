@@ -235,3 +235,17 @@ export async function saveAppReading(text: string): Promise<Result<number>> {
     };
   }
 }
+
+import { checkedSite, runTracking } from "./tracking-checks";
+export async function checkDeliveryAction(
+  input: unknown,
+): Promise<Result<{ label: string; ok: boolean }[]>> {
+  if (!(await isOwner())) return NOT_SIGNED_IN;
+  const site = checkedSite.safeParse(input);
+  if (!site.success) return { ok: false, error: "Unknown site" };
+  try {
+    return { ok: true, data: await runTracking(site.data) };
+  } catch {
+    return { ok: false, error: "Delivery check unavailable" };
+  }
+}

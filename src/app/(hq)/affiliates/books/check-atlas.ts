@@ -24,7 +24,7 @@ export async function runAtlasCheck() {
             "content-type": "text/plain",
             origin,
             "user-agent": "Aroqon HQ diagnostics",
-            "x-hq-probe": probeSignature(path, raw, ts),
+            "x-hq-probe": probeSignature(path, raw, ts, origin),
             "x-hq-time": ts,
           },
           body: raw,

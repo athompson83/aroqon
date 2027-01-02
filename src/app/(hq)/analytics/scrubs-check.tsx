@@ -1,7 +1,8 @@
 "use client";
 import { useState, useTransition } from "react";
 import { runScrubsCheck } from "./check-scrubs";
-export function ScrubsCheck() {
+import { checkDeliveryAction } from "@/lib/actions";
+export function ScrubsCheck({ site }: { site?: string }) {
   const [busy, begin] = useTransition();
   const [rows, setRows] = useState<Awaited<ReturnType<typeof runScrubsCheck>> | null>(null);
   return (
@@ -14,7 +15,10 @@ export function ScrubsCheck() {
           begin(async () => {
             setRows(null);
             try {
-              setRows(await runScrubsCheck());
+              if (site) {
+                const result = await checkDeliveryAction(site);
+                setRows(result.ok ? result.data : []);
+              } else setRows(await runScrubsCheck());
             } catch {
               setRows([]);
             }

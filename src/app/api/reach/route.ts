@@ -1,9 +1,9 @@
-import { unwrapProbe } from "@/lib/scrubs-probe";
+import { probeResponse, unwrapProbe } from "@/lib/scrubs-probe";
 import { checkScrubsEvent } from "@/lib/hq";
 import { siteListen } from "@/lib/episode-analytics";
 import { showClick, showSite } from "@/lib/show-clicks";
 import { keys, signal, properties } from "@/lib/human";
-import { countAudience } from "@/lib/audience-counter";
+import { incrementAudience } from "@/lib/hq";
 import { sites, pulse } from "@/lib/reach";
 import { studyEvent } from "@/lib/study-links";
 import { freeStep, publicStep } from "@/lib/nremt-funnel";
@@ -45,6 +45,8 @@ export async function POST(req: Request) {
   const { campaign, via, ...body } = input;
   if ((campaign !== undefined || via !== undefined) && body.v !== 2 && body.v !== undefined)
     return new Response(null, { status: 400 });
+  const diagnostic = req.headers.has("x-hq-probe");
+  const tags = campaign === undefined && via === undefined ? {} : { campaign, via };
   const countTag = (kind: string) =>
     typeof campaign === "string" &&
     typeof via === "string" &&
@@ -98,6 +100,7 @@ export async function POST(req: Request) {
       !req.headers.get("user-agent")
     )
       return new Response(null, { status: 400 });
+    if (diagnostic) return probeResponse(req, site, "free", step.data);
     const ok = await addFreeStep(step.data.stage, step.data.entry, null).catch(() => false);
     return new Response(null, { status: ok ? 204 : 503, headers: { "Cache-Control": "no-store" } });
   }
@@ -109,6 +112,7 @@ export async function POST(req: Request) {
       !req.headers.get("user-agent")
     )
       return new Response(null, { status: 400 });
+    if (diagnostic) return probeResponse(req, site, "funnel", step.data);
     const ok = await addNremtStage(step.data.stage, step.data.path, null).catch(() => false);
     return new Response(null, {
       status: ok ? 204 : 503,
@@ -118,6 +122,7 @@ export async function POST(req: Request) {
   if (body?.v === 5) {
     const event = studyEvent(req.headers.get("origin"), body);
     if (!event || !req.headers.get("user-agent")) return new Response(null, { status: 400 });
+    if (diagnostic) return probeResponse(req, site, "study", event);
     const ok = await recordStudyEvent(site, event.channel, event.kind).catch(() => false);
     return new Response(null, {
       status: ok ? 204 : 503,
@@ -128,9 +133,9 @@ export async function POST(req: Request) {
     const parsed = siteListen.safeParse(body);
     if (site !== showSite || !parsed.success || !req.headers.get("user-agent"))
       return new Response(null, { status: 400 });
-    const ok = await countAudience(site, ["listen60 hotwash " + parsed.data.episode]).catch(
-      () => false,
-    );
+    const labels = ["listen60 hotwash " + parsed.data.episode];
+    if (diagnostic) return probeResponse(req, site, "audience", { labels });
+    const ok = await incrementAudience(site, labels).catch(() => false);
     return new Response(null, {
       status: ok ? 204 : 503,
       headers: {
@@ -145,6 +150,7 @@ export async function POST(req: Request) {
     if (site !== showSite || !parsed.success || !req.headers.get("user-agent"))
       return new Response(null, { status: 400 });
     const { show, platform } = parsed.data;
+    if (diagnostic) return probeResponse(req, site, "show", parsed.data);
     const ok = await countShowClick(show, platform).catch(() => false);
     return new Response(null, {
       status: ok ? 204 : 503,
@@ -162,11 +168,17 @@ export async function POST(req: Request) {
     const event = parsed.data;
     const channel = event.channel === "newsletter" ? "owned" : event.channel;
     const kind = event.kind === "newsletter" ? "signup" : event.kind;
-    const [recorded] = await Promise.all([
-      countAudience(site, keys(event)).catch(() => false),
-      recordReach(site, channel, kind).catch(() => false),
-      countTag(event.kind),
-    ]);
+    const labels = keys(event);
+    if (diagnostic)
+      return probeResponse(req, site, "audience", {
+        channel,
+        kind,
+        labels,
+        original: event.kind,
+        ...tags,
+      });
+    const recorded = await incrementAudience(site, labels, channel, kind).catch(() => false);
+    if (recorded) await countTag(event.kind);
     return new Response(null, {
       status: recorded ? 204 : 503,
       headers: {
@@ -180,6 +192,7 @@ export async function POST(req: Request) {
   if (!v.success) return new Response(null, { status: 400 });
   if (["quiz_start", "quiz_complete", "referral_click"].includes(v.data.kind))
     return new Response(null, { status: 400 });
+  if (diagnostic) return probeResponse(req, site, "pulse", { ...v.data, ...tags });
   const [ok] = await Promise.all([
     recordReach(site, v.data.channel, v.data.kind).catch(() => false),
     countTag(v.data.kind),

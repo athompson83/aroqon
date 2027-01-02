@@ -261,3 +261,37 @@ export async function checkScrubsEvent(event: Record<string, unknown>) {
     }),
   );
 }
+
+export async function incrementAudience(
+  site: string,
+  labels: string[],
+  channel: string | null = null,
+  kind: string | null = null,
+) {
+  return z.boolean().parse(
+    await rpc("hq_audience_increment", {
+      p_site: site,
+      p_labels: labels,
+      p_channel: channel,
+      p_kind: kind,
+    }),
+  );
+}
+
+export async function checkTracking(site: string, family: string, event: Record<string, unknown>) {
+  return z
+    .boolean()
+    .parse(await rpc("hq_tracking_probe", { p_site: site, p_family: family, p_event: event }));
+}
+
+export async function trackingStatus(site: string, result?: { total: number; failures: string[] }) {
+  return z
+    .object({
+      site: z.literal(site),
+      checked_at: z.iso.datetime({ offset: true }),
+      total: z.number().int().positive(),
+      failures: z.array(z.string()),
+    })
+    .nullable()
+    .parse(await rpc("hq_tracking_status", { p_site: site, p_result: result ?? null }));
+}

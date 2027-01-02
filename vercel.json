@@ -1,4 +1,7 @@
 {
   "framework": "nextjs",
-  "crons": [{ "path": "/api/newsletter-delivery", "schedule": "0 15 * * *" }]
+  "crons": [
+    { "path": "/api/newsletter-delivery", "schedule": "0 15 * * *" },
+    { "path": "/api/tracking-checks", "schedule": "0 12 * * 1" }
+  ]
 }

@@ -1,3 +1,4 @@
+import { probeResponse, unwrapProbe } from "@/lib/scrubs-probe";
 import { POST as handleReach } from "../reach/route";
 import { parseCampaign } from "@/lib/practice";
 import { countPractice } from "@/lib/hq";
@@ -10,7 +11,8 @@ export async function POST(req: Request) {
   )
     return handleReach(req);
   if (!Number.isInteger(len) || len < 1 || len > 120) return new Response(null, { status: 400 });
-  const e = parseCampaign(req.headers, await req.text());
+  const raw = unwrapProbe(req, await req.text());
+  const e = raw && parseCampaign(req.headers, raw);
   if (!e) return new Response(null, { status: 403 });
   const headers = {
     "Access-Control-Allow-Origin": req.headers.get("origin")!,
@@ -18,8 +20,10 @@ export async function POST(req: Request) {
     "Cache-Control": "no-store",
   };
   try {
-    await countPractice(e.source, e.kind);
-    return new Response(null, { status: 204, headers });
+    if (req.headers.has("x-hq-probe"))
+      return probeResponse(req, "the-resuscitationist", "practice", e);
+    const ok = await countPractice(e.source, e.kind);
+    return new Response(null, { status: ok ? 204 : 503, headers });
   } catch {
     return new Response(null, { status: 503, headers });
   }

@@ -1,3 +1,4 @@
+import { probeResponse, unwrapProbe } from "@/lib/scrubs-probe";
 import { timingSafeEqual } from "node:crypto";
 import { addFreeStep, addNremtStage } from "@/lib/hq";
 import { serverStep } from "@/lib/nremt-funnel";
@@ -17,8 +18,20 @@ export async function POST(req: Request) {
   const n = Number(req.headers.get("content-length"));
   if (!(n > 0 && n < 240) || !req.headers.get("content-type")?.startsWith("application/json"))
     return new Response(null, { status: 400 });
-  const parsed = serverStep.safeParse(await req.json().catch(() => null));
+  const raw = unwrapProbe(req, await req.text());
+  let event;
+  try {
+    event = raw && JSON.parse(raw);
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+  const parsed = serverStep.safeParse(event);
   if (!parsed.success) return new Response(null, { status: 400 });
+  if (req.headers.has("x-hq-probe")) {
+    if (req.headers.get("origin") !== "https://masterthenremt.com")
+      return new Response(null, { status: 403 });
+    return probeResponse(req, "master-the-nremt", "funnel", parsed.data);
+  }
   const { stage, path, receipt } = parsed.data;
   const { entry, link } = parsed.data;
   const saved = await addNremtStage(stage, path, receipt).catch(() => false);
