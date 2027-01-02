@@ -195,6 +195,9 @@ export function Publishers({ rows, today }: { rows: Reading[]; today: string }) 
           <span className="mr-auto text-xs text-muted-foreground">
             ¹ Requests exclude identified bots and may include repeat visits.
           </span>
+          <Link className="hover:underline" href="/newsletters">
+            Newsletter performance →
+          </Link>
           <Link className="hover:underline" href="/youtube">
             YouTube performance →
           </Link>

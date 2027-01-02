@@ -37,7 +37,12 @@ export default async function ReportsPage({
   return (
     <div className="hq-page grid grid-cols-1 items-start gap-5 py-4 [overflow-wrap:anywhere] sm:py-6 md:grid-cols-[minmax(13rem,1fr)_minmax(0,2fr)] xl:grid-cols-[clamp(14rem,16vw,22rem)_clamp(18rem,22vw,32rem)_minmax(0,1fr)] 2xl:gap-6">
       <aside className="max-h-[28dvh] min-w-0 space-y-1 overflow-y-auto md:max-h-[40dvh] xl:sticky xl:top-20 xl:max-h-[calc(100dvh-7rem)]">
-        <h2 className="mb-2 text-sm font-semibold">Sources</h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <h2 className="font-semibold">Sources</h2>
+          <Link className="font-medium text-primary hover:underline" href="/newsletters">
+            Newsletters →
+          </Link>
+        </div>
         <Link
           href={href({})}
           className={cn(
