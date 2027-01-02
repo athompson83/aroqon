@@ -75,3 +75,27 @@ test("free workspace results separate surfaces, dates and paid products", () => 
   expect(stats.sources.find((s) => s.label === "Session results")?.monthly).toBe(2);
   expect(stats.sources.find((s) => s.label === "Dashboard")?.pass).toBe(1);
 });
+
+test("Stripe totals require complete and consistent days and ignore returns", () => {
+  const day = "2026-12-01",
+    end = "2026-12-02";
+  const complete = funnelRows.parse([
+    { day, stage: "stripe_checkout", path: "all", hits: 1 },
+    { day, stage: "stripe_monthly", path: "all", hits: 1 },
+    { day, stage: "stripe_pass", path: "all", hits: 0 },
+    { day, stage: "monthly", path: "sample", hits: 1 },
+    { day, stage: "stripe_monthly", path: "sample", hits: 5 },
+  ]);
+  expect(windowCounts(complete, day, 1).monthly).toBe(1);
+  expect(windowCounts(complete, end, 2).reconciledDays).toBe(1);
+  expect(windowCounts(complete, end, 2).monthly).toBeNull();
+  expect(windowCounts(complete.slice(0, 2), day, 1).checkout).toBeNull();
+  expect(windowCounts([...complete, complete[0]], day, 1).reconciledDays).toBe(0);
+  expect(
+    windowCounts([{ ...complete[0], hits: 0 }, ...complete.slice(1)], day, 1).reconciledDays,
+  ).toBe(0);
+  const empty = complete.slice(0, 3).map((r) => ({ ...r, day: end, hits: 0 }));
+  expect(windowCounts([...complete, ...empty], end, 2).paidRate).toBe("100.0%");
+  expect(windowCounts(empty, end, 1).checkout).toBe(0);
+  expect(windowCounts(empty, end, 1).paidRate).toBe("—");
+});

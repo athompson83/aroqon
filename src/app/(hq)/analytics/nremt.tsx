@@ -1,5 +1,5 @@
 import { nremtReport, freeReport } from "@/lib/hq";
-import { windowCounts, freeCounts } from "@/lib/nremt-funnel";
+import { windowCounts, freeCounts, stripeHistory } from "@/lib/nremt-funnel";
 
 export async function Nremt({ end, days }: { end: string; days: number }) {
   const [rows, workspace] = await Promise.all([
@@ -16,6 +16,8 @@ export async function Nremt({ end, days }: { end: string; days: number }) {
       </section>
     );
   const stats = windowCounts(rows, end, days);
+  const reconciled = stripeHistory(rows, end);
+  const activity = reconciled.filter((r) => r.checkout > 0);
   const free = workspace ? freeCounts(workspace, stats.start, end) : null;
   const prior = windowCounts(
     rows,
@@ -40,8 +42,8 @@ export async function Nremt({ end, days }: { end: string; days: number }) {
       prior.total("account", "sample"),
     ],
     ["Checkouts", sample("checkout"), "After practice", prior.total("checkout", "sample")],
-    ["Monthly sales", sample("monthly"), "Paid returns", prior.total("monthly", "sample")],
-    ["90-day passes", sample("pass"), "Paid returns", prior.total("pass", "sample")],
+    ["Monthly returns", sample("monthly"), "Paid after practice", prior.total("monthly", "sample")],
+    ["Pass returns", sample("pass"), "Paid after practice", prior.total("pass", "sample")],
   ] as const;
   const insufficient = visits < 100 || started < 20;
   return (
@@ -210,16 +212,67 @@ export async function Nremt({ end, days }: { end: string; days: number }) {
         </div>
         <div className="space-y-3">
           <h3 className="font-semibold">Stripe reconciliation</h3>
-          <p className="text-sm">
-            {fmt(stats.checkout)} checkouts · {fmt(stats.monthly)} paid subscriptions ·{" "}
-            {fmt(stats.passes)} paid passes
-          </p>
-          <p className="font-medium">Checkout to paid {stats.paidRate}</p>
+          {stats.reconciledDays === days ? (
+            <>
+              <p className="text-sm">
+                {fmt(stats.checkout)} checkouts · {fmt(stats.monthly)} paid subscriptions ·{" "}
+                {fmt(stats.passes)} paid passes
+              </p>
+              <p className="font-medium">Checkout to paid {stats.paidRate}</p>
+            </>
+          ) : (
+            <p className="text-sm">
+              Awaiting Stripe reconciliation · {stats.reconciledDays} of {days} days verified in
+              this period.
+            </p>
+          )}
           <p className={note}>
-            Gross sales by checkout creation date, including customers who never returned. Excludes
-            renewals and free orders. A dash means incomplete coverage. Never add these sales to
-            paid returns.
+            Gross initial purchases by checkout date, including buyers who did not return to the
+            site. Excludes renewals, free orders and tests. Paid returns above can overlap these
+            sales.
           </p>
+          {reconciled.length > 0 && (
+            <details className="rounded-lg border p-3 text-sm">
+              <summary className="cursor-pointer font-medium">
+                Checkout history · Latest verified day {reconciled[0].day}
+              </summary>
+              <p className="my-2 text-xs text-muted-foreground">
+                Across reporting periods through {end}. Only verified dates with checkout activity
+                appear below.
+              </p>
+              {activity.length ? (
+                <div className="max-h-64 overflow-auto">
+                  <table className="w-full text-right text-xs tabular-nums">
+                    <caption className="sr-only">
+                      Verified Stripe checkouts and gross purchases
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th className="text-left">Date ET</th>
+                        <th>Checkouts</th>
+                        <th>Monthly</th>
+                        <th>Passes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activity.map((r) => (
+                        <tr key={r.day} className="border-t">
+                          <th scope="row" className="text-left py-2 font-normal whitespace-nowrap">
+                            {r.day}
+                          </th>
+                          <td>{fmt(r.checkout)}</td>
+                          <td>{fmt(r.monthly)}</td>
+                          <td>{fmt(r.passes)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p>No checkouts on verified dates.</p>
+              )}
+            </details>
+          )}
           <h3 className="font-semibold">Optimization focus</h3>
           <p className={note}>
             {!live

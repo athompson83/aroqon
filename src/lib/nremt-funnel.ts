@@ -42,16 +42,46 @@ export const funnelRows = z.array(
   }),
 );
 type Rows = z.infer<typeof funnelRows>;
+// Require one complete set of live Stripe totals per Eastern checkout day.
+// Return counts, sandbox fixtures and partial dates cannot fill a gap.
+export function stripeHistory(rows: Rows, end: string) {
+  const groups = new Map<string, Rows>();
+  for (const row of rows) {
+    if (row.path !== "all" || !row.stage.startsWith("stripe_") || row.day > end) continue;
+    const day = groups.get(row.day) ?? [];
+    day.push(row);
+    groups.set(row.day, day);
+  }
+  const history = [];
+  for (const [day, items] of groups) {
+    const count = (stage: Rows[number]["stage"]) => items.find((r) => r.stage === stage)?.hits;
+    const checkout = count("stripe_checkout"),
+      monthly = count("stripe_monthly"),
+      passes = count("stripe_pass");
+    if (
+      items.length === 3 &&
+      checkout !== undefined &&
+      monthly !== undefined &&
+      passes !== undefined &&
+      monthly + passes <= checkout
+    )
+      history.push({ day, checkout, monthly, passes });
+  }
+  return history.sort((a, b) => b.day.localeCompare(a.day));
+}
+
 export function windowCounts(rows: Rows, end: string, days: number) {
   const start = new Date(Date.parse(end) - (days - 1) * 86400000).toISOString().slice(0, 10);
   const slice = rows.filter((r) => r.day >= start && r.day <= end);
+  const reconciledDays = stripeHistory(slice, end).length;
   function total(stage: Rows[number]["stage"], route: "all" | "sample" | "landing" = "all") {
     const selected = slice.filter(
       (r) =>
         r.stage === stage &&
+        (stage.startsWith("stripe_") ? r.path === "all" : r.path !== "all") &&
         (route === "all" || (route === "landing" ? r.path !== "other" : r.path === "sample")),
     );
-    if (stage.startsWith("stripe_") && new Set(selected.map((r) => r.day)).size !== days)
+    if (stage.startsWith("stripe_") && (reconciledDays !== days || selected.length !== days))
       return null;
     return selected.reduce((n, r) => n + r.hits, 0);
   }
@@ -77,6 +107,7 @@ export function windowCounts(rows: Rows, end: string, days: number) {
     startRate: rate(started, visits),
     finishRate: rate(completed, started),
     accountRate: rate(total("account", "sample"), completed),
+    reconciledDays,
     paidRate: rate(monthly !== null && passes !== null ? monthly + passes : null, checkout),
   };
 }
