@@ -1,6 +1,7 @@
 import { probeResponse, unwrapProbe } from "@/lib/scrubs-probe";
 import { timingSafeEqual } from "node:crypto";
-import { addFreeStep, addNremtStage } from "@/lib/hq";
+import { notesEvent } from "@/lib/field-notes";
+import { addFreeStep, addNremtStage, recordNotesConversion } from "@/lib/hq";
 import { serverStep } from "@/lib/nremt-funnel";
 
 // Only the storefront server can report verified outcomes. No public read path.
@@ -35,6 +36,23 @@ export async function POST(req: Request) {
   const { stage, path, receipt } = parsed.data;
   const { entry, link } = parsed.data;
   const saved = await addNremtStage(stage, path, receipt).catch(() => false);
+  // Optional metadata stays outside the existing strict body contract.
+  // Existing deployments can continue to handle the same verified outcomes.
+  if (saved && req.headers.has("x-nremt-notes")) {
+    const note = notesEvent.safeParse({
+      stage,
+      topic: req.headers.get("x-nremt-notes"),
+      match: req.headers.get("x-nremt-match"),
+    });
+    if (
+      note.success &&
+      !(await recordNotesConversion(stage, receipt, note.data.topic, note.data.match).catch(
+        () => false,
+      ))
+    ) {
+      console.warn("notes_conversion_unavailable", stage);
+    }
+  }
   const ok =
     saved &&
     (!(entry || link) ||
