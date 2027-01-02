@@ -295,3 +295,19 @@ export async function trackingStatus(site: string, result?: { total: number; fai
     .nullable()
     .parse(await rpc("hq_tracking_status", { p_site: site, p_result: result ?? null }));
 }
+
+export async function recordNotesConversion(
+  stage: string,
+  receipt: string,
+  topic: string,
+  match: string | null,
+) {
+  return z.boolean().parse(
+    await rpc("hq_notes_conversion", {
+      p_stage: stage,
+      p_receipt: receipt,
+      p_topic: topic,
+      p_match: match,
+    }),
+  );
+}

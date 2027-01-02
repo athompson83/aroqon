@@ -1,4 +1,5 @@
 import { Campaigns } from "./campaigns";
+import { FieldNotes } from "./field-notes";
 import { Nremt } from "./nremt";
 import { StudyLinks } from "./study-links";
 import { Opportunities } from "./opportunities";
@@ -66,6 +67,7 @@ export default async function Analytics({
     ["human", "Traffic"],
     ["campaigns", "Campaigns"],
     ["nremt", "NREMT funnel"],
+    ["field-notes", "Field Notes"],
     ["study-links", "Quiz & referrals"],
     ["opportunities", "Opportunities"],
     ...(metricool.length ? [["metricool", "Social"]] : []),
@@ -103,6 +105,7 @@ export default async function Analytics({
       <Human data={data} days={days} site={site} live={live} />
       <Campaigns site={site} end={end} days={span} rows={data.reports} />
       <Nremt end={end} days={span} />
+      <FieldNotes rows={data.reports} />
       <StudyLinks events={events} days={days} today={today} />
       <Opportunities events={general} days={days} today={today} />
       <Metricool rows={metricool} />
