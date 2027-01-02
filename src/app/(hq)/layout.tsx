@@ -22,6 +22,9 @@ export default function HqLayout({ children }: { children: React.ReactNode }) {
             <Brand />
           </Link>
           <NavLinks />
+          <span className="hidden border-l pl-4 text-xs font-medium uppercase text-muted-foreground lg:block">
+            Ops center / Workspace
+          </span>
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
             <LiveRefresh />
             <ThemeSwitch />

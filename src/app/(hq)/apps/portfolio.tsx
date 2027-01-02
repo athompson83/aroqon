@@ -326,7 +326,10 @@ export function Portfolio({ apps, now, tasks }: Props) {
     <div className={styles.shell}>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Apps</h1>
+          <p className="mb-1 text-xs font-semibold tracking-widest text-primary">
+            OPERATIONS CENTER / APPLICATIONS
+          </p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Apps</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             iOS apps distributed through TestFlight · App Store Connect snapshots
           </p>

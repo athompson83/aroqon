@@ -1,8 +1,12 @@
 import Link from "next/link";
-import { Banner } from "@/components/hq/banner";
+
 import { Freshness } from "@/components/hq/freshness";
 import {
   ArrowDown,
+  ArrowUpRight,
+  Layers,
+  Box,
+  Activity,
   Bot,
   CalendarClock,
   ChartNoAxesCombined,
@@ -142,46 +146,35 @@ export default async function Overview() {
   const hk = data.housekeeping;
 
   return (
-    <div className="hq-page space-y-5 py-4 sm:py-6">
-      <Banner>
+    <div className="hq-page space-y-4 py-4">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-[.14em] text-teal-200">
-            {new Date(nowMs).toLocaleDateString("en-US", {
-              timeZone: "America/New_York",
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })}
+          <p className="text-xs font-semibold tracking-widest text-primary">
+            OPERATIONS CENTER / OVERVIEW
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-[2rem]">
-            Portfolio overview
+          <h1 className="my-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+            Production floor
           </h1>
+          <p className="text-sm text-muted-foreground">
+            Manage the portfolio, prioritize work and monitor business operations.
+          </p>
         </div>
-        <nav
-          aria-label="Overview shortcuts"
-          className="flex flex-wrap items-center gap-3 text-sm font-semibold"
-        >
-          <a
-            href="#portfolio"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-slate-950/20 px-3 py-2.5 text-white hover:bg-white/15"
-          >
-            {statuses.length} projects <ArrowDown size={15} aria-hidden />
+        <nav aria-label="Overview shortcuts" className="flex flex-wrap gap-2">
+          <a className="hq-shortcut" href="#portfolio">
+            {statuses.length} projects <ArrowDown size={14} />
           </a>
-          <Link
-            href="/business"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-slate-950/20 px-3 py-2.5 text-white hover:bg-white/15"
-          >
-            Business console
+          <a className="hq-shortcut" href="#attention">
+            <CircleAlert size={14} /> {open.length} open {open.length === 1 ? "issue" : "issues"}
+          </a>
+          <Link className="hq-shortcut" href="/business">
+            Business console <ArrowUpRight size={14} />
           </Link>
-          <Link
-            href="/analytics"
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-200 px-3 py-2.5 text-slate-950 hover:bg-teal-100"
-          >
-            <ChartNoAxesCombined className="size-4" aria-hidden /> Audience &amp; sales
+          <Link className="hq-shortcut" href="/analytics">
+            <ChartNoAxesCombined size={14} /> Audience &amp; sales
           </Link>
         </nav>
-      </Banner>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      </header>
+      <div className="hq-totals grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         <Stat
           icon={CircleAlert}
           label="Open issues"
@@ -228,23 +221,250 @@ export default async function Overview() {
         />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(21rem,1fr)]">
-        <Panel
-          title={open.length ? `Attention · ${open.length} open` : "Attention"}
-          action={
-            <>
-              {resolvedThisWeek} resolved this week
-              {hk && ` · auto-cleaned ${ageLabel(hk.ran_at, nowMs)} ago`}
-            </>
-          }
-        >
-          <Attention
-            signals={open}
-            projectNames={projectName}
-            sourceLabels={sourceLabels}
-            ages={Object.fromEntries(open.map((s) => [s.id, ageLabel(s.last_seen, nowMs)]))}
-          />
-        </Panel>
+      <div className="hq-floor grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(19rem,23.4vw,28rem)]">
+        <div className="min-w-0 space-y-4">
+          <section>
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="font-semibold">Priority projects</h2>
+              <a href="#portfolio" className="text-xs text-primary hover:underline">
+                All {statuses.length} projects
+              </a>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 min-[60rem]:grid-cols-5">
+              {statuses.slice(0, 5).map(({ project: p, status }, index) => {
+                const pct = progress.get(p.slug)?.completion;
+                const seriesPoints = cell(p.slug, "open_prs")?.points;
+                return (
+                  <article
+                    key={p.slug}
+                    className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-2.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between font-semibold">
+                      <span className="rounded bg-accent px-1.5 py-1 text-primary">
+                        {index + 1}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded px-1.5 py-1 capitalize",
+                          p.stage === "live" ? "bg-good/10 text-good" : "bg-accent text-primary",
+                        )}
+                      >
+                        {p.stage}
+                      </span>
+                    </div>
+                    <div
+                      className={cn(
+                        "relative flex h-20 flex-col justify-end overflow-hidden rounded-md bg-linear-to-tr from-slate-950 to-slate-800 p-2 text-white",
+                        [
+                          "via-indigo-900",
+                          "via-teal-900",
+                          "via-sky-900",
+                          "via-fuchsia-950",
+                          "via-blue-950",
+                        ][index],
+                      )}
+                    >
+                      {seriesPoints && seriesPoints.length > 1 ? (
+                        <>
+                          <div className="mb-1 [&_svg]:w-full [&_svg]:text-emerald-300">
+                            <Sparkline points={seriesPoints} />
+                          </div>
+                          <span className="text-[11px]">
+                            Open PRs · {seriesPoints.at(-1)?.value}
+                          </span>
+                        </>
+                      ) : (
+                        <Layers size={34} className="m-auto" />
+                      )}
+                    </div>
+                    <div className="flex min-h-9 items-center gap-1.5 [overflow-wrap:anywhere] [&>button]:min-w-0 [&>button]:font-semibold [&>button]:text-foreground">
+                      <Dot status={status.health} />
+                      <ProjectDrawer
+                        project={projectDetail(p, data)}
+                        status={status}
+                        nowMs={nowMs}
+                        analyticsHref={
+                          Object.hasOwn(properties, p.slug)
+                            ? "/analytics?site=" + encodeURIComponent(p.slug) + "&days=7#human"
+                            : undefined
+                        }
+                      />
+                    </div>
+                    <p className="line-clamp-2 text-muted-foreground">
+                      {status.outdated ? "Last assessment · " : ""}
+                      {p.focus || p.next_milestone || "No assessment recorded"}
+                    </p>
+                    <div className="mt-auto flex justify-between gap-1 pt-1">
+                      Tracked tasks{" "}
+                      <strong>{pct == null ? "—" : Math.round(pct * 100) + "%"}</strong>
+                    </div>
+                    <div className="h-1.5 rounded bg-muted">
+                      <div
+                        className="h-full rounded bg-good"
+                        style={{ width: (pct ?? 0) * 100 + "%" }}
+                      />
+                    </div>
+                    <span className="flex items-center gap-1 text-muted-foreground">
+                      <Activity size={13} />
+                      {
+                        {
+                          green: "Healthy",
+                          yellow: "Watch",
+                          red: "Needs attention",
+                          unknown: "Unknown",
+                        }[status.health]
+                      }
+                    </span>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+          <section>
+            <div className="mb-2 flex flex-wrap items-center justify-between">
+              <h2 className="font-semibold">Portfolio lifecycle</h2>
+              <span className="text-xs text-muted-foreground">Current recorded stage</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 min-[60rem]:grid-cols-6">
+              {["idea", "build", "beta", "live", "paused", "retired"].map((stage) => (
+                <div
+                  key={stage}
+                  className="flex items-center gap-1.5 rounded-lg border bg-card p-2.5 text-xs capitalize"
+                >
+                  <Box
+                    size={14}
+                    className={stage === "live" ? "text-good" : "text-muted-foreground"}
+                  />
+                  {stage}
+                  <strong className="ml-auto">
+                    {statuses.filter((x) => x.project.stage === stage).length}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          </section>
+          <Panel
+            title="Work queue"
+            action={
+              <Link href="/todo" className="hover:text-foreground">
+                All to-dos →
+              </Link>
+            }
+          >
+            {nextUp.length ? (
+              <ul className="max-h-96 divide-y overflow-y-auto pr-1">
+                {nextUp.map((t) => (
+                  <li key={t.id} className="flex flex-wrap items-baseline gap-3 py-2 text-sm">
+                    <span className="w-7 shrink-0 font-mono text-xs uppercase text-muted-foreground">
+                      {t.priority}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {t.source_url && /^https:\/\//.test(t.source_url) ? (
+                        <a
+                          href={t.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:underline"
+                        >
+                          {t.title}
+                        </a>
+                      ) : (
+                        t.title
+                      )}
+                      {t.project_slug && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          {projectName[t.project_slug] ?? t.project_slug}
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground max-sm:w-full">
+                      <StatusChip status={t.status} />
+                      {t.owner === "owner" && isStaleTask(t, nowMs) && (
+                        <span className="rounded bg-warn/15 px-1.5 py-0.5 text-[11px] text-warn">
+                          stale
+                        </span>
+                      )}
+                      {t.owner !== "owner" && <span>{t.owner}</span>}
+                      {t.due_on && <span>due {t.due_on}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">Nothing open.</p>
+            )}
+          </Panel>
+        </div>
+        <aside className="min-w-0 space-y-3">
+          <Panel title="Business modules" action="Workspace">
+            <div className="divide-y">
+              {[
+                ["/business", "Business console", "Company & revenue"],
+                ["/analytics", "Audience & sales", "Traffic and conversions"],
+                ["/apps", "Applications", "Product portfolio"],
+                ["/content", "Content", "Publishing evidence"],
+                ["/partnerships", "Partnerships", "Sponsor pipeline"],
+                ["/affiliates", "Affiliates", "Commission and links"],
+                ["/reports", "Reports", "Monitoring evidence"],
+              ].map(([href, label, sub]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="flex items-center gap-2 py-2 text-xs hover:text-primary"
+                >
+                  <span className="rounded-lg bg-accent p-2 text-primary">
+                    <Layers size={15} />
+                  </span>
+                  <span>
+                    <strong className="block text-sm font-semibold">{label}</strong>
+                    <span className="text-muted-foreground">{sub}</span>
+                  </span>
+                  <ArrowUpRight size={14} className="ml-auto" />
+                </Link>
+              ))}
+            </div>
+          </Panel>
+          <Panel title="Operating efficiency" action="Tracked activity">
+            <dl className="grid grid-cols-2 gap-2">
+              {[
+                ["Issues resolved · 7d", resolvedThisWeek],
+                ["Tasks done · 7d", tasks.doneThisWeek],
+                ["Agents on track", agents.on_track + "/" + data.agents.length],
+                [
+                  "Current sources",
+                  freshness.filter((f) => f.state === "Current").length + "/" + freshness.length,
+                ],
+              ].map(([k, v]) => (
+                <div key={k} className="rounded-lg border bg-muted p-2.5">
+                  <dt className="text-xs text-muted-foreground">{k}</dt>
+                  <dd className="mt-1 text-xl font-semibold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Panel>
+          <div id="attention" className="scroll-mt-20">
+            {" "}
+            <Panel
+              title={open.length ? `Attention · ${open.length} open` : "Attention"}
+              action={
+                <>
+                  {resolvedThisWeek} resolved this week
+                  {hk && ` · auto-cleaned ${ageLabel(hk.ran_at, nowMs)} ago`}
+                </>
+              }
+            >
+              <Attention
+                signals={open}
+                projectNames={projectName}
+                sourceLabels={sourceLabels}
+                ages={Object.fromEntries(open.map((s) => [s.id, ageLabel(s.last_seen, nowMs)]))}
+              />
+            </Panel>
+          </div>
+        </aside>
+      </div>
+      <div>
+        {" "}
         <Freshness rows={freshness} now={nowMs} />
       </div>
 
@@ -383,60 +603,7 @@ export default async function Overview() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-        <Panel
-          title="Next up"
-          action={
-            <Link href="/todo" className="hover:text-foreground">
-              All to-dos →
-            </Link>
-          }
-          className="xl:col-span-5"
-        >
-          {nextUp.length ? (
-            <ul className="max-h-[60vh] divide-y overflow-y-auto pr-1">
-              {nextUp.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-baseline gap-3 py-2 text-sm">
-                  <span className="w-7 shrink-0 font-mono text-xs uppercase text-muted-foreground">
-                    {t.priority}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    {t.source_url && /^https:\/\//.test(t.source_url) ? (
-                      <a
-                        href={t.source_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:underline"
-                      >
-                        {t.title}
-                      </a>
-                    ) : (
-                      t.title
-                    )}
-                    {t.project_slug && (
-                      <span className="ml-2 text-xs text-muted-foreground">
-                        {projectName[t.project_slug] ?? t.project_slug}
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground max-sm:w-full">
-                    <StatusChip status={t.status} />
-                    {t.owner === "owner" && isStaleTask(t, nowMs) && (
-                      <span className="rounded bg-warn/15 px-1.5 py-0.5 text-[11px] text-warn">
-                        stale
-                      </span>
-                    )}
-                    {t.owner !== "owner" && <span>{t.owner}</span>}
-                    {t.due_on && <span>due {t.due_on}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">Nothing open.</p>
-          )}
-        </Panel>
-
-        <Panel title="Agents" action="Idle after 72h quiet" className="xl:col-span-3">
+        <Panel title="Agents" action="Idle after 72h quiet" className="xl:col-span-8">
           <ul className="divide-y">
             {data.agents.map((a) => (
               <li key={a.id} className="flex gap-3 py-2.5 text-sm">

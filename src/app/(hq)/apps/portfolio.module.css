@@ -2,8 +2,8 @@
   width: 100%;
   min-width: 0;
   padding: clamp(20px, 2vw, 32px) var(--hq-gutter);
-  --teal: light-dark(#086c64, #69dfcd);
-  --subtle: light-dark(#edf8f6, #15322f);
+  --highlight: var(--primary);
+  --subtle: var(--accent);
   --amber: light-dark(#964b0a, #ffd191);
 }
 .shell :is(button, summary) {
@@ -14,21 +14,20 @@
 }
 .shell :is(button, a):focus-visible,
 .shell label:focus-within:has(input[type="search"]) {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--highlight);
   outline-offset: 3px;
 }
 .filters {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 5px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
-  margin: 24px 0;
-  gap: 4px;
+  margin: 20px 0;
+  gap: 8px;
 }
 .filters button {
+  background: var(--card);
+  border: 1px solid var(--border);
   display: flex;
+  min-width: 0;
   justify-content: space-between;
   align-items: center;
   gap: 4px;
@@ -52,9 +51,9 @@
   background: var(--muted);
 }
 .filters button[aria-pressed="true"] {
-  color: var(--teal);
+  color: var(--highlight);
   background: var(--subtle);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teal) 25%, transparent);
+  border-color: var(--highlight);
 }
 .filters button[aria-pressed="true"] strong {
   color: inherit;
@@ -120,7 +119,7 @@
 }
 .release {
   background: var(--subtle);
-  color: var(--teal);
+  color: var(--highlight);
 }
 .warning {
   background: light-dark(#fde9e8, #4a2124);
@@ -179,16 +178,16 @@
   background: var(--card);
 }
 .action {
-  background: #0b7169;
-  border-color: #0b7169;
-  color: white;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
 }
 .action:hover {
-  background: #075d56;
+  background: color-mix(in srgb, var(--primary) 90%, var(--foreground));
 }
 .textLink,
 .manage {
-  color: var(--teal);
+  color: var(--highlight);
 }
 .textLink:hover {
   text-decoration: underline;
@@ -198,7 +197,7 @@
   background: var(--subtle);
 }
 .manage:hover {
-  box-shadow: inset 0 0 0 1px var(--teal);
+  box-shadow: inset 0 0 0 1px var(--highlight);
 }
 .dialog {
   position: fixed;
@@ -264,7 +263,7 @@
   background: var(--card);
   border-right: 1px solid var(--border);
 }
-@media (max-width: 1000px) {
+@media (max-width: 1240px) {
   .filters button {
     flex-direction: column-reverse;
     padding: 8px 4px;
@@ -284,7 +283,7 @@
   }
   .filters {
     margin: 18px 0;
-    gap: 1px;
+    gap: 4px;
     padding: 3px;
   }
   .filters button {
